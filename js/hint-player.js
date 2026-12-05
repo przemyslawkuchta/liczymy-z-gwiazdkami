@@ -177,7 +177,7 @@
       kont.appendChild(karta);
     }
     if (window.Zagadki) {
-      var kz = Util.el('div', { class: 'karta galeria-grupa' }, [Util.el('h2', { text: '🧩 Zagadki' })]);
+      var kz = Util.el('div', { class: 'karta galeria-grupa' }, [Util.el('h2', { text: '🧩 Wyzwania' })]);
       var sz = Util.el('div', { class: 'galeria-siatka' });
       Zagadki.TYPY.forEach(function (typ) {
         sz.appendChild(Util.el('button', {

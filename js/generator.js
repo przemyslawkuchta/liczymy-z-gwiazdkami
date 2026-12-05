@@ -265,8 +265,9 @@
     var u = Util.kopia(ust), dz = G.ustDzielenia(ust).dzielniki;
     var kol = u.dzialania.indexOf('mnozenie') >= 0 ? u.mnozenie.kolumny.slice() : [];
     dz.forEach(function (n) { if (kol.indexOf(n) < 0) kol.push(n); });
-    u.dzialania = u.dzialania.filter(function (op) { return op !== 'dzielenie'; });
-    if (u.dzialania.indexOf('mnozenie') < 0) u.dzialania.push('mnozenie');
+    // dzielenie zostaje (wyzwania z „:”, decyzja rodzica 06.12.2026); mnożenie dzielników dochodzi jako działanie odwrotne
+    if (u.dzialania.indexOf('mnozenie') < 0) { u.dzialania.splice(u.dzialania.indexOf('dzielenie'), 0, 'mnozenie'); u.mnozenieOdwrotne = true; }
+    u.dzielenie = { dzielniki: dz.slice() };
     u.mnozenie = { kolumny: kol.sort(function (x, y) { return x - y; }) };
     return u;
   };

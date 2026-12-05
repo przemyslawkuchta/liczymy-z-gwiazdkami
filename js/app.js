@@ -87,7 +87,7 @@
       var opis = s.sprawdzen ? 'dobrze: ' + zrobione + ' z ' + s.zadania.length : 'uzupełnione: ' + wpisane + ' z ' + s.zadania.length;
       if (s.duza) {
         var pd = Session.polaDuzej(s);
-        opis = 'duża zagadka, ' + (s.sprawdzen ? 'dobrze: ' + pd.dobre : 'uzupełnione: ' + (pd.pol - pd.puste)) + ' z ' + pd.pol + ' pól';
+        opis = 'wielkie wyzwanie, ' + (s.sprawdzen ? 'dobrze: ' + pd.dobre : 'uzupełnione: ' + (pd.pol - pd.puste)) + ' z ' + pd.pol + ' pól';
       }
       if (s.pisemne) opis = 'liczenie pisemne, ' + opis;
       dok.appendChild(Util.el('div', { class: 'dokoncz-wiersz' }, [
@@ -119,11 +119,11 @@
   $('#btn-duza').addEventListener('click', async function () {
     var dzieci = Zapis.dzieci();
     if (!dzieci.length) {
-      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz dużą zagadkę.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
+      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz wyzwanie.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
       $('#nowe-imie').focus();
       return;
     }
-    var imie = await dialog('🧩 Duża zagadka – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
+    var imie = await dialog('🧩 Wyzwania – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
     if (imie) wybierzDziecko(imie, 'duza');
   });
 
@@ -266,7 +266,7 @@
     var pis = trybPisemny();
     formularz.classList.toggle('tryb-pisemne', pis);
     if ($('#form-powitanie')) $('#form-powitanie').hidden = karta;
-    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jaka duża zagadka? 🧩' : pis ? 'Liczymy pisemnie ✏️' : 'Co ćwiczymy?';
+    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jakie wielkie wyzwanie? 🧩' : pis ? 'Liczymy pisemnie ✏️' : 'Co ćwiczymy?';
     $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
     if (formularz['druk-tytul']) {   // brak przy starym index.html z pamięci przeglądarki
       formularz['druk-tytul'].value = u.drukTytul || '';
@@ -346,8 +346,8 @@
     if (u.dzialania.indexOf('mnozenie') >= 0 && !u.mnozenie.kolumny.length) b.mnozenie = 'Zaznacz co najmniej jedną kolumnę.';
     if (u.dzialania.indexOf('dzielenie') >= 0 && !(u.dzielenie && u.dzielenie.dzielniki.length)) b.dzielenie = 'Zaznacz, przez jakie liczby dzielimy.';
     if (u.duza !== undefined) {
-      if (!u.duza) b.duza = 'Wybierz zagadkę.';
-      if (!u.wielkosc) b.duza = 'Wybierz, jak duża ma być zagadka.';
+      if (!u.duza) b.duza = 'Wybierz wyzwanie.';
+      if (!u.wielkosc) b.duza = 'Wybierz, jak duże ma być wyzwanie.';
       return b;
     }
     if (!u.poziom) b.poziom = 'Wybierz poziom.';
@@ -589,7 +589,7 @@
       }
       if (t.zagadka && !naglowekZagadek) {
         naglowekZagadek = true;
-        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki', text: '🧩 Zagadki: ' + Zagadki.NAZWY[t.rodzaj].toLowerCase() }));
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki', text: '🧩 Wyzwania: ' + Zagadki.NAZWY[t.rodzaj].toLowerCase() }));
         lista.appendChild(instrukcjaZagadek(s, t.rodzaj));
       }
       lista.appendChild(t.zagadka ? Zagadki.karta(t, i) : t.tekst ? kartaTekstowa(t, i) : kartaZadania(t, i));
@@ -981,12 +981,12 @@
       $('#pods-tablica').textContent = '🏆 Wynik trafił na tablicę wyników ' + kat + ' zadań (poziom ' + w.poziom + '): miejsce ' + miejsce +
         ' wśród wyników z tymi samymi ustawieniami (' + Zapis.opisDzialan(dzW).toLowerCase() + (zW ? ', do ' + zW : '') + ').' +
         (miejsceCala !== miejsce ? ' Na całej tablicy: miejsce ' + miejsceCala + '.' : '') +
-        (w.zagadki ? ' Na tablicy liczą się zadania bez zagadek: ' + Scoring.format(w.punktyRanking) + ' / ' + w.maxRanking + '. Zagadki dały gwiazdki! 🧩' : '');
+        (w.zagadki ? ' Na tablicy liczą się zadania bez wyzwań: ' + Scoring.format(w.punktyRanking) + ' / ' + w.maxRanking + '. Wyzwania dały gwiazdki! 🧩' : '');
     } else {
       $('#pods-tablica').textContent = w.pisemne
         ? '✏️ Liczenie pisemne: punkt za każde działanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
         : w.duza
-        ? '🧩 ' + Duze.NAZWY[w.duza] + ' (' + Duze.WIELKOSC[w.poziom] + '): punkt za każde pole. Duże zagadki zbierają gwiazdki – bez tablicy wyników.'
+        ? '🧩 ' + Duze.NAZWY[w.duza] + ' (' + Duze.WIELKOSC[w.poziom] + '): punkt za każde pole. Wielkie wyzwania zbierają gwiazdki – bez tablicy wyników.'
         : 'Przy ' + w.liczbowe + ' zadaniach zbieramy gwiazdki. Tablice wyników są dla 20 i 30 zadań.';
     }
     var p = Postepy.podsumowanie(w, App.zmianySlabych, App.poprzedniWynik);
@@ -1017,7 +1017,7 @@
     }
     var pokazane = dni.slice(-30);
     $('#postepy-opis').textContent = 'Każdy punkt i słupek to jeden dzień ćwiczeń' + (dni.length > 30 ? ' (ostatnie 30 dni z sesjami)' : '') +
-      '. Wynik to średni procent punktów (bez zagadek), czas i gwiazdki są zsumowane z całego dnia. Najedź na dzień, żeby zobaczyć liczby.';
+      '. Wynik to średni procent punktów (bez wyzwań), czas i gwiazdki są zsumowane z całego dnia. Najedź na dzień, żeby zobaczyć liczby.';
     kont.innerHTML = Postepy.wykresSvg(pokazane, Math.min(900, Math.max(320, kont.clientWidth || 760)));
     var tip = Util.el('div', { class: 'wykres-tip', hidden: '' });
     kont.appendChild(tip);

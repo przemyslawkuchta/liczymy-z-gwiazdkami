@@ -8,7 +8,7 @@
   'use strict';
 
   var Z = window.Zagadki, W = Z.wew;
-  var RAZY = W.RAZY, MI = W.MI, ma = W.ma, li = W.li, los = W.los, D = W.D, J = W.J;
+  var RAZY = W.RAZY, MI = W.MI, DZ = W.DZ, ma = W.ma, li = W.li, los = W.los, D = W.D, J = W.J;
   function el(tag, at, dz) { return Util.el(tag, at, dz); }
   function krok(tekst, rys, zapis) { return W.krok(tekst, rys, zapis); }
 
@@ -31,7 +31,7 @@
     porownanie: 'cała plansza znaków <, >, = – im większa, tym dłuższe działania'
   };
   Duze.SYMBOL = { piramida: '🧱', waz: '🐍', krzyzowka: '#️⃣', rodzina: '🏠', dopelnianie: '🪜', porownanie: '⚖️' };
-  Duze.WIELKOSC = { 1: 'mała', 2: 'średnia', 3: 'duża' };
+  Duze.WIELKOSC = { 1: 'małe wyzwanie', 2: 'średnie wyzwanie', 3: 'duże wyzwanie' };
   // rodzaj zadania to 'd-' + typ; nazwy także w Zagadki.NAZWY (nagłówki, podsumowanie)
   Duze.TYPY.forEach(function (t) { Z.NAZWY['d-' + t] = Duze.NAZWY[t]; });
 
@@ -73,12 +73,14 @@
     }
     return null;
   }
-  // Ile cegiełek na dole: wielkość 1/2/3 → 4/5/6, ale tylko tyle, ile pozwala zakres
-  // (góra to ok. 2^(n−1) × średnia z dołu, więc przy „do 20” najwyżej 4, przy „do 100” – 6).
+  // Ile cegiełek na dole (cel). Mała: 4 (3 przy zakresie do 10). Średnia: o 1 rząd więcej, duża: o 3 rzędy więcej.
+  // Wybrany zakres i próg są ważniejsze (decyzja rodzica 06.12.2026): gdy tak wysoka piramida nie zmieści się
+  // w zakresie, generator zmniejsza ją o rząd, aż wszystkie liczby będą w zakresie.
+  Duze.PIRAMIDA_WIECEJ = { 1: 0, 2: 1, 3: 3 };
   Duze.dolPiramidy = function (Zg, wielkosc) {
     var maxN = 3;
     for (var n = 6; n >= 3; n--) if (Math.pow(2, n - 1) * 2.5 <= Zg) { maxN = n; break; }
-    return Math.max(3, Math.min(3 + wielkosc, maxN));
+    return Math.max(3, Math.min(4, maxN)) + (Duze.PIRAMIDA_WIECEJ[wielkosc] || 0);
   };
 
   function komorkiPiramidy(rz, znane) {
@@ -117,7 +119,7 @@
     var Zg = W.zakresDO(u), bez = W.bezProgu(u), odj = ma(u, 'odejmowanie');
     for (var n = Duze.dolPiramidy(Zg, w); n >= 3; n--) {
       for (var proba = 0; proba < 12; proba++) {
-        var dol = dolSum(n, Zg, bez);
+        var dol = dolSum(n, Zg, bez);   // null – tak wysoka piramida nie mieści się w zakresie (albo bez progu) → o rząd mniej
         if (!dol) break;
         var rz = W.wartosciPiramidy(dol, false), znane = dol.map(function (_, i) { return [0, i]; }), kroki = W.rozwiazPiramide(rz, znane, false);
         if (odj) {
@@ -140,7 +142,11 @@
     return null;
   }
 
-  function kartaPiramida(t, i, k) { W.KARTY.piramida(t, i, k); }
+  function kartaPiramida(t, i, k) {
+    W.KARTY.piramida(t, i, k);
+    var pir = k.querySelector('.zg-piramida');
+    if (pir) pir.style.setProperty('--n', t.komorki.length);   // szerokość cegiełek zależy od liczby cegiełek na dole
+  }
 
   // Podpowiedź: piramida z tym, co już dobrze wpisane – pierwszy krok wskazuje cegiełkę do policzenia.
   function podpPiramida(s, nr, t) {
@@ -164,7 +170,9 @@
 
   // ================================================================== 2. DŁUGI WĄŻ
 
-  Duze.DLUGOSC_WEZA = { 1: 8, 2: 12, 3: 16 };
+  // Liczba strzałek (działań). Duża: 6 kolumn × 4 rzędy = 24 kółka = 23 strzałki (prośba rodzica 06.12.2026).
+  Duze.DLUGOSC_WEZA = { 1: 8, 2: 16, 3: 23 };
+  Duze.KOLUMNY_WEZA = { 1: 4, 2: 4, 3: 6 };
   // Gdy wybranymi działaniami nie da się zrobić długiego węża (np. samo dodawanie do 20 – liczby tylko rosną),
   // wąż „wraca” działaniem odwrotnym w tym samym zakresie; przy samym mnożeniu – dodawaniem i odejmowaniem do 100.
   function uzupelnijDzialania(u) {
@@ -192,26 +200,29 @@
     if (!ch) ch = W.lancuchDlugosci(W.ZAPAS, dl);
     if (!ch) return null;
     var klucz = ch.start + ch.kroki.map(function (x) { return x.znak + x.k; }).join('');
-    return duza('waz', { start: ch.start, kroki: ch.kroki.map(function (x) { return { znak: x.znak, k: x.k }; }) }, ch.kroki.map(function (x) { return x.v2; }), klucz);
+    return duza('waz', { start: ch.start, kolumny: Duze.KOLUMNY_WEZA[w], kroki: ch.kroki.map(function (x) { return { znak: x.znak, k: x.k }; }) }, ch.kroki.map(function (x) { return x.v2; }), klucz);
   }
 
-  Duze.W_RZEDZIE = 4;   // kółek w jednym rzędzie węża (rzędy idą na zmianę w prawo i w lewo)
-  Duze.pozycjaWeza = function (j) {
-    var P = Duze.W_RZEDZIE, q = Math.floor(j / P), m = j % P;
+  Duze.W_RZEDZIE = 4;   // domyślnie kółek w jednym rzędzie węża (rzędy idą na zmianę w prawo i w lewo)
+  Duze.pozycjaWeza = function (j, P) {
+    P = P || Duze.W_RZEDZIE;
+    var q = Math.floor(j / P), m = j % P;
     return { q: q, row: 2 * q + 1, col: (q % 2 ? 2 * (P - 1 - m) : 2 * m) + 1 };
   };
 
   function kartaWaz(t, i, k) {
-    var P = Duze.W_RZEDZIE, n = t.kroki.length + 1, g = el('div', { class: 'dz-waz' });
+    var P = t.kolumny || Duze.W_RZEDZIE, n = t.kroki.length + 1, g = el('div', { class: 'dz-waz dz-waz-' + P });
+    // telefon: 6 kółek się nie mieści – po 4 w rzędzie (wąż ma wtedy więcej rzędów)
+    if (P > 4 && window.matchMedia && window.matchMedia('(max-width: 600px)').matches) P = 4;
     g.style.gridTemplateColumns = 'repeat(' + (2 * P - 1) + ', auto)';
     for (var j = 0; j < n; j++) {
-      var p = Duze.pozycjaWeza(j);
+      var p = Duze.pozycjaWeza(j, P);
       var wezel = el('div', { class: 'zg-wezel' + (j === 0 ? ' zg-start' : j === n - 1 ? ' dz-ogon' : '') },
         [j === 0 ? W.liczbaEl(t.start) : W.poleEl(t, i, j - 1, 'kółko ' + j + ' w wężu')]);
       wezel.style.gridRow = p.row; wezel.style.gridColumn = p.col;
       g.appendChild(wezel);
       if (j === n - 1) break;
-      var s = t.kroki[j], p2 = Duze.pozycjaWeza(j + 1), a;
+      var s = t.kroki[j], p2 = Duze.pozycjaWeza(j + 1, P), a;
       if (p2.q === p.q) {
         a = el('div', { class: 'zg-strzalka' }, [el('span', { class: 'zg-op', text: s.znak + s.k }), el('span', { class: 'zg-grot', text: p.q % 2 ? '⟵' : '⟶' })]);
         a.style.gridRow = p.row; a.style.gridColumn = Math.min(p.col, p2.col) + 1;
@@ -253,12 +264,14 @@
   };
   Duze.ROWNANIA = Duze.rownaniaKrzyzowki(3).map(function (e) { return e.kratki; });
 
+  function iloczynowe(op) { return op === RAZY || op === DZ; }   // mnożenie i dzielenie – tylko na początku działania
   function dzialanieOk(u, op, x, y) {
     if (op === '+') return W.dodOk(u, x, y);
     if (op === MI) return W.odjOk(u, x, y);
+    if (op === DZ) return W.dzielenieOk(u, x, y);
     return x >= 1 && y >= 1 && !(x === 1 && y === 1) && W.mnozenieOk(u, x, y);   // bez zera – brakująca liczba ma być jedna
   }
-  function wynikOp(op, x, y) { return op === '+' ? x + y : op === MI ? x - y : x * y; }
+  function wynikOp(op, x, y) { return op === '+' ? x + y : op === MI ? x - y : op === DZ ? x / y : x * y; }
   Duze.dzialanieOk = dzialanieOk;
   Duze.wynikOp = wynikOp;
 
@@ -266,7 +279,7 @@
   function lancuchOk(u, liczby, znaki) {
     var acc = liczby[0];
     for (var j = 0; j < znaki.length; j++) {
-      if (znaki[j] === RAZY && j > 0 && znaki[j - 1] !== RAZY) return null;
+      if (iloczynowe(znaki[j]) && j > 0 && !iloczynowe(znaki[j - 1])) return null;
       if (!dzialanieOk(u, znaki[j], acc, liczby[j + 1])) return null;
       acc = wynikOp(znaki[j], acc, liczby[j + 1]);
     }
@@ -281,23 +294,30 @@
 
   // Wszystkie układy znaków dla działania o dl znakach (mnożenie tylko na początku).
   function ukladyZnakow(ops, dl) {
-    var w = [[]];
+    var w = [[]], maksIl = Math.ceil(dl / 2);   // najwyżej połowa znaków to mnożenie / dzielenie – reszta + i −
     for (var j = 0; j < dl; j++) {
       var nw = [];
-      w.forEach(function (z) { ops.forEach(function (op) { if (op !== RAZY || j === 0 || z[j - 1] === RAZY) nw.push(z.concat([op])); }); });
+      w.forEach(function (z) { ops.forEach(function (op) { if (!iloczynowe(op) || j === 0 || iloczynowe(z[j - 1])) nw.push(z.concat([op])); }); });
       w = nw;
     }
-    return w;
+    var ogr = w.filter(function (z) { return z.filter(iloczynowe).length <= maksIl; });
+    return ogr.length ? ogr : w;
   }
 
   // Losowe działanie-łańcuch o jednym z podanych układów znaków (liczby ≥ 1, każdy krok zgodny z ustawieniami).
   // Zwraca { l: liczby, z: znaki, w: wynik } albo null.
   function losujLancuch(u, uklady, maks) {
     for (var t = 0; t < 60; t++) {
-      var z = los(uklady), dl = z.length, l = [z[0] === RAZY ? li(1, 10) : li(2, Math.max(3, Math.floor(maks * 0.7)))], acc = l[0], dobry = true;
+      var z = los(uklady), dl = z.length, dz = W.dzielniki(u).filter(function (d) { return d >= 2; });
+      if (z[0] === DZ && !dz.length) continue;
+      var l = [z[0] === RAZY ? li(1, 10) : z[0] === DZ ? los(dz) * li(2, 10) : li(2, Math.max(3, Math.floor(maks * 0.7)))], acc = l[0], dobry = true;
       for (var j = 0; j < dl && dobry; j++) {
         var x = null;
-        for (var q = 0; q < 12 && x === null; q++) {
+        if (z[j] === DZ) {   // dzielnik: jeden z wybranych, bez reszty
+          var mozliwe = dz.filter(function (d) { return dzialanieOk(u, DZ, acc, d); });
+          if (mozliwe.length) x = los(mozliwe);
+        }
+        for (var q = 0; q < 12 && x === null && z[j] !== DZ; q++) {
           var y = z[j] === RAZY ? li(1, 10) : z[j] === '+' ? li(1, Math.max(1, Math.floor((maks - acc) * 0.8))) : (acc > 1 ? li(1, acc - 1) : 0);
           if (y >= 1 && dzialanieOk(u, z[j], acc, y)) x = y;
         }
@@ -314,7 +334,8 @@
     var ops = [];
     if (ma(u, 'dodawanie')) ops.push('+');
     if (ma(u, 'odejmowanie')) ops.push(MI);
-    if (ma(u, 'mnozenie')) ops.push(RAZY);
+    if (ma(u, 'mnozenie') && !u.mnozenieOdwrotne) ops.push(RAZY);   // mnożenie dopisane tylko jako odwrotność dzielenia – nie w działaniach-łańcuchach
+    if (ma(u, 'dzielenie') && W.dzielniki(u).some(function (d) { return d >= 2; })) ops.push(DZ);
     return ops;
   }
 
@@ -357,10 +378,7 @@
 
   function jednaKrzyzowka(u, juz, n) {
     n = n || 3;
-    var ops = [];
-    if (ma(u, 'dodawanie')) ops.push('+');
-    if (ma(u, 'odejmowanie')) ops.push(MI);
-    if (ma(u, 'mnozenie')) ops.push(RAZY);
+    var ops = opsUstawien(u);
     if (!ops.length) return null;
     var maks = Math.max(10, W.zakresDO(u) || 10), dl = n - 2;
     var uklady = ukladyZnakow(ops, dl);
@@ -457,7 +475,7 @@
     k.appendChild(wrap);
   }
 
-  var TYP_OP = { '+': 'dodawanie', '−': 'odejmowanie', '×': 'mnozenie' };
+  var TYP_OP = { '+': 'dodawanie', '−': 'odejmowanie', '×': 'mnozenie', ':': 'dzielenie' };
   function gdzie(n, r) {
     if (n === 3) return r.rzad ? ['górnym rzędzie', 'środkowym rzędzie', 'dolnym rzędzie'][r.nr] : ['lewej kolumnie', 'środkowej kolumnie', 'prawej kolumnie'][r.nr];
     if (r.rzad) return r.nr === 0 ? 'górnym rzędzie' : r.nr === n - 1 ? 'dolnym rzędzie' : (r.nr + 1) + '. rzędzie od góry';
@@ -485,6 +503,7 @@
       var x = argumenty[j2 + 1], z = znaki[j2];
       if (z === '+') cof.push({ typ: 'odejmowanie', a: R, b: x, zapis: R + ' − ' + x, w: R - x });
       else if (z === MI) cof.push({ typ: 'dodawanie', a: R, b: x, zapis: R + ' + ' + x, w: R + x });
+      else if (z === DZ) cof.push({ typ: 'mnozenie', a: R, b: x, zapis: R + ' × ' + x, w: R * x });
       else cof.push({ typ: 'czynnik', a: x, b: R, zapis: '? × ' + x + ' = ' + R, w: R / x, czynnik: true });
       R = cof[cof.length - 1].w;
     }
@@ -497,6 +516,7 @@
     var zp = znaki[poz - 1];
     if (zp === '+') ost = { typ: 'odejmowanie', a: R, b: L, zapis: R + ' − ' + L + ' = ?' };
     else if (zp === MI) ost = { typ: 'odejmowanie', a: L, b: R, zapis: L + ' − ' + R + ' = ?' };
+    else if (zp === DZ) ost = { typ: 'dzielenie', a: L, b: R, zapis: L + ' : ' + R + ' = ?' };
     else ost = { typ: 'czynnik', a: L, b: R, zapis: '? × ' + L + ' = ' + R };
     return { pokazane: pokazane, ost: ost };
   };
@@ -669,7 +689,7 @@
   function lancuchDoCelu(u, uklady, maks, cel) {
     for (var t = 0; t < 40; t++) {
       var z = los(uklady), ost = z[z.length - 1];
-      if (ost === RAZY) continue;
+      if (iloczynowe(ost)) continue;
       var pocz = losujLancuch(u, [z.slice(0, -1)], maks);
       if (!pocz) continue;
       var y = ost === '+' ? cel - pocz.w : pocz.w - cel;

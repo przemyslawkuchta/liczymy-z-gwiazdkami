@@ -13,7 +13,7 @@
   'use strict';
 
   var Z = {};
-  var RAZY = '×', MI = '−';
+  var RAZY = '×', MI = '−', DZ = ':';
 
   Z.TYPY = ['porownanie', 'piramida', 'lancuch', 'grupy', 'dopelnianie', 'rodzina'];
   Z.NAZWY = {
@@ -61,6 +61,11 @@
     var k = u.mnozenie.kolumny;
     return x >= 0 && y >= 0 && x <= 10 && y <= 10 && (k.indexOf(x) >= 0 || k.indexOf(y) >= 0);
   }
+  // Dzielenie bez reszty z wybranymi dzielnikami: x : y, iloraz 1…10 (bez zera – w wyzwaniach liczby od 1).
+  function dzielniki(u) { return ma(u, 'dzielenie') ? Generator.ustDzielenia(u).dzielniki : []; }
+  function dzielenieOk(u, x, y) {
+    return ma(u, 'dzielenie') && y >= 1 && dzielniki(u).indexOf(y) >= 0 && x % y === 0 && x / y >= 1 && x / y <= 10;
+  }
   function dodOk(u, x, y) {
     if (!ma(u, 'dodawanie') || x < 1 || y < 1 || x + y > u.dodawanie.zakres) return false;
     return u.dodawanie.przekroczenie || !przekracza(x, y);
@@ -90,6 +95,7 @@
     if (ma(u, 'dodawanie')) Generator.pulaDodawanie(u.dodawanie.zakres).forEach(function (t) { if (u.dodawanie.przekroczenie || !t.przekroczenie) out.push(t); });
     if (ma(u, 'odejmowanie')) Generator.pulaOdejmowanie(u.odejmowanie.zakres).forEach(function (t) { if (u.odejmowanie.przekroczenie || !t.przekroczenie) out.push(t); });
     if (ma(u, 'mnozenie')) Generator.pulaMnozenie(u.mnozenie.kolumny).forEach(function (t) { out.push(t); });
+    if (ma(u, 'dzielenie')) Generator.pulaDzielenie(dzielniki(u)).forEach(function (t) { if (t.wynik >= 1) out.push(t); });
     var bezJedynek = out.filter(function (t) { return t.a !== 1 && t.b !== 1 || Util.random() < 0.15; });
     return bezJedynek.length >= 8 ? bezJedynek : out;
   }
@@ -99,8 +105,9 @@
   function generujPorownanie(u, n) {
     var pula = pulaWyrazen(u);
     if (pula.length < 4) pula = pulaWyrazen(ZAPAS);
-    var poWyniku = {};
-    pula.forEach(function (t) { (poWyniku[t.wynik] = poWyniku[t.wynik] || []).push(t); });
+    var poWyniku = {}, poTypie = {};
+    pula.forEach(function (t) { (poWyniku[t.wynik] = poWyniku[t.wynik] || []).push(t); (poTypie[t.typ] = poTypie[t.typ] || []).push(t); });
+    var typy = Object.keys(poTypie);   // najpierw rodzaj działania – małe pule (np. dzielenie) też wypadają
     var cele = Util.tasuj(['<', '>', '=', los(['<', '>']), los(['<', '>', '='])]).slice(0, n);
     var out = [], juz = {};
     cele.forEach(function (celBloku) {
@@ -108,7 +115,7 @@
         // czasem liczba albo działanie stoi po lewej: budujemy odwrotny znak i zamieniamy strony
         var zamien = Util.random() < 0.5;
         var cel = !zamien ? celBloku : celBloku === '<' ? '>' : celBloku === '>' ? '<' : '=';
-        var L = los(pula), R = null, w = L.wynik;
+        var L = los(poTypie[los(typy)]), R = null, w = L.wynik;
         if (cel === '=') {
           var para = (poWyniku[w] || []).filter(function (t) { return t.klucz !== L.klucz; });
           var inne = para.filter(function (t) { return !(t.typ === L.typ && t.a === L.b && t.b === L.a); });   // nie tylko zamiana kolejności
@@ -288,6 +295,7 @@
     if (ma(u, 'dodawanie')) for (var k = 2; k <= Math.min(20, u.dodawanie.zakres); k++) if (dodOk(u, v, k)) out.push({ znak: '+', k: k, v2: v + k, op: 'dodawanie' });
     if (ma(u, 'odejmowanie')) for (var m = 2; m <= Math.min(20, v); m++) if (odjOk(u, v, m)) out.push({ znak: MI, k: m, v2: v - m, op: 'odejmowanie' });
     if (ma(u, 'mnozenie') && v >= 1 && v <= 10) for (var x = 2; x <= 10; x++) if (mnozenieOk(u, v, x)) out.push({ znak: RAZY, k: x, v2: v * x, op: 'mnozenie' });
+    dzielniki(u).forEach(function (d) { if (d >= 2 && dzielenieOk(u, v, d)) out.push({ znak: DZ, k: d, v2: v / d, op: 'dzielenie' }); });
     // same kolumny ×0 / ×1: inaczej się nie da
     if (!out.length && ma(u, 'mnozenie') && v <= 10) for (var y = 0; y <= 1; y++) if (mnozenieOk(u, v, y)) out.push({ znak: RAZY, k: y, v2: v * y, op: 'mnozenie' });
     return out;
@@ -463,8 +471,14 @@
       var wiersze, odp = [];
       var dodaj = function (tok, puste) { var r = wiersz(tok, puste, odp.length); odp.push(tok[puste]); return r; };
       if (w === 'mn') {
-        // w klasie 2 dzielenie jako „☐ × y = c” (dopóki nie ma modułu dzielenia)
-        wiersze = [
+        if (ma(u, 'dzielenie')) wiersze = [
+          dodaj([x, RAZY, y, '=', c], los([0, 2, 4])),
+          dodaj([y, RAZY, x, '=', c], los([0, 2, 4])),
+          dodaj([c, DZ, x, '=', y], los([0, 2, 4])),
+          dodaj([c, DZ, y, '=', x], los([0, 2, 4]))
+        ];
+        // bez wybranego dzielenia – działanie odwrotne jako „☐ × y = c”
+        else wiersze = [
           dodaj([x, RAZY, y, '=', c], los([2, 4])),
           dodaj([y, RAZY, x, '=', c], los([2, 4])),
           dodaj([x, RAZY, y, '=', c], 0),
@@ -478,7 +492,7 @@
           dodaj([c, MI, y, '=', x], los([0, 2, 4]))
         ];
       }
-      out.push(zagadka('rodzina', { wariant: w, x: x, y: y, c: c, wiersze: wiersze }, odp, klucz));
+      out.push(zagadka('rodzina', { wariant: w, x: x, y: y, c: c, wiersze: wiersze, dziel: w === 'mn' && ma(u, 'dzielenie') }, odp, klucz));
     }
     return out;
   }
@@ -527,7 +541,7 @@
   function el(tag, at, dz) { return Util.el(tag, at, dz); }
   function liczbaEl(v) { return el('span', { class: 'liczba-dz', text: String(v) }); }
   function poleEl(t, i, p, opis) {
-    var inp = el('input', { class: 'odp zg-pole', type: 'text', inputmode: window.Keypad && Keypad.trybWpisu ? Keypad.trybWpisu() : 'none', maxlength: '3', autocomplete: 'off', 'aria-label': opis || ('pole ' + (p + 1) + ' w zagadce ' + (i + 1)) });
+    var inp = el('input', { class: 'odp zg-pole', type: 'text', inputmode: window.Keypad && Keypad.trybWpisu ? Keypad.trybWpisu() : 'none', maxlength: '3', autocomplete: 'off', 'aria-label': opis || ('pole ' + (p + 1) + ' w wyzwaniu ' + (i + 1)) });
     inp.dataset.nr = i;
     inp.dataset.pole = p;
     if (t.pola[p].w !== null) inp.value = t.pola[p].w;
@@ -565,7 +579,7 @@
         var rz = el('div', { class: 'zg-rzad' });
         w.forEach(function (c) {
           var cg = el('div', { class: 'zg-cegla' + (c.p != null ? '' : ' zg-dana') });
-          if (c.p != null) cg.appendChild(poleEl(t, i, c.p, 'cegiełka w piramidzie, zagadka ' + (i + 1)));
+          if (c.p != null) cg.appendChild(poleEl(t, i, c.p, 'cegiełka w piramidzie, wyzwanie ' + (i + 1)));
           else cg.appendChild(liczbaEl(c.v));
           rz.appendChild(cg);
         });
@@ -578,7 +592,7 @@
       l.appendChild(el('div', { class: 'zg-wezel zg-start' }, [liczbaEl(t.start)]));
       t.kroki.forEach(function (s, j) {
         l.appendChild(el('div', { class: 'zg-strzalka' }, [el('span', { class: 'zg-op', text: s.znak + s.k }), el('span', { class: 'zg-grot', text: '⟶' })]));
-        l.appendChild(el('div', { class: 'zg-wezel' }, [poleEl(t, i, j, 'kółko ' + (j + 1) + ' w łańcuszku, zagadka ' + (i + 1))]));
+        l.appendChild(el('div', { class: 'zg-wezel' }, [poleEl(t, i, j, 'kółko ' + (j + 1) + ' w łańcuszku, wyzwanie ' + (i + 1))]));
       });
       k.appendChild(l);
     },
@@ -589,7 +603,7 @@
       k.appendChild(el('p', { class: 'zg-pytanie', text: t.pytanie }));
       k.appendChild(el('div', { class: 'odpowiedz-wiersz zg-odp' }, [
         el('span', { class: 'zg-pomoc', text: '(' + t.dzialanie + ')' }),
-        el('span', { class: 'odpowiedz-etykieta', text: 'Odpowiedź:' }), poleEl(t, i, 0, 'odpowiedź do zagadki ' + (i + 1))
+        el('span', { class: 'odpowiedz-etykieta', text: 'Odpowiedź:' }), poleEl(t, i, 0, 'odpowiedź do wyzwania ' + (i + 1))
       ]));
     },
     dopelnianie: function (t, i, k) {
@@ -615,7 +629,7 @@
     k.dataset.nr = i;
     k.appendChild(el('span', { class: 'nr', text: (i + 1) + '.' }));
     KARTY[t.rodzaj](t, i, k);
-    k.appendChild(el('button', { type: 'button', class: 'btn-podp', text: '💡 Jak to policzyć?', title: 'Podpowiedź krok po kroku. Zagadka z podpowiedzią daje pół punktu.' }));
+    k.appendChild(el('button', { type: 'button', class: 'btn-podp', text: '💡 Jak to policzyć?', title: 'Podpowiedź krok po kroku. Wyzwanie z podpowiedzią daje pół punktu.' }));
     return k;
   };
 
@@ -811,6 +825,11 @@
   function wskazowkaPorownania(L, P) {
     if (L.liczba || P.liczba || L.typ !== P.typ) return null;
     var wsp = null, l2, p2;
+    if (L.typ === 'dzielenie') {
+      if (L.b === P.b) return 'Po obu stronach dzielimy przez tę samą liczbę ' + L.b + '. Wystarczy porównać ' + L.a + ' i ' + P.a + '.';
+      if (L.a === P.a) return 'Po obu stronach dzielimy tę samą liczbę ' + L.a + '. Im na więcej części dzielisz, tym mniejsza każda część: porównaj ' + L.b + ' i ' + P.b + '.';
+      return null;
+    }
     if (L.typ === 'odejmowanie') {
       if (L.a === P.a) return 'Po obu stronach odejmujemy od tej samej liczby ' + L.a + '. Im więcej zabierzesz, tym mniej zostanie: porównaj ' + L.b + ' i ' + P.b + '.';
       if (L.b === P.b) return 'Po obu stronach zabieramy tyle samo (' + L.b + '). Wystarczy porównać ' + L.a + ' i ' + P.a + '.';
@@ -923,14 +942,16 @@
       k.push(krok('W domku mieszkają trzy liczby: ' + c + ' na dachu, ' + x + ' i ' + y + ' na dole. Liczba na dachu to całość, liczby na dole to jej części.', dom(true)));
       if (t.wariant === 'mn') {
         k.push(krok(x + ' razy po ' + y + ' to całość. Gdy zamienisz kolejność, wynik się nie zmieni.', dom(false), [x + ' ' + RAZY + ' ' + y + ' = ?', y + ' ' + RAZY + ' ' + x + ' = ?']));
-        k.push(krok('Działanie ? ' + RAZY + ' ' + y + ' = ' + c + ' pyta: ile razy po ' + y + ' daje ' + c + '? Ta liczba też mieszka w domku!', dom(false),
+        if (t.dziel) k.push(krok('Dzielenie odwraca mnożenie: gdy całość ' + c + ' podzielisz na ' + x + ' równe części, w każdej będzie ' + y + '. To ta druga liczba z domku!', dom(false),
+          [x + ' ' + RAZY + ' ' + y + ' = ?', y + ' ' + RAZY + ' ' + x + ' = ?', c + ' ' + DZ + ' ' + x + ' = ?', c + ' ' + DZ + ' ' + y + ' = ?']));
+        else k.push(krok('Działanie ? ' + RAZY + ' ' + y + ' = ' + c + ' pyta: ile razy po ' + y + ' daje ' + c + '? Ta liczba też mieszka w domku!', dom(false),
           [x + ' ' + RAZY + ' ' + y + ' = ?', y + ' ' + RAZY + ' ' + x + ' = ?', '? ' + RAZY + ' ' + y + ' = ' + c, '? ' + RAZY + ' ' + x + ' = ' + c]));
       } else {
         k.push(krok('Części razem dają całość. Zamiana kolejności nie zmienia wyniku.', dom(false), [x + ' + ' + y + ' = ?', y + ' + ' + x + ' = ?']));
         k.push(krok('Gdy od całości zabierzesz jedną część, zostaje druga część.', dom(false), [x + ' + ' + y + ' = ?', y + ' + ' + x + ' = ?', c + ' ' + MI + ' ' + x + ' = ?', c + ' ' + MI + ' ' + y + ' = ?']));
       }
-      k.push(krok('Popatrz na każde działanie w zagadce: której liczby z domku w nim brakuje? Wpisz ją.', dom(false), k[k.length - 1].zapis));
-      return { metoda: { id: 'zg-rodzina', nazwa: t.wariant === 'mn' ? 'Rodzina mnożenia: całość i części' : 'Rodzina dodawania i odejmowania' }, kroki: k, zadanie: 'Rodzina liczb ' + x + ', ' + y + ', ' + c, wynikTekst: t.pola.map(function (p) { return p.odp; }).join(', '), znane: [x, y, c] };
+      k.push(krok('Popatrz na każde działanie w wyzwaniu: której liczby z domku w nim brakuje? Wpisz ją.', dom(false), k[k.length - 1].zapis));
+      return { metoda: { id: 'zg-rodzina', nazwa: t.wariant === 'mn' ? (t.dziel ? 'Rodzina mnożenia i dzielenia' : 'Rodzina mnożenia: całość i części') : 'Rodzina dodawania i odejmowania' }, kroki: k, zadanie: 'Rodzina liczb ' + x + ', ' + y + ', ' + c, wynikTekst: t.pola.map(function (p) { return p.odp; }).join(', '), znane: [x, y, c] };
     }
   };
 
@@ -976,7 +997,7 @@
 
   // Wnętrze modułu dla dużych zagadek (big-puzzles.js) – te same zasady liczb, karty i podpowiedzi.
   Z.wew = {
-    RAZY: RAZY, MI: MI, ZAPAS: ZAPAS, ma: ma, li: li, los: los, D: D, J: J,
+    RAZY: RAZY, MI: MI, DZ: DZ, ZAPAS: ZAPAS, dzielenieOk: dzielenieOk, dzielniki: dzielniki, ma: ma, li: li, los: los, D: D, J: J,
     zakresDO: zakresDO, zakresMin: zakresMin, bezProgu: bezProgu, przekracza: przekracza,
     mnozenieOk: mnozenieOk, dodOk: dodOk, odjOk: odjOk,
     zagadka: zagadka, strona: strona, znakPorownania: znakPorownania,

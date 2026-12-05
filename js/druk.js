@@ -125,10 +125,8 @@
     var z = el('div', { class: 'dr-zadanie dr-tekstowe' });
     z.appendChild(el('p', { class: 'dr-tresc' }, [el('span', { class: 'dr-nr', text: (i + 1) + '.' }), document.createTextNode(' ' + t.tresc)]));
     z.appendChild(el('div', { class: 'dr-obliczenia' }, [el('span', { text: 'Obliczenia:' })]));
-    var odp = el('p', { class: 'dr-odp' }, [el('b', { text: 'Odpowiedź: ' })]);
-    if (t.odpZdanie) odp.appendChild(document.createTextNode(Tekstowe.tekstOdpowiedzi(t.odpZdanie, null, '__________')));
-    else odp.appendChild(document.createTextNode('__________' + (t.jednostka ? ' ' + t.jednostka : '')));
-    z.appendChild(odp);
+    // uczeń sam pisze całą odpowiedź – linia kropek do końca szerokości kartki (prośba rodzica 06.12.2026)
+    z.appendChild(el('p', { class: 'dr-odp' }, [el('b', { text: 'Odpowiedź:' }), el('span', { class: 'dr-kropki', 'aria-hidden': 'true' })]));
     if (t.poziom === 1) z.appendChild(opcjeDoZakreslenia(t.opcje, t.odpZdanie ? '' : t.jednostka));
     return z;
   }
@@ -187,7 +185,7 @@
     if (zagadki.length) {
       var t0 = zagadki[0][0];
       var duza = !!t0.duza, pis = !!t0.pisemne;
-      var nazwa = pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Zagadki: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
+      var nazwa = pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Wyzwania: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
       var instr = pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
         : duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
       wynik.push({

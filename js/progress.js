@@ -50,7 +50,7 @@
     if (tx.length && tx.every(czyste)) dobrze.push(tx.length === 1 ? 'Zadanie z treścią – od razu dobrze! 📖' : 'Zadania z treścią – wszystkie od razu dobrze! 📖');
     var zg = zad.filter(function (z) { return z.zg; });
     var zgOk = zg.filter(czyste).length;
-    if (zg.length && (zgOk === zg.length || (zg.length >= 4 && zgOk >= zg.length - 1))) dobrze.push('Zagadki: ' + zg.filter(czyste).length + ' z ' + zg.length + ' od razu dobrze! 🧩');
+    if (zg.length && (zgOk === zg.length || (zg.length >= 4 && zgOk >= zg.length - 1))) dobrze.push('Wyzwania: ' + zg.filter(czyste).length + ' z ' + zg.length + ' od razu dobrze! 🧩');
     if (zad.length && zad.every(function (z) { return !z.h; })) dobrze.push('Wszystko bez podpowiedzi! 💪');
     var opan = (zmiany && zmiany.opanowane || []).map(Slabe.opis);
     if (opan.length) dobrze.push('Opanowane: ' + opan.join('; ') + ' – już nie jest trudne! 🎉');
@@ -76,7 +76,7 @@
     kolej.forEach(function (k) {
       var l = trudne[k];
       if (k === 'tx') cwiczyc.push('Zadania z treścią: przeczytaj powoli pytanie i pomyśl, jakie to działanie.');
-      else if (/^zg:/.test(k)) cwiczyc.push('Zagadki: ' + (window.Zagadki && Zagadki.NAZWY[k.slice(3)] ? Zagadki.NAZWY[k.slice(3)].toLowerCase() : k.slice(3)) + '.');
+      else if (/^zg:/.test(k)) cwiczyc.push('Wyzwania: ' + (window.Zagadki && Zagadki.NAZWY[k.slice(3)] ? Zagadki.NAZWY[k.slice(3)].toLowerCase() : k.slice(3)) + '.');
       else if (/^x:/.test(k)) mnoz.push(zapis(l[0]));
       else if (/^p:/.test(k)) dziel.push(zapis(l[0]));
       else { var op = Slabe.opis(k); cwiczyc.push(op.charAt(0).toUpperCase() + op.slice(1) + ', np. ' + l.map(zapis).slice(0, 2).join(', ') + '.'); }
@@ -119,14 +119,14 @@
     var f = function (n) { return n + ' ' + Odmiana.odm(n, 'pole', 'pola', 'pól'); };
     if (odRazu === pol) dobrze.push('Wszystkie ' + f(pol) + ' od razu dobrze! 🌟');
     else if (odRazu / pol >= 0.7) dobrze.push(odRazu + ' z ' + pol + ' pól od razu dobrze.');
-    if (!z.h) dobrze.push('Cała zagadka bez podpowiedzi! 💪');
+    if (!z.h) dobrze.push('Całe wyzwanie bez podpowiedzi! 💪');
     if (poprzedni) {
       var roznica = procentRankingu(wpis) - procentRankingu(poprzedni);
       if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
       if (poprzedni.poziom === wpis.poziom && poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     if (popr) cwiczyc.push('Poprawki: ' + f(popr) + '. Licz spokojnie i sprawdzaj każde pole przed „Sprawdź”.');
-    if (!dobrze.length) dobrze.push('Cała duża zagadka rozwiązana – to już sukces! 🙂');
+    if (!dobrze.length) dobrze.push('Całe wielkie wyzwanie zrobione – to już sukces! 🙂');
     return { dobrze: dobrze, cwiczyc: cwiczyc };
   }
 

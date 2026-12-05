@@ -2024,10 +2024,12 @@
     { dzialania: ['dodawanie', 'odejmowanie'], dodawanie: { zakres: 100, przekroczenie: false }, odejmowanie: { zakres: 100, przekroczenie: false }, mnozenie: { kolumny: [2] } },
     { dzialania: ['mnozenie'], dodawanie: { zakres: 20, przekroczenie: true }, odejmowanie: { zakres: 20, przekroczenie: true }, mnozenie: { kolumny: [2, 3] } },
     { dzialania: ['dodawanie', 'odejmowanie', 'mnozenie'], dodawanie: { zakres: 50, przekroczenie: true }, odejmowanie: { zakres: 50, przekroczenie: true }, mnozenie: { kolumny: [2, 3, 4, 5] } },
-    { dzialania: ['odejmowanie'], dodawanie: { zakres: 20, przekroczenie: true }, odejmowanie: { zakres: 15, przekroczenie: false }, mnozenie: { kolumny: [2] } }
+    { dzialania: ['odejmowanie'], dodawanie: { zakres: 20, przekroczenie: true }, odejmowanie: { zakres: 15, przekroczenie: false }, mnozenie: { kolumny: [2] } },
+    { dzialania: ['dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, mnozenie: { kolumny: [2, 3, 4, 5] }, dzielenie: { dzielniki: [2, 3, 4, 5] } }
   ];
   function ustDuzej(u, typ, w) { var x = Util.kopia(u); x.duza = typ; x.poziom = w; x.liczba = 0; x.zagadki = 'brak'; return x; }
-  function licz(op, x, y) { return op === '+' ? x + y : op === '−' ? x - y : x * y; }
+  function licz(op, x, y) { return op === '+' ? x + y : op === '−' ? x - y : op === ':' ? x / y : x * y; }
+  function iloczyn(z) { return z === '×' || z === ':'; }
 
   test('każdy typ i każda wielkość: zagadka powstaje, odpowiedzi są poprawne i bez liczb ujemnych', function () {
     Duze.TYPY.forEach(function (typ) {
@@ -2057,7 +2059,7 @@
               Duze.rownaniaKrzyzowki(n).forEach(function (r, e) {
                 var l = r.kratki.map(function (c) { return kr.v[c]; }), zn = kr.ops[e], acc = l[0];
                 rowne(zn.length, n - 2, opis + ': liczba znaków');
-                zn.forEach(function (z, q) { ok(z !== '×' || q === 0 || zn[q - 1] === '×', opis + ': mnożenie tylko na początku'); acc = licz(z, acc, l[q + 1]); ok(acc >= 0, opis + ': ujemny wynik częściowy'); });
+                zn.forEach(function (z, q) { ok(!iloczyn(z) || q === 0 || iloczyn(zn[q - 1]), opis + ': mnożenie i dzielenie tylko na początku'); acc = licz(z, acc, l[q + 1]); ok(acc >= 0 && Number.isInteger(acc), opis + ': wynik częściowy ' + acc); });
                 rowne(acc, l[n - 1], opis + ': działanie ' + e);
               });
               kr.v.forEach(function (x) { ok(x >= 1, opis + ': liczba < 1'); });
@@ -2079,7 +2081,7 @@
                 if (st.lancuch) {
                   rowne(st.liczby.length, Duze.LICZB_POROWNANIA[w], opis + ': długość działania ' + st.txt);
                   var acc = st.liczby[0];
-                  st.znaki.forEach(function (z, j) { ok(z !== '×' || j === 0 || st.znaki[j - 1] === '×', opis + ': mnożenie na początku'); acc = licz(z, acc, st.liczby[j + 1]); ok(acc >= 0, opis + ': ujemne ' + st.txt); });
+                  st.znaki.forEach(function (z, j) { ok(!iloczyn(z) || j === 0 || iloczyn(st.znaki[j - 1]), opis + ': mnożenie i dzielenie na początku'); acc = licz(z, acc, st.liczby[j + 1]); ok(acc >= 0 && Number.isInteger(acc), opis + ': ' + st.txt); });
                   rowne(acc, st.w, opis + ': wynik ' + st.txt);
                 } else rowne(w, 1, opis + ': działanie z 2 liczbami tylko w małej');
               });
@@ -2112,24 +2114,48 @@
   });
 
   test('piramida: im większy zakres i wielkość, tym więcej cegiełek; przy odejmowaniu trzeba też odejmować', function () {
-    rowne(Duze.dolPiramidy(20, 3), 4, 'do 20 – najwyżej 4 na dole');
-    rowne(Duze.dolPiramidy(100, 3), 6);
-    rowne(Duze.dolPiramidy(100, 1), 4);
-    rowne(Duze.dolPiramidy(10, 2), 3);
-    var t = Duze.generuj(ustDuzej(UST_DUZE[1], 'piramida', 3));
-    ok(t.komorki.length >= 5, 'duża piramida do 100 ma co najmniej 5 rzędów');
+    rowne([Duze.dolPiramidy(20, 1), Duze.dolPiramidy(20, 2), Duze.dolPiramidy(20, 3)], [4, 5, 7], 'do 20: średnia +1 rząd, duża +3');
+    rowne([Duze.dolPiramidy(100, 1), Duze.dolPiramidy(100, 2), Duze.dolPiramidy(100, 3)], [4, 5, 7]);
+    rowne([Duze.dolPiramidy(10, 1), Duze.dolPiramidy(10, 2), Duze.dolPiramidy(10, 3)], [3, 4, 6]);
+    // zakres ważniejszy od wysokości: piramida najwyżej taka jak cel, wszystkie liczby w zakresie, próg dotrzymany
+    UST_DUZE.forEach(function (u, nu) {
+      if (u.dzialania.indexOf('dodawanie') < 0 && u.dzialania.indexOf('odejmowanie') < 0) return;
+      var Zg = Zagadki.wew.zakresDO(u), poprz = 0;
+      [1, 2, 3].forEach(function (w) {
+        for (var q = 0; q < 3; q++) {
+          var tw = Duze.generuj(ustDuzej(u, 'piramida', w)), opis = 'ust. ' + nu + ' wielkość ' + w;
+          ok(tw.komorki.length <= Duze.dolPiramidy(Zg, w) && tw.komorki.length >= 3, opis + ': rzędów ' + tw.komorki.length);
+          var rzw = [];
+          tw.komorki.forEach(function (r) { r.forEach(function (c) { (rzw[c.r] = rzw[c.r] || [])[c.i] = c.v; ok(c.v <= Zg, opis + ': liczba ' + c.v + ' poza zakresem ' + Zg); }); });
+          if (Zagadki.wew.bezProgu(u)) for (var r0 = 0; r0 < rzw.length - 1; r0++) for (var j0 = 0; j0 < rzw[r0].length - 1; j0++) ok(!Zagadki.wew.przekracza(rzw[r0][j0], rzw[r0][j0 + 1]), opis + ': przekroczenie progu');
+          ok(tw.komorki.length >= poprz - 1, opis + ': większa wielkość nie może być wyraźnie mniejsza');
+          var kk = Duze.karta(tw, 0).querySelector('.zg-piramida');
+          rowne(kk.style.getPropertyValue('--n'), String(tw.komorki.length));
+        }
+        poprz = tw.komorki.length;
+      });
+    });
+    var u100 = { dzialania: ['dodawanie', 'odejmowanie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, mnozenie: { kolumny: [2] } };
+    var wys = [1, 2, 3].map(function (w) { return Duze.generuj(ustDuzej(u100, 'piramida', w)).komorki.length; });
+    ok(wys[0] === 4 && wys[1] === 5 && wys[2] >= 6, 'do 100 z progiem: mała 4, średnia 5, duża 6–7 (jest ' + wys.join(', ') + ')');
+    var t = Duze.generuj(ustDuzej(UST_DUZE[1], 'piramida', 2));
     ok(t.kroki.some(function (k) { return k.op === '−'; }), 'jest krok z odejmowaniem');
-    // bez przekroczenia progu: żadna para sąsiadów nie przekracza progu
+    // bez przekroczenia progu (średnia do 100 jeszcze się da): żadna para sąsiadów nie przekracza progu
     var rz = [];
     t.komorki.forEach(function (r) { r.forEach(function (c) { (rz[c.r] = rz[c.r] || [])[c.i] = c.v; }); });
     for (var r = 0; r < rz.length - 1; r++) for (var j = 0; j < rz[r].length - 1; j++) ok(rz[r][j] % 10 + rz[r][j + 1] % 10 < 10, 'przekroczenie progu');
   });
 
-  test('wąż: długość zależy od wielkości (8 / 12 / 16); samo dodawanie do 20 – wąż wraca odejmowaniem', function () {
+  test('wąż: długość zależy od wielkości (8 / 16 / 23 strzałki, duża 6 kolumn × 4 rzędy); samo dodawanie do 20 – wąż wraca odejmowaniem', function () {
     var u = UST_DUZE[3];
     [1, 2, 3].forEach(function (w) { rowne(Duze.generuj(ustDuzej(u, 'waz', w)).kroki.length, Duze.DLUGOSC_WEZA[w]); });
+    rowne([Duze.DLUGOSC_WEZA[2], Duze.DLUGOSC_WEZA[3]], [16, 23]);
     var t = Duze.generuj(ustDuzej(UST_DUZE[0], 'waz', 3));
-    rowne(t.kroki.length, 16);
+    rowne([t.kroki.length, t.kolumny], [23, 6]);
+    var poz = []; for (var j = 0; j < 24; j++) poz.push(Duze.pozycjaWeza(j, 6));
+    rowne(Math.max.apply(null, poz.map(function (p) { return p.q; })), 3, '4 rzędy');
+    rowne(Math.max.apply(null, poz.map(function (p) { return p.col; })), 11, '6 kolumn (kółka i strzałki)');
+    rowne(Duze.karta(t, 0).querySelectorAll('.zg-wezel').length, 24);
     ok(t.pola.every(function (p) { return p.odp <= 20; }), 'zakres do 20');
   });
 
@@ -2450,9 +2476,10 @@
     ok(/:2,:3,:4,:5/.test(Session.wynik(s2).zakresy), Session.wynik(s2).zakresy);
   });
 
-  test('zagadki i duże zagadki przy samym dzieleniu: dostają tabliczkę mnożenia dzielników', function () {
+  test('wyzwania przy samym dzieleniu: dzielenie z wybranymi dzielnikami i mnożenie jako działanie odwrotne', function () {
     var u = Generator.ustawieniaZagadek(ustDz({ dzielenie: { dzielniki: [3, 7] } }));
-    rowne(u.dzialania, ['mnozenie']);
+    rowne(u.dzialania, ['mnozenie', 'dzielenie']);
+    rowne(u.dzielenie.dzielniki, [3, 7]);
     rowne(u.mnozenie.kolumny, [3, 7]);
     Zagadki.TYPY.forEach(function (typ) {
       var s = Session.nowa('Test', ustDz({ dzielenie: { dzielniki: [3, 7] }, liczba: 10, zagadki: typ }));
@@ -2462,6 +2489,43 @@
       var s = Session.nowa('Test', ustDz({ dzielenie: { dzielniki: [4] }, duza: typ, poziom: 1 }));
       ok(s.zadania[0].pola.length > 0, typ);
     });
+  });
+
+  test('wyzwania z dzieleniem: krzyżówka, wąż, rodzina i porównywanie mają „:” bez reszty z wybranymi dzielnikami', function () {
+    var u = Generator.ustawieniaZagadek(ustDz({ dzialania: ['dodawanie', 'dzielenie'], dodawanie: { zakres: 100, przekroczenie: true }, dzielenie: { dzielniki: [3, 4] } }));
+    function maDzielenie(typ, w) {
+      for (var q = 0; q < 8; q++) {
+        var x = Util.kopia(u); x.duza = typ; x.poziom = w;
+        var t = Duze.generuj(x), znaki = [];
+        if (typ === 'krzyzowka') t.krzyzowki.forEach(function (kr) { kr.ops.forEach(function (z) { znaki = znaki.concat(z); ok(z.filter(iloczyn).length <= Math.ceil(z.length / 2), 'za dużo × i : w działaniu'); }); });
+        if (typ === 'krzyzowka' || typ === 'porownanie') ok(znaki.indexOf('×') < 0, typ + ': mnożenie, choć nie było zaznaczone');
+        if (typ === 'waz') znaki = t.kroki.map(function (k) { ok(k.znak !== ':' || [3, 4].indexOf(k.k) >= 0, 'dzielnik ' + k.k); return k.znak; });
+        if (typ === 'rodzina') t.domki.forEach(function (d) { d.wiersze.forEach(function (tok) { znaki.push(tok[1]); }); });
+        if (typ === 'porownanie') t.pary.forEach(function (p) { [p.lewa, p.prawa].forEach(function (st) { if (st.znaki) znaki = znaki.concat(st.znaki); if (st.typ === 'dzielenie') znaki.push(':'); }); });
+        if (znaki.indexOf(':') >= 0) return true;
+      }
+      return false;
+    }
+    [['krzyzowka', 2], ['krzyzowka', 3], ['waz', 2], ['rodzina', 2], ['porownanie', 1], ['porownanie', 3]].forEach(function (x) { ok(maDzielenie(x[0], x[1]), x[0] + ' / ' + x[1] + ': brak dzielenia'); });
+    // małe wyzwania w zwykłych zadaniach
+    ['lancuch', 'rodzina', 'porownanie'].forEach(function (typ) {
+      var jest = false;
+      for (var q = 0; q < 6 && !jest; q++) {
+        var x = Util.kopia(u); x.zagadki = typ;
+        Zagadki.generuj(x).forEach(function (t) {
+          var txt = JSON.stringify([t.kroki, t.wiersze, t.lewa, t.prawa]);
+          if (txt.indexOf('":"') >= 0 || txt.indexOf(' : ') >= 0) jest = true;
+        });
+      }
+      ok(jest, 'małe wyzwanie ' + typ + ': brak dzielenia');
+    });
+    // podpowiedź krzyżówki z dzieleniem: działanie odwrotne
+    var d = Duze.drogaLancucha([12, 3, 2, 6], [':', '+'], 1);
+    rowne(d.ost.zapis, '12 : 4 = ?');
+    rowne(d.pokazane, ['6 − 2 = 4']);
+    var d2 = Duze.drogaLancucha([12, 3, 2, 6], [':', '+'], 0);
+    rowne(d2.ost.zapis, '4 × 3 = ?');
+    rowne(Duze.drogaLancucha([12, 3, 2, 6], [':', '+'], 3).pokazane, ['12 : 3 = 4']);
   });
 
   test('słabe punkty: dzielenie zapisuje się jako konkretne działanie', function () {
@@ -2709,6 +2773,18 @@
     ok(/Punkty:\s*\/ 10/.test(k.querySelector('.dr-pola').textContent), 'punkty / 10');
     rowne(k.querySelectorAll('.kartka-klucz .dr-klucz-poz').length, 10, 'klucz bez pominiętych zadań');
     rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .dr-nr')[9].textContent, '10.');
+  });
+
+  test('zadanie z treścią na wydruku: „Odpowiedź:” i linia kropek – uczeń pisze całą odpowiedź sam', function () {
+    var ark = Druk.przygotuj(ustDruk({ liczba: 10 }), { numer: 6150 });
+    var k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: false });
+    var odp = k.querySelectorAll('.dr-tekstowe .dr-odp');
+    rowne(odp.length, ark[0].zadania.filter(function (t) { return t.tekst; }).length);
+    Array.prototype.forEach.call(odp, function (o) {
+      rowne(o.textContent.trim(), 'Odpowiedź:', 'bez gotowego zdania odpowiedzi');
+      ok(o.querySelector('.dr-kropki'), 'linia kropek');
+    });
   });
 
   test('zadania obliczeniowe mają 5 stałych kolumn (okienka w kolumnie stoją pod sobą)', function () {

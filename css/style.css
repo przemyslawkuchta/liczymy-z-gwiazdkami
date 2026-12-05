@@ -638,7 +638,8 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .duza-symbol { font-style: normal; font-size: 1.6rem; }
 
 .zagadka.duza { grid-column: 1 / -1; }
-.zagadka.duza .zg-cegla { width: clamp(2.3rem, 11.5vw, 4.4rem); height: 2.9rem; font-size: 1.35rem; }
+.zagadka.duza .zg-cegla { width: clamp(2.1rem, calc((100vw - 130px) / var(--n, 6) - 4px), 4.4rem); height: 2.9rem; font-size: 1.35rem; }
+@media (max-width: 520px) { .zagadka.duza .zg-cegla { font-size: 1.1rem; } .zagadka.duza .zg-cegla .odp { font-size: 1.05rem; } }
 .zagadka.duza .zg-cegla .odp { font-size: 1.25rem; padding: 0 2px; }
 
 /* długi wąż: rzędy na zmianę w prawo i w lewo */
@@ -761,7 +762,8 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .kartka .dr-tresc { margin: 0 0 1.5mm; line-height: 1.4; }
 .kartka .dr-obliczenia { height: calc(20mm * var(--skala)); border: 1px solid #bbb; border-radius: 3px; font-size: .75em; color: #777; padding: 1mm 2mm;
   background-image: linear-gradient(#e3e3e3 1px, transparent 1px), linear-gradient(90deg, #e3e3e3 1px, transparent 1px); background-size: 5mm 5mm; }
-.kartka .dr-odp { margin: 1.5mm 0 0; }
+.kartka .dr-odp { margin: 1.5mm 0 0; display: flex; align-items: flex-end; gap: 2mm; }
+.kartka .dr-kropki { flex: 1; height: 1.3em; border-bottom: 2px dotted #555; }
 .kartka .dr-instrukcja { font-size: .88em; margin: 0 0 2mm; }
 .kartka .dr-zagadki { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3mm; }
 .kartka .dr-zagadki.dr-duza { grid-template-columns: 1fr; }

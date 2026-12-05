@@ -80,7 +80,7 @@
   function opisZadan(h) {
     if (h.duza) return '🧩 ' + h.max + ' pól';
     if (h.pisemne) return '✏️ ' + h.max + ' pisemnie';
-    var t = h.liczbowe + (h.tekstowe ? ' + ' + h.tekstowe : '') + (h.zagadki ? ' + ' + h.zagadki + ' zag.' : '');
+    var t = h.liczbowe + (h.tekstowe ? ' + ' + h.tekstowe : '') + (h.zagadki ? ' + ' + h.zagadki + ' wyzw.' : '');
     return t;
   }
   function procentH(h) { return Postepy.procentRankingu(h); }
@@ -186,12 +186,12 @@
     var inne = [];
     if (tx.n) inne.push('Zadania z treścią: ' + (tx.n - tx.zle) + ' z ' + tx.n + ' za pierwszym razem bez podpowiedzi.');
     Object.keys(zg).forEach(function (r) {
-      if (zg[r].pola) inne.push('Duża zagadka – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' pól od razu dobrze.');
+      if (zg[r].pola) inne.push('Wielkie wyzwanie – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' pól od razu dobrze.');
       else if (/^p-/.test(r)) inne.push(Zagadki.NAZWY[r] + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' za pierwszym razem bez podpowiedzi.');
-      else inne.push('Zagadki – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' za pierwszym razem bez podpowiedzi.');
+      else inne.push('Wyzwania – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' za pierwszym razem bez podpowiedzi.');
     });
     if (inne.length) {
-      kont.appendChild(el('div', { class: 'karta' }, [el('h2', { text: '📖 Zadania z treścią i zagadki (liczba ostatnich sesji: ' + ost.length + ')' }),
+      kont.appendChild(el('div', { class: 'karta' }, [el('h2', { text: '📖 Zadania z treścią i wyzwania (liczba ostatnich sesji: ' + ost.length + ')' }),
         el('ul', {}, inne.map(function (x) { return el('li', { text: x }); }))]));
     }
 

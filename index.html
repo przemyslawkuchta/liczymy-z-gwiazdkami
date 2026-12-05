@@ -34,7 +34,7 @@
 
     <div class="przyciski-dol">
       <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
-      <button id="btn-duza" type="button" class="btn">🧩 Duża zagadka</button>
+      <button id="btn-duza" type="button" class="btn">🧩 Wyzwania</button>
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
       <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
       <button id="btn-karta" type="button" class="btn">🖨 Karta pracy dla nauczyciela</button>
@@ -130,13 +130,13 @@
       </div>
 
       <div class="karta karta-duza">
-        <h2>2. Która duża zagadka?</h2>
+        <h2>2. Które wielkie wyzwanie?</h2>
         <div class="poziomy duze-typy" id="duze-typy"></div>
-        <h2>3. Jak duża?</h2>
+        <h2>3. Jak duże wyzwanie?</h2>
         <div class="poziomy">
-          <label class="kafel"><input type="radio" name="wielkosc" value="1"><span><b>Mała</b> na rozgrzewkę</span></label>
-          <label class="kafel"><input type="radio" name="wielkosc" value="2"><span><b>Średnia</b> dłuższe liczenie</span></label>
-          <label class="kafel"><input type="radio" name="wielkosc" value="3"><span><b>Duża</b> dla wytrwałych 💪</span></label>
+          <label class="kafel"><input type="radio" name="wielkosc" value="1"><span><b>Małe</b> na rozgrzewkę</span></label>
+          <label class="kafel"><input type="radio" name="wielkosc" value="2"><span><b>Średnie</b> dłuższe liczenie</span></label>
+          <label class="kafel"><input type="radio" name="wielkosc" value="3"><span><b>Duże</b> dla wytrwałych 💪</span></label>
         </div>
         <p class="blad" data-blad="duza" hidden></p>
         <p class="drobny">Za każde dobrze wpisane pole – punkt (za pole pokazane w podpowiedzi – pół). Liczby są z wybranych działań i zakresów. Wynik i czas zapisują się w historii i na wykresie postępów – bez tablicy wyników.</p>
@@ -162,9 +162,9 @@
 
       <div class="karta dwie-kolumny">
         <div class="blok-zagadki">
-          <h2>4. Zagadki</h2>
+          <h2>4. Wyzwania</h2>
           <select name="zagadki">
-            <option value="brak">bez zagadek</option>
+            <option value="brak">bez wyzwań</option>
             <option value="porownanie">porównywanie (&lt;, &gt;, =)</option>
             <option value="piramida">piramida liczbowa</option>
             <option value="lancuch">grafy i łańcuszki</option>
@@ -172,7 +172,7 @@
             <option value="dopelnianie">dopełnianie</option>
             <option value="rodzina">rodzina działań</option>
           </select>
-          <p class="drobny">5 zagadek na końcu. Liczą się do gwiazdek, nie do tablicy wyników.</p>
+          <p class="drobny">5 wyzwań na końcu. Liczą się do gwiazdek, nie do tablicy wyników.</p>
         </div>
         <div class="blok-zegar">
           <h2 id="naglowek-zegar">5. Zegar</h2>
@@ -190,7 +190,7 @@
             <span class="druk-co-tytul">Co na kartce?</span>
             <label class="wybor"><input type="checkbox" checked disabled> <span>zadania obliczeniowe (zawsze)</span></label>
             <label class="wybor"><input type="checkbox" name="druk-tekstowe"> <span>zadania z treścią</span></label>
-            <label class="wybor"><input type="checkbox" name="druk-zagadki"> <span>zagadki (rodzaj wybierz w punkcie 4)</span></label>
+            <label class="wybor"><input type="checkbox" name="druk-zagadki"> <span>wyzwania (rodzaj wybierz w punkcie 4)</span></label>
           </div>
           <label>Numer karty (puste = nowe zadania) <input type="number" name="druk-numer" min="1000" max="9999" step="1" inputmode="numeric" placeholder="np. 4821"></label>
         </div>
@@ -225,7 +225,7 @@
       <button type="button" class="btn btn-glowny" id="druk-drukuj">🖨 Drukuj</button>
       <button type="button" class="btn btn-maly" id="druk-inne">🔀 Inne zadania</button>
       <label class="wybor druk-wybor" id="druk-wybor-tekstowe"><input type="checkbox" id="druk-tekstowe"> <span>zadania z treścią</span></label>
-      <label class="wybor druk-wybor" id="druk-wybor-zagadki"><input type="checkbox" id="druk-zagadki"> <span>zagadki</span></label>
+      <label class="wybor druk-wybor" id="druk-wybor-zagadki"><input type="checkbox" id="druk-zagadki"> <span>wyzwania</span></label>
       <span class="drobny" id="druk-info"></span>
     </div>
     <div id="druk-strony" class="druk-strony"></div>
