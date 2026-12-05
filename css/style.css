@@ -644,6 +644,10 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .formularz:not(.tryb-karta) .karta-druk { display: none; }
 .formularz.tryb-karta .blok-zegar { display: none; }
 .druk-opcje { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; align-items: end; }
+.druk-co { display: flex; flex-direction: column; gap: 4px; }
+.druk-co-tytul { font-weight: 600; }
+.druk-wybor { font-size: .95em; }
+.druk-wybor[hidden] { display: none; }
 .druk-opcje label:not(.wybor) { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
 .druk-opcje input[type=text], .druk-opcje input[type=number] { font: inherit; padding: 6px 10px; border: 2px solid var(--szary); border-radius: 10px; }
 html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* WebView nie drukuje */
@@ -672,11 +676,14 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .kartka .dr-siatka.dr-poziom-1 { grid-template-columns: repeat(2, 1fr); }
 .kartka .dr-zadanie { break-inside: avoid; page-break-inside: avoid; }
 .kartka .dr-nr { color: #555; font-size: .8em; margin-right: 1.5mm; }
-.kartka .dr-dzialanie { font-size: 1.35em; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: .3em; }
+.kartka .dr-zadanie > .dr-nr { display: inline-block; min-width: 1.9em; text-align: right; }
+.kartka .dr-dzialanie { font-size: 1.3em; font-weight: 600; white-space: nowrap; display: inline-grid; vertical-align: middle;
+  grid-template-columns: 2.1em .95em 2.1em .95em 2.1em; column-gap: .18em; align-items: center; font-variant-numeric: tabular-nums; }
+.kartka .dr-dzialanie > * { text-align: center; justify-self: center; }
 .kartka .dr-znak { color: #222; }
-.kartka .dr-okienko { display: inline-block; width: 2.3em; height: 1.35em; border: 1.5px solid #444; border-radius: 4px; vertical-align: middle; }
+.kartka .dr-okienko { display: inline-block; width: 2.1em; height: 1.35em; border: 1.5px solid #444; border-radius: 4px; vertical-align: middle; }
 .kartka .dr-pyt { color: #555; }
-.kartka .dr-opcje { display: flex; gap: 3.5mm; margin: 1.5mm 0 0 5mm; font-size: 1.05em; }
+.kartka .dr-opcje { display: flex; gap: 3.5mm; margin: 1.5mm 0 0 2.6em; font-size: 1.05em; }
 .kartka .dr-opcja::before { content: ""; display: inline-block; width: .85em; height: .85em; border: 1.3px solid #444; border-radius: 50%; margin-right: 1.2mm; vertical-align: -1px; }
 .kartka .dr-tekstowe { margin-bottom: 3mm; }
 .kartka .dr-tresc { margin: 0 0 1.5mm; line-height: 1.4; }

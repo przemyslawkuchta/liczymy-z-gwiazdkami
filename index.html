@@ -157,6 +157,12 @@
           <label>Tytuł karty <input type="text" name="druk-tytul" maxlength="60" placeholder="Karta pracy"></label>
           <label>Ile różnych wersji (A, B, C…)? <input type="number" name="druk-wersje" min="1" max="26" step="1" inputmode="numeric"></label>
           <label class="wybor"><input type="checkbox" name="druk-klucz"> <span>klucz odpowiedzi na osobnej stronie</span></label>
+          <div class="druk-co">
+            <span class="druk-co-tytul">Co na kartce?</span>
+            <label class="wybor"><input type="checkbox" checked disabled> <span>zadania obliczeniowe (zawsze)</span></label>
+            <label class="wybor"><input type="checkbox" name="druk-tekstowe"> <span>zadania z treścią</span></label>
+            <label class="wybor"><input type="checkbox" name="druk-zagadki"> <span>zagadki (rodzaj wybierz w punkcie 4)</span></label>
+          </div>
           <label>Numer karty (puste = nowe zadania) <input type="number" name="druk-numer" min="1000" max="9999" step="1" inputmode="numeric" placeholder="np. 4821"></label>
         </div>
         <p class="drobny">Każda wersja ma inne liczby, ale tę samą trudność – np. 2 wersje dla grup A i B. Numer karty jest wydrukowany w rogu: wpisz go, żeby wydrukować dokładnie te same zadania jeszcze raz. Bez podpowiedzi, liczydła i głośnika – same zadania na kartce A4.</p>
@@ -189,6 +195,8 @@
       <button type="button" class="btn btn-maly" id="druk-wroc">← Wróć</button>
       <button type="button" class="btn btn-glowny" id="druk-drukuj">🖨 Drukuj</button>
       <button type="button" class="btn btn-maly" id="druk-inne">🔀 Inne zadania</button>
+      <label class="wybor druk-wybor" id="druk-wybor-tekstowe"><input type="checkbox" id="druk-tekstowe"> <span>zadania z treścią</span></label>
+      <label class="wybor druk-wybor" id="druk-wybor-zagadki"><input type="checkbox" id="druk-zagadki"> <span>zagadki</span></label>
       <span class="drobny" id="druk-info"></span>
     </div>
     <div id="druk-strony" class="druk-strony"></div>

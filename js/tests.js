@@ -529,6 +529,17 @@
     ok(!c.sesje.Ola, 'zakończona sesja usunięta z „w toku”');
   });
 
+  test('ustawienia ogólne (wyciszenie, głos, karta pracy) nie giną przy wczytaniu danych', function () {
+    var pusta = { profile: { dzieci: [] }, historia: [], slabe: {}, sesje: {}, ustawienia: { wyciszenie: false } };
+    var zapisane = { profile: { dzieci: [] }, historia: [], slabe: {}, sesje: {}, ustawienia: { wyciszenie: true, glos: 'X', karta: { poziom: 3, zagadki: 'rodzina' } } };
+    var w = Zapis.scal(pusta, zapisane);
+    rowne(w.ustawienia.wyciszenie, true);
+    rowne(w.ustawienia.glos, 'X');
+    rowne(w.ustawienia.karta, { poziom: 3, zagadki: 'rodzina' });
+    rowne(Zapis.scal(w, { profile: { dzieci: [] }, historia: [], slabe: {}, sesje: {} }).ustawienia.glos, 'X', 'brak ustawień w drugim źródle – zostają');
+    rowne(pusta.ustawienia.wyciszenie, false, 'źródła bez zmian');
+  });
+
   test('tablice wyników: osobno 20 i 30 zadań, punkty malejąco, remis → krótszy czas, filtr po poziomie', function () {
     var kopia = Zapis.dane.historia;
     Zapis.dane.historia = [
@@ -2476,6 +2487,33 @@
     var k = document.createElement('div');
     Druk.zbuduj(k, ark, { klucz: true });
     ok(k.querySelector('.dr-linia').textContent === 'Ola');
+  });
+
+  test('wydruk bez zadań z treścią i/lub zagadek: zostają zadania obliczeniowe, numeracja i punkty od nowa', function () {
+    var ark = Druk.przygotuj(ustDruk({ zagadki: 'piramida', liczba: 10 }), { numer: 6100 });
+    var bezT = Druk.filtruj(ark[0], { tekstowe: false });
+    var bezZ = Druk.filtruj(ark[0], { zagadki: false });
+    var same = Druk.filtruj(ark[0], { tekstowe: false, zagadki: false });
+    ok(!bezT.zadania.some(function (t) { return t.tekst; }) && bezT.zadania.some(function (t) { return t.zagadka; }));
+    ok(!bezZ.zadania.some(function (t) { return t.zagadka; }) && bezZ.zadania.some(function (t) { return t.tekst; }));
+    rowne(same.zadania.length, 10);
+    rowne(Druk.maxPunktow(same), 10);
+    rowne(ark[0].zadania.length, 16, 'oryginał bez zmian');
+    var k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: true, tekstowe: false, zagadki: false });
+    ok(!k.querySelector('.dr-tekstowe, .dr-zagadka'), 'na kartce tylko zadania obliczeniowe');
+    ok(/Punkty:\s*\/ 10/.test(k.querySelector('.dr-pola').textContent), 'punkty / 10');
+    rowne(k.querySelectorAll('.kartka-klucz .dr-klucz-poz').length, 10, 'klucz bez pominiętych zadań');
+    rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .dr-nr')[9].textContent, '10.');
+  });
+
+  test('zadania obliczeniowe mają 5 stałych kolumn (okienka w kolumnie stoją pod sobą)', function () {
+    [1, 2, 3].forEach(function (poziom) {
+      var ark = Druk.przygotuj(ustDruk({ poziom: poziom, liczba: 10 }), { numer: 6200 + poziom });
+      var k = document.createElement('div');
+      Druk.zbuduj(k, ark, {});
+      Array.prototype.forEach.call(k.querySelectorAll('.dr-dzialanie'), function (d) { rowne(d.children.length, 5); });
+    });
   });
 
   test('opis ustawień w nagłówku', function () {

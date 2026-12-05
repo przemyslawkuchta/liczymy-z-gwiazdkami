@@ -103,6 +103,9 @@
       if (!ist) w.profile.dzieci.push(Util.kopia(d));
       else if ((d.zmieniono || 0) > (ist.zmieniono || 0)) { ist.ustawienia = d.ustawienia; ist.zmieniono = d.zmieniono; }
     });
+    // ustawienia ogólne (wyciszenie, głos, tempo, karta pracy): wartości z drugiego źródła nadpisują pierwsze
+    w.ustawienia = w.ustawienia || {};
+    Object.keys(b.ustawienia || {}).forEach(function (k) { w.ustawienia[k] = Util.kopia(b.ustawienia[k]); });
     // historia: suma po id
     var ids = {};
     w.historia.forEach(function (h) { ids[h.id] = true; });

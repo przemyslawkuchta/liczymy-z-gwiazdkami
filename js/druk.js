@@ -49,6 +49,20 @@
   };
 
   // Punkty do zdobycia: jak w aplikacji – zadanie = 1 pkt, duża zagadka = 1 pkt za pole.
+  // Kopia arkusza bez zadań z treścią i/lub zagadek (opcje.tekstowe / opcje.zagadki === false).
+  // Zadania obliczeniowe zostają zawsze; numeracja i punkty liczą się od nowa.
+  D.filtruj = function (ark, opcje) {
+    opcje = opcje || {};
+    var k = {};
+    for (var p in ark) k[p] = ark[p];
+    k.zadania = ark.zadania.filter(function (t) {
+      if (t.tekst) return opcje.tekstowe !== false;
+      if (t.zagadka) return opcje.zagadki !== false;
+      return true;
+    });
+    return k;
+  };
+
   D.maxPunktow = function (ark) {
     return ark.zadania.reduce(function (a, t) { return a + (t.duza ? t.pola.length : 1); }, 0);
   };
@@ -92,12 +106,13 @@
   function zadanieLiczbowe(t, i) {
     var z = el('div', { class: 'dr-zadanie' });
     z.appendChild(el('span', { class: 'dr-nr', text: (i + 1) + '.' }));
+    // stałe kolumny (liczba – znak – liczba – = – liczba), więc okienka w kolumnie siatki stoją pod sobą
     var dz = el('span', { class: 'dr-dzialanie' });
     ['a', 'znak', 'b', '=', 'wynik'].forEach(function (cz) {
       if (cz === 'znak') dz.appendChild(el('span', { class: 'dr-znak', text: t.znak }));
       else if (cz === '=') dz.appendChild(el('span', { class: 'dr-znak', text: '=' }));
-      else if (t.puste === cz) dz.appendChild(t.poziom === 1 ? el('span', { class: 'dr-pyt', text: '?' }) : okienko());
-      else dz.appendChild(el('span', { text: String(t[cz]) }));
+      else if (t.puste === cz) dz.appendChild(t.poziom === 1 ? el('span', { class: 'dr-liczba dr-pyt', text: '?' }) : okienko());
+      else dz.appendChild(el('span', { class: 'dr-liczba', text: String(t[cz]) }));
     });
     z.appendChild(dz);
     if (t.poziom === 1) z.appendChild(opcjeDoZakreslenia(t.opcje));
@@ -273,10 +288,11 @@
   }
   D.dopasuj = dopasuj;
 
-  // opcje: { klucz: bool, tytul }
+  // opcje: { klucz: bool, tytul, tekstowe: bool, zagadki: bool }
   D.zbuduj = function (kontener, arkusze, opcje) {
     opcje = opcje || {};
     kontener.innerHTML = '';
+    arkusze = arkusze.map(function (a) { return D.filtruj(a, opcje); });
     // dopasowanie wymaga układu strony – tylko gdy kontener jest widoczny
     var mierz = kontener.offsetParent !== null;
     arkusze.forEach(function (a) {

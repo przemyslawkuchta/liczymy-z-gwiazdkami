@@ -257,6 +257,8 @@
       formularz['druk-wersje'].value = u.drukWersje || 1;
       formularz['druk-klucz'].checked = u.drukKlucz !== false;
       formularz['druk-numer'].value = '';
+      formularz['druk-tekstowe'].checked = u.drukTekstowe !== false;
+      formularz['druk-zagadki'].checked = u.drukZagadki !== false;
     }
     $('#naglowek-zegar').textContent = duzy ? '4. Zegar' : '5. Zegar';
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
@@ -396,6 +398,8 @@
       tytul: formularz['druk-tytul'].value.trim() || 'Karta pracy',
       wersje: isNaN(w) ? 1 : Math.max(1, Math.min(26, w)),
       klucz: formularz['druk-klucz'].checked,
+      tekstowe: formularz['druk-tekstowe'].checked,
+      zagadki: formularz['druk-zagadki'].checked,
       numer: n >= 1000 && n <= 9999 ? n : null
     };
   }
@@ -407,6 +411,8 @@
     zapamietaj.drukTytul = formularz['druk-tytul'].value.trim();
     zapamietaj.drukWersje = o.wersje;
     zapamietaj.drukKlucz = o.klucz;
+    zapamietaj.drukTekstowe = o.tekstowe;
+    zapamietaj.drukZagadki = o.zagadki;
     Zapis.ustawienie('karta', zapamietaj);
     var ust = Util.kopia(u);
     delete ust.duza; delete ust.wielkosc;
@@ -420,6 +426,12 @@
     pokazEkran('druk');
     Druk.zbuduj($('#druk-strony'), ark, dr.opcje);
     $('#druk-inne').hidden = !dr.ust;
+    // checkboxy „zadania z treścią” / „zagadki” – tylko gdy takie zadania są w zestawie
+    ['tekstowe', 'zagadki'].forEach(function (co) {
+      var jest = ark.some(function (a) { return a.zadania.some(function (t) { return co === 'tekstowe' ? t.tekst : t.zagadka; }); });
+      if ($('#druk-wybor-' + co)) $('#druk-wybor-' + co).hidden = !jest;
+      if ($('#druk-' + co)) $('#druk-' + co).checked = dr.opcje[co] !== false;
+    });
     var stron = $$('#druk-strony .kartka').length;
     $('#druk-info').textContent = (ark[0].numer ? 'Karta nr ' + ark[0].numer + ' · ' : '') +
       (ark.length > 1 ? ark.length + ' wersje · ' : '') + stron + ' ' + Odmiana.odm(stron, 'kartka', 'kartki', 'kartek') + ' A4' +
@@ -427,6 +439,13 @@
   }
 
   naKlik('#druk-drukuj', function () { window.print(); });
+  ['tekstowe', 'zagadki'].forEach(function (co) {
+    var c = $('#druk-' + co);
+    if (c) c.addEventListener('change', function () {
+      App.druk.opcje[co] = c.checked;
+      pokazWydruk();
+    });
+  });
   naKlik('#druk-inne', function () {
     var dr = App.druk;
     if (!dr.ust) return;
