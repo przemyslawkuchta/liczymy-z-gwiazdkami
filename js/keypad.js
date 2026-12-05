@@ -114,7 +114,8 @@
   // ------------------------------------------------------------ pomiar strony
 
   function rect(e) { var r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
-  function widoczny(e) { return e && e.offsetParent !== null && !e.hidden; }
+  // offsetParent nie działa dla position: fixed (zawsze null) – sprawdzamy, czy element ma prostokąt na ekranie
+  function widoczny(e) { return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }
 
   function obszar() {
     var W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
@@ -163,6 +164,7 @@
     });
     return z;
   }
+  Keypad.zakazanePrzyciski = zakazanePrzyciski;
 
   function ustaw(nowa) {
     if (!aktywne || !widoczna) return;

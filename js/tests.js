@@ -2305,6 +2305,18 @@
     });
   });
 
+  test('przyciski w rogu są wykrywane na stronie (position: fixed), ukryte – pomijane', function () {
+    var b = document.createElement('button');
+    b.className = 'btn-klawiatura';
+    b.style.cssText = 'position:fixed;right:166px;bottom:30px;width:52px;height:52px';
+    document.body.appendChild(b);
+    var r = b.getBoundingClientRect();
+    ok(Keypad.zakazanePrzyciski().some(function (z) { return z.l <= r.left && z.r >= r.right && z.t <= r.top && z.b >= r.bottom; }), 'przycisk ⌨️ nie został wykryty');
+    b.hidden = true;
+    ok(!Keypad.zakazanePrzyciski().some(function (z) { return z.l <= r.left && z.r >= r.right && z.t <= r.top && z.b >= r.bottom; }), 'ukryty przycisk wykryty');
+    b.remove();
+  });
+
   test('przycisk ⌨️: wyłączona klawiatura się nie pokazuje, pola dostają klawiaturę numeryczną urządzenia', function () {
     var bylo = Keypad.wlaczona;
     var inp = document.createElement('input'); inp.className = 'odp'; document.body.appendChild(inp);
