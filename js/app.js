@@ -3,6 +3,9 @@
   'use strict';
 
   var $ = function (s, k) { return (k || document).querySelector(s); };
+  // Podpina kliknięcie, gdy element istnieje. Po aktualizacji strony przeglądarka może jeszcze
+  // trzymać stary index.html (bez nowych przycisków) razem z nowym app.js – aplikacja ma wtedy działać.
+  function naKlik(sel, fn) { var e = $(sel); if (e) e.addEventListener('click', fn); }
   var $$ = function (s, k) { return Array.prototype.slice.call((k || document).querySelectorAll(s)); };
 
   var App = {
@@ -246,13 +249,15 @@
     var duzy = trybDuzy();
     formularz.classList.toggle('tryb-duza', duzy);
     formularz.classList.toggle('tryb-karta', karta);
-    $('#form-powitanie').hidden = karta;
+    if ($('#form-powitanie')) $('#form-powitanie').hidden = karta;
     $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jaka duża zagadka? 🧩' : 'Co ćwiczymy?';
     $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
-    formularz['druk-tytul'].value = u.drukTytul || '';
-    formularz['druk-wersje'].value = u.drukWersje || 1;
-    formularz['druk-klucz'].checked = u.drukKlucz !== false;
-    formularz['druk-numer'].value = '';
+    if (formularz['druk-tytul']) {   // brak przy starym index.html z pamięci przeglądarki
+      formularz['druk-tytul'].value = u.drukTytul || '';
+      formularz['druk-wersje'].value = u.drukWersje || 1;
+      formularz['druk-klucz'].checked = u.drukKlucz !== false;
+      formularz['druk-numer'].value = '';
+    }
     $('#naglowek-zegar').textContent = duzy ? '4. Zegar' : '5. Zegar';
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
     $$('input[name=wielkosc]', formularz).forEach(function (r) { r.checked = +r.value === (u.duzaWielkosc || 2); });
@@ -378,7 +383,7 @@
 
   App.druk = { arkusze: null, opcje: null, ust: null, powrot: 'start' };
 
-  $('#btn-karta').addEventListener('click', function () {
+  naKlik('#btn-karta', function () {
     App.tryb = 'karta';
     App.dziecko = null;
     renderFormularz();
@@ -421,15 +426,15 @@
       ' · w oknie drukowania można też wybrać „Zapisz jako PDF”.';
   }
 
-  $('#druk-drukuj').addEventListener('click', function () { window.print(); });
-  $('#druk-inne').addEventListener('click', function () {
+  naKlik('#druk-drukuj', function () { window.print(); });
+  naKlik('#druk-inne', function () {
     var dr = App.druk;
     if (!dr.ust) return;
     dr.opcje.numer = null;
     dr.arkusze = Druk.przygotuj(dr.ust, dr.opcje);
     pokazWydruk();
   });
-  $('#druk-wroc').addEventListener('click', function () {
+  naKlik('#druk-wroc', function () {
     var dokad = App.druk.powrot;
     $('#druk-strony').innerHTML = '';
     if (dokad === 'zadania' && App.sesja) { pokazEkran('zadania'); startZegara(); }
@@ -438,7 +443,7 @@
   });
 
   // Wydruk zadań bieżącej sesji (te same zadania, które dziecko ma na ekranie, bez wpisanych odpowiedzi).
-  $('#btn-drukuj-sesje').addEventListener('click', function () {
+  naKlik('#btn-drukuj-sesje', function () {
     if (!App.sesja) return;
     stopZegara();
     Zapis.zapiszSesjeWToku(App.sesja);
