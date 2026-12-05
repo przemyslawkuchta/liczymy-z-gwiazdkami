@@ -70,10 +70,12 @@ h2 { font-size: 1.2rem; margin: 0 0 12px; }
 .przyciski-rzad { justify-content: flex-start; }
 
 .wycisz {
-  position: fixed; top: 14px; right: 14px; z-index: 60; width: 52px; height: 52px; border-radius: 50%;
+  /* na dole, na lewo od przycisku liczydła (18 + 76 + 10 px od prawej), wyśrodkowany z nim w pionie */
+  position: fixed; bottom: 30px; right: 104px; z-index: 60; width: 52px; height: 52px; border-radius: 50%;
   border: 2px solid var(--szary); background: #fff; font-size: 1.5rem; cursor: pointer; box-shadow: var(--cien);
 }
-body.liczydlo-otwarte .wycisz { right: 514px; }
+/* liczydło otwarte: głośnik przy lewej krawędzi panelu liczydła */
+body.liczydlo-otwarte .wycisz { right: 494px; }
 
 /* ---------- start ---------- */
 .lista-dzieci { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
@@ -373,6 +375,10 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   body.liczydlo-otwarte { padding-right: 20px; }
   body.liczydlo-otwarte .wycisz { right: 14px; }
 }
+/* telefon: liczydło na całą szerokość – głośnik w miejscu ukrytego przycisku liczydła */
+@media (max-width: 520px) {
+  body.liczydlo-otwarte .wycisz { right: 30px; }
+}
 @media (max-width: 700px) {
   :root { --margines: 44px; }
   body { padding-left: calc(var(--margines) + 10px); padding-right: 10px; }
@@ -560,7 +566,7 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   .liczydlo-ramka { zoom: .76; }
   .liczydlo-gora { flex-wrap: wrap; }
   body.liczydlo-otwarte { padding-right: 376px; }
-  body.liczydlo-otwarte .wycisz { right: 388px; }
+  body.liczydlo-otwarte .wycisz { right: 374px; }
   body.liczydlo-otwarte .lista-zadan, body.liczydlo-otwarte .lista-zadan.poziom-1 { grid-template-columns: 1fr; }
 }
 
