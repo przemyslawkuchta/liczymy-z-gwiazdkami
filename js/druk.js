@@ -259,20 +259,88 @@
     });
   }
 
-  function klucz(arkusze, opcje) {
-    var s = el('div', { class: 'kartka-tresc' });
-    s.appendChild(el('h1', { class: 'dr-tytul', text: 'Klucz odpowiedzi' + (opcje.tytul ? ' – ' + opcje.tytul.toLowerCase() : '') }));
-    arkusze.forEach(function (ark) {
-      var nazwa = (ark.numer ? 'Karta nr ' + ark.numer : 'Karta') + (ark.wersja ? ', wersja ' + ark.wersja : '') + (ark.imie ? ' – ' + ark.imie : '');
-      s.appendChild(el('h2', { class: 'dr-sekcja', text: nazwa + ' (punkty: ' + D.maxPunktow(ark) + ')' }));
-      s.appendChild(el('div', { class: 'dr-klucz' }, ark.zadania.map(function (t, i) {
-        var opis = t.tekst ? ' (' + t.a + ' ' + t.znak + ' ' + t.b + ')' : '';
-        return el('span', { class: 'dr-klucz-poz' + (t.tekst || t.zagadka ? ' dr-szeroka' : '') }, [
-          el('b', { text: (i + 1) + '. ' }), document.createTextNode(D.odpowiedz(t) + opis)
-        ]);
-      })));
+  // Wyzwanie w kluczu: ta sama karta co na kartce ucznia, ale z wpisanymi dobrymi odpowiedziami (prośba rodzica 06.12.2026).
+  function zagadkaKlucz(t, i) {
+    var k = zagadka(t, i);
+    Array.prototype.slice.call(k.querySelectorAll('input, .zg-znak-luka')).forEach(function (e) {
+      var nr = e.dataset.pole !== undefined ? +e.dataset.pole : 0, p = t.pola[nr];
+      if (!p) return;
+      if (e.tagName === 'INPUT') e.value = String(p.odp); else e.textContent = String(p.odp);
+      e.classList.add('dr-odp-klucz');
     });
+    k.classList.add('dr-klucz-karta');
+    return k;
+  }
+
+  // Bloki klucza jednej karty: nagłówek, krótkie odpowiedzi w rzędzie, potem rysunki wyzwań.
+  function blokiKlucza(ark) {
+    var nazwa = (ark.numer ? 'Karta nr ' + ark.numer : 'Karta') + (ark.wersja ? ', wersja ' + ark.wersja : '') + (ark.imie ? ' – ' + ark.imie : '');
+    var bloki = [{ el: el('h2', { class: 'dr-sekcja', text: nazwa + ' (punkty: ' + D.maxPunktow(ark) + ')' }) }];
+    var krotkie = [], zagadki = [];
+    ark.zadania.forEach(function (t, i) { if (t.zagadka) zagadki.push([t, i]); else krotkie.push([t, i]); });
+    if (krotkie.length) bloki.push({ el: el('div', { class: 'dr-klucz' }, krotkie.map(function (x) {
+      var t = x[0], opis = t.tekst ? ' (' + t.a + ' ' + t.znak + ' ' + t.b + ')' : '';
+      return el('span', { class: 'dr-klucz-poz' + (t.tekst ? ' dr-szeroka' : '') }, [
+        el('b', { text: (x[1] + 1) + '. ' }), document.createTextNode(D.odpowiedz(t) + opis)
+      ]);
+    })) });
+    if (zagadki.length) {
+      var t0 = zagadki[0][0], klasa = 'dr-zagadki' + (t0.duza ? ' dr-duza' : '') + (t0.pisemne ? ' dr-pisemne' : '');
+      zagadki.forEach(function (x) { bloki.push({ karta: zagadkaKlucz(x[0], x[1]), klasa: klasa }); });
+    }
+    return bloki;
+  }
+
+  function kartkaKlucza(opcje, ciag) {
+    var s = el('div', { class: 'kartka-tresc' });
+    s.appendChild(el('h1', { class: 'dr-tytul', text: 'Klucz odpowiedzi' + (opcje.tytul ? ' – ' + opcje.tytul.toLowerCase() : '') + (ciag ? ' (ciąg dalszy)' : '') }));
     return el('div', { class: 'kartka kartka-klucz' }, [s]);
+  }
+
+  // Cały klucz na jednej kartce.
+  function klucz(arkusze, opcje) {
+    var k = kartkaKlucza(opcje, false), s = k.firstChild, c = null, klasa = null;
+    arkusze.forEach(function (ark) {
+      blokiKlucza(ark).forEach(function (b) {
+        if (b.karta) {
+          if (!c || klasa !== b.klasa) { c = el('div', { class: b.klasa }); klasa = b.klasa; s.appendChild(c); }
+          c.appendChild(b.karta);
+        } else { c = null; s.appendChild(b.el); }
+      });
+      c = null;
+    });
+    return k;
+  }
+
+  // Klucz, który nie mieści się na jednej kartce: rysunki przechodzą na kolejne kartki (kontener musi być widoczny).
+  function kluczZPodzialem(kontener, arkusze, opcje) {
+    var maks = WYS_STRONY * MM;
+    function nowa(ciag) {
+      var k = kartkaKlucza(opcje, ciag);
+      k.style.setProperty('--skala', String(SKALA_PODZIAL)); k.dataset.skala = SKALA_PODZIAL;
+      kontener.appendChild(k);
+      return k.firstChild;
+    }
+    var s = nowa(false), c = null, klasa = null, naKartce = 0;
+    arkusze.forEach(function (ark) {
+      blokiKlucza(ark).forEach(function (b) {
+        var cel;
+        if (b.karta) {
+          if (!c || klasa !== b.klasa) { c = el('div', { class: b.klasa }); klasa = b.klasa; s.appendChild(c); }
+          c.appendChild(b.karta); cel = b.karta;
+        } else { c = null; s.appendChild(b.el); cel = b.el; }
+        if (s.offsetHeight > maks && naKartce > 0) {
+          var rodzic = cel.parentNode;
+          rodzic.removeChild(cel);
+          if (rodzic !== s && !rodzic.firstChild) rodzic.remove();
+          s = nowa(true); naKartce = 0;
+          if (b.karta) { c = el('div', { class: b.klasa }); s.appendChild(c); c.appendChild(cel); }
+          else { c = null; s.appendChild(cel); }
+        }
+        naKartce++;
+      });
+      c = null;
+    });
   }
 
   // Zmniejsza czcionkę kartki (zmienna --skala), aż treść zmieści się na jednej stronie A4.
@@ -304,7 +372,7 @@
     if (opcje.klucz) {
       var kl = klucz(arkusze, opcje);
       kontener.appendChild(kl);
-      if (mierz) dopasuj(kl);
+      if (mierz && !dopasuj(kl)) { kl.remove(); kluczZPodzialem(kontener, arkusze, opcje); }
     }
     return kontener;
   };

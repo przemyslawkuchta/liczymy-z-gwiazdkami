@@ -419,6 +419,8 @@
       if (v.some(function (x) { return !(x >= 1); })) continue;
       var wszystkie = [].concat.apply([], znaki), rozne = wszystkie.filter(function (x, i) { return wszystkie.indexOf(x) === i; }).length;
       if (ops.length > 1 && rozne < 2 && proba < 2000) continue;
+      // każde zaznaczone działanie (np. dzielenie) choć raz w krzyżówce – prośba rodzica 06.12.2026
+      if (proba < 1800 && ops.some(function (op) { return wszystkie.indexOf(op) < 0; })) continue;
       if (juz[v.join(',')]) continue;
       var puste = pusteKratki(n, Duze.PUSTE_KRZYZOWKI[n] || Math.round(n * n / 2));
       if (puste.length < Math.min(5, Duze.PUSTE_KRZYZOWKI[n] || 5)) continue;
@@ -430,6 +432,12 @@
   Duze.jednaKrzyzowka = jednaKrzyzowka;
 
   var ZAPAS_100 = { dzialania: ['dodawanie', 'odejmowanie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, mnozenie: { kolumny: [] } };
+  var NAZWA_ZNAKU = { '+': 'dodawanie', '−': 'odejmowanie', '×': 'mnożenie', ':': 'dzielenie' };
+  Duze.uwagaDodane = function (dodane) {
+    var lista = dodane.length > 1 ? dodane.slice(0, -1).join(', ') + ' i ' + dodane[dodane.length - 1] : dodane[0];
+    return 'Uwaga: w krzyżówce ' + (dodane.length > 1 ? 'pojawiły się też ' : 'pojawiło się też ') + lista +
+      ' – bez ' + (dodane.length > 1 ? 'nich' : 'niego') + ' wyniki wyszłyby poza wybrany zakres.';
+  };
   function genKrzyzowka(u, w) {
     var lista = [], juz = {}, ile = Duze.ILE_KRZYZOWEK[w], n = Duze.ROZMIAR_KRZYZOWKI[w];
     var proby = [u, uzupelnijDzialania(u), W.ZAPAS, ZAPAS_100];
@@ -444,10 +452,17 @@
       kr.puste.forEach(function (c) { p[c] = odp.length; odp.push(kr.v[c]); });
       return { n: kr.n, v: kr.v, ops: kr.ops, p: p };
     });
-    return duza('krzyzowka', { krzyzowki: krzyzowki }, odp, lista.map(function (k) { return k.v.join(','); }).join('|'));
+    // działania spoza ustawień (np. odejmowanie przy samym + i :), bez których krzyżówka wyszłaby poza zakres
+    var wybrane = opsUstawien(u), uzyte = [].concat.apply([], lista.map(function (k) { return [].concat.apply([], k.ops); }));
+    var dodane = ['+', MI, RAZY, DZ].filter(function (z) { return uzyte.indexOf(z) >= 0 && wybrane.indexOf(z) < 0; })
+      .map(function (z) { return NAZWA_ZNAKU[z]; });
+    var dane = { krzyzowki: krzyzowki };
+    if (dodane.length) dane.dodane = dodane;
+    return duza('krzyzowka', dane, odp, lista.map(function (k) { return k.v.join(','); }).join('|'));
   }
 
   function kartaKrzyzowka(t, i, k) {
+    if (t.dodane && t.dodane.length) k.appendChild(el('p', { class: 'dz-uwaga', text: Duze.uwagaDodane(t.dodane) }));
     var wrap = el('div', { class: 'dz-krzyzowki' });
     t.krzyzowki.forEach(function (kr0, nk) {
       var kr = normKrzyzowka(kr0), n = kr.n, m = 2 * n - 1;

@@ -2506,6 +2506,13 @@
       }
       return false;
     }
+    // każda krzyżówka ma dzielenie, gdy jest zaznaczone (prośba rodzica 06.12.2026)
+    [1, 2, 3].forEach(function (w) {
+      for (var q = 0; q < 4; q++) {
+        var x = Util.kopia(u); x.duza = 'krzyzowka'; x.poziom = w;
+        Duze.generuj(x).krzyzowki.forEach(function (kr) { ok([].concat.apply([], kr.ops).indexOf(':') >= 0, 'krzyżówka ' + kr.n + '×' + kr.n + ' bez dzielenia'); });
+      }
+    });
     [['krzyzowka', 2], ['krzyzowka', 3], ['waz', 2], ['rodzina', 2], ['porownanie', 1], ['porownanie', 3]].forEach(function (x) { ok(maDzielenie(x[0], x[1]), x[0] + ' / ' + x[1] + ': brak dzielenia'); });
     // małe wyzwania w zwykłych zadaniach
     ['lancuch', 'rodzina', 'porownanie'].forEach(function (typ) {
@@ -2667,10 +2674,14 @@
     var s = sesjaPis({ liczba: 4 });
     var ark = Druk.zSesji(s), k = document.createElement('div');
     Druk.zbuduj(k, ark, { klucz: true });
-    rowne(k.querySelectorAll('.pis-slupek').length, 4);
+    rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .pis-slupek').length, 4);
+    rowne(k.querySelectorAll('.kartka-klucz .pis-slupek').length, 4, 'klucz: te same słupki');
     ok(!k.querySelector('button'));
-    var kl = k.querySelector('.kartka-klucz').textContent;
-    s.zadania.forEach(function (t) { ok(kl.indexOf(String(t.wynik)) >= 0, 'w kluczu ' + t.wynik); });
+    Array.prototype.forEach.call(k.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      var cyfry = Array.prototype.map.call(kk.querySelectorAll('input.dr-odp-klucz'), function (e) { return { c: +e.dataset.pole, v: e.value }; });
+      var w = cyfry.sort(function (a, b) { return b.c - a.c; }).map(function (x) { return x.v; }).join('').replace(/^0+(?=\d)/, '');
+      rowne(w, String(s.zadania[j].wynik), 'w kluczu cały wynik');
+    });
     ok(/Pisemnie:/.test(k.textContent), 'opis ustawień');
   });
 
@@ -2722,13 +2733,16 @@
       rowne(kartki.length, 3, 'dwie wersje + klucz');
       ok(!k.querySelector('button'), 'bez przycisków');
       ok(!/Jak to policzyć|Przeczytaj|🔈/.test(k.textContent), 'bez podpowiedzi i głośnika');
-      ok(Array.prototype.every.call(k.querySelectorAll('input'), function (i) { return i.value === '' && i.readOnly; }), 'pola puste');
+      ok(Array.prototype.every.call(k.querySelectorAll('.kartka:not(.kartka-klucz) input'), function (i) { return i.value === '' && i.readOnly; }), 'pola puste');
+      ok(Array.prototype.every.call(k.querySelectorAll('.kartka-klucz input'), function (i) { return i.value !== '' && i.readOnly; }), 'w kluczu pola wypełnione');
       ok(/Imię i nazwisko:/.test(kartki[0].textContent) && /Klasa:/.test(kartki[0].textContent) && /Data:/.test(kartki[0].textContent), 'nagłówek');
       ok(kartki[0].textContent.indexOf('/ ' + Druk.maxPunktow(ark[0])) >= 0, 'punkty');
       ok(/Karta nr 300\d · A/.test(kartki[0].textContent), 'numer i wersja');
       ok(!/undefined|NaN|null/.test(k.textContent), 'bez undefined/NaN');
-      var kl = kartki[2].textContent;
-      ark[1].zadania.forEach(function (t) { ok(kl.indexOf(Druk.odpowiedz(t)) >= 0, 'w kluczu brak ' + Druk.odpowiedz(t)); });
+      var kl = kartki[2].textContent + ' ' + Array.prototype.map.call(kartki[2].querySelectorAll('input'), function (i) { return i.value; }).join(' ');
+      ark[1].zadania.forEach(function (t) {
+        (t.zagadka ? t.pola.map(function (p) { return String(p.odp); }) : [Druk.odpowiedz(t)]).forEach(function (o) { ok(kl.indexOf(o) >= 0, 'w kluczu brak ' + o); });
+      });
       if (poziom === 1) ok(k.querySelectorAll('.dr-opcja').length >= 40, 'odpowiedzi do zakreślenia');
       else ok(k.querySelectorAll('.dr-okienko').length >= 20, 'okienka na odpowiedź');
     });
@@ -2773,6 +2787,54 @@
     ok(/Punkty:\s*\/ 10/.test(k.querySelector('.dr-pola').textContent), 'punkty / 10');
     rowne(k.querySelectorAll('.kartka-klucz .dr-klucz-poz').length, 10, 'klucz bez pominiętych zadań');
     rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .dr-nr')[9].textContent, '10.');
+  });
+
+  test('krzyżówka z działaniem spoza ustawień (np. odejmowanie przy + i :) ma uwagę na górze, inaczej bez uwagi', function () {
+    var u = Generator.ustawieniaZagadek(ustDz({ dzialania: ['dodawanie', 'dzielenie'], dodawanie: { zakres: 100, przekroczenie: true }, dzielenie: { dzielniki: [2, 3] } }));
+    var x = Util.kopia(u); x.duza = 'krzyzowka'; x.poziom = 3;
+    for (var q = 0; q < 4; q++) {
+      var t = Duze.generuj(x), znaki = [].concat.apply([], t.krzyzowki.map(function (k) { return [].concat.apply([], k.ops); }));
+      var jestMinus = znaki.indexOf('−') >= 0;
+      rowne(!!(t.dodane && t.dodane.indexOf('odejmowanie') >= 0), jestMinus, 'lista dodanych działań zgodna ze znakami');
+      var k = Zagadki.karta(t, 0), uw = k.querySelector('.dz-uwaga');
+      rowne(!!uw, jestMinus, 'uwaga na karcie');
+      if (uw) { ok(/odejmowanie/.test(uw.textContent) && /poza wybrany zakres/.test(uw.textContent), uw.textContent); ok(k.firstElementChild === uw || k.querySelector('.dz-krzyzowki').previousElementSibling === uw, 'uwaga nad krzyżówką'); }
+    }
+    var u2 = Generator.ustawieniaZagadek(ustDz({ dzialania: ['dodawanie', 'odejmowanie', 'dzielenie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, dzielenie: { dzielniki: [2, 3] } }));
+    var x2 = Util.kopia(u2); x2.duza = 'krzyzowka'; x2.poziom = 3;
+    for (var q2 = 0; q2 < 3; q2++) { var t2 = Duze.generuj(x2); ok(!t2.dodane, 'bez uwagi, gdy wszystko wybrane'); ok(!Zagadki.karta(t2, 0).querySelector('.dz-uwaga')); }
+    rowne(Duze.uwagaDodane(['odejmowanie']), 'Uwaga: w krzyżówce pojawiło się też odejmowanie – bez niego wyniki wyszłyby poza wybrany zakres.');
+  });
+
+  test('klucz odpowiedzi: wyzwania jako rysunki z wpisanymi dobrymi odpowiedziami (krzyżówka, porównywanie, łańcuszek, pisemne)', function () {
+    var u = Generator.ustawieniaZagadek(ustDz({ dzialania: ['dodawanie', 'odejmowanie', 'dzielenie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, dzielenie: { dzielniki: [2, 3] } }));
+    ['krzyzowka', 'porownanie', 'waz', 'piramida'].forEach(function (typ) {
+      var x = Util.kopia(u); x.duza = typ; x.poziom = 2;
+      var t = Duze.generuj(x), k = document.createElement('div');
+      Druk.zbuduj(k, [{ zadania: [t], ust: x }], { klucz: true });
+      var kl = k.querySelector('.kartka-klucz'), wpisane = kl.querySelectorAll('.dr-odp-klucz');
+      rowne(wpisane.length, t.pola.length, typ + ': każde pole wypełnione w kluczu');
+      Array.prototype.forEach.call(wpisane, function (e) {
+        var p = t.pola[+(e.dataset.pole || 0)];
+        rowne(e.tagName === 'INPUT' ? e.value : e.textContent, String(p.odp), typ);
+      });
+      ok(!kl.querySelector('.dr-klucz-poz'), typ + ': bez ciągu liczb po przecinku');
+      ok(!Array.prototype.some.call(k.querySelectorAll('.kartka:not(.kartka-klucz) input'), function (e) { return e.value; }), typ + ': karta ucznia bez odpowiedzi');
+    });
+    var s = Session.nowa('Ola', ustDruk({ zagadki: 'porownanie', liczba: 10 })), k2 = document.createElement('div');
+    Druk.zbuduj(k2, Druk.zSesji(s), { klucz: true });
+    var zag = s.zadania.filter(function (t) { return t.zagadka; });
+    rowne(k2.querySelectorAll('.kartka-klucz .dr-klucz-karta').length, zag.length, 'małe wyzwania jako rysunki');
+    rowne(k2.querySelectorAll('.kartka-klucz .dr-klucz-poz').length, s.zadania.length - zag.length, 'zwykłe zadania nadal w krótkiej liście');
+    ok(!Array.prototype.some.call(k2.querySelectorAll('.kartka-klucz .zg-znak-luka'), function (e) { return e.textContent === '?' || !e.textContent; }), 'znaki porównań wpisane');
+    if (window.Pisemne && Pisemne.generuj) {
+      var sp = Session.nowa('Ola', ustDruk({ pisemne: { dzialania: ['dodawanie'], zakres: 100, przeniesienie: true, liczba: 4 } }));
+      if (sp.zadania.some(function (t) { return t.pisemne; })) {
+        var k3 = document.createElement('div');
+        Druk.zbuduj(k3, Druk.zSesji(sp), { klucz: true });
+        ok(k3.querySelectorAll('.kartka-klucz .pis-cyfra.dr-odp-klucz').length > 0, 'pisemne: cyfry wyniku w kluczu');
+      }
+    }
   });
 
   test('zadanie z treścią na wydruku: „Odpowiedź:” i linia kropek – uczeń pisze całą odpowiedź sam', function () {

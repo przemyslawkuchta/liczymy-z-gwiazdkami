@@ -774,6 +774,8 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .kartka .dr-zagadka .zg-znak-luka { display: inline-block; width: 1.4em; height: 1.4em; border: 2px solid #444; border-radius: 6px; }
 .kartka-klucz .dr-klucz { display: flex; flex-wrap: wrap; gap: 1.5mm 6mm; font-size: .9em; }
 .kartka-klucz .dr-klucz-poz { min-width: 22mm; }
+.kartka-klucz .dr-klucz { margin-bottom: 3mm; }
+.kartka .dr-zagadka .odp.dr-odp-klucz, .kartka .dr-zagadka .zg-znak-luka.dr-odp-klucz { color: #0b4fb3; font-weight: 800; border-color: #0b4fb3; background: #eef4ff; text-align: center; line-height: 1.4em; }
 .kartka-klucz .dr-szeroka { min-width: 60mm; }
 
 @media print {
@@ -787,3 +789,6 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
   .kartka { box-shadow: none; margin: 0; min-height: 0; break-after: page; page-break-after: always; }
   .kartka:last-child { break-after: auto; page-break-after: auto; }
 }
+/* uwaga nad krzyżówką: działanie spoza ustawień (żeby zmieścić się w zakresie) */
+.dz-uwaga { margin: 0 auto .8rem; max-width: 40rem; padding: .5rem .8rem; border-radius: 10px; background: #fff6d6; border: 1px solid #f0d27a; color: #6b5310; font-size: .95rem; text-align: center; }
+.kartka .dz-uwaga { background: #fff; border-color: #999; color: #333; }
