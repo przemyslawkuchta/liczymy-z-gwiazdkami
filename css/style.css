@@ -83,6 +83,7 @@ body.liczydlo-otwarte .wycisz { right: 514px; }
 .dokoncz { background: #fff8e1; border: 2px solid #ffd54f; }
 .dokoncz-wiersz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
 .status-zapisu { text-align: center; color: var(--tekst-2); font-size: .9rem; }
+.autor { text-align: center; color: var(--tekst-2); font-size: .8rem; margin-top: 18px; opacity: .85; }
 
 /* ---------- nagłówki ---------- */
 .naglowek { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding-right: 70px; }
