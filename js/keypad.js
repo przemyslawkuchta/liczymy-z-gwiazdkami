@@ -1,12 +1,15 @@
 /* keypad.js – duża klawiatura numeryczna na ekranie (tablet).
-   Pokazuje się, gdy aktywne jest pole odpowiedzi (input.odp).
+   Pokazuje się, gdy aktywne jest pole odpowiedzi (input.odp) i klawiatura jest włączona przyciskiem ⌨️
+   (Keypad.wlacz). Wyłączona – nie pokazuje się wcale, a pola otwierają zwykłą klawiaturę numeryczną urządzenia.
+   Na telefonie domyślnie wyłączona (dużo zasłania). Nigdy nie wchodzi pod przyciski w rogu (⌨️, 🔊, liczydło).
    Sama wybiera miejsce: nigdy nie przykrywa aktywnego pola i stara się nie zasłaniać
    reszty zadania (działania, sąsiednich pól). Logika wyboru miejsca jest czystą funkcją
    Keypad.wybierzMiejsce – testy w js/tests.js. */
 (function () {
   'use strict';
 
-  var Keypad = {}, el, aktywne = null, widoczna = false, obecne = null, czasPrzewijania = null;
+  var Keypad = { wlaczona: true }, el, aktywne = null, widoczna = false, obecne = null, czasPrzewijania = null;
+  var PRZYCISKI = ['.wycisz', '.btn-liczydlo', '.btn-klawiatura'];   // klawiatura nigdy na nich nie staje
   var MARGINES = 12, ODSTEP = 14, ZASIEG = 230;
 
   function wpisz(znak) {
@@ -47,6 +50,7 @@
        kl:    {w,h}         – rozmiar klawiatury,
        pole:  {l,t,r,b}     – aktywne pole (tego nie wolno zakryć),
        unikaj: [{p:{l,t,r,b}, waga}] – czego lepiej nie zakrywać (reszta zadania, sąsiednie pola, przyciski),
+       zakazane: [{l,t,r,b}] – czego nie wolno zakryć (przyciski w rogu ekranu),
        obecne: {x,y}|null   – gdzie klawiatura stoi teraz (zostaje, jeśli dalej jest dobrze – bez skakania),
        margines, odstep
      }
@@ -69,10 +73,15 @@
       [poPrawej ? minX : maxX, minY],
       [poPrawej ? maxX : minX, minY]
     ];
-    var twarde = powieksz(P, 6);
+    var zakazane = o.zakazane || [];
+    // nad przyciskami w rogu (gdy dolny róg jest zajęty)
+    var nadPrzyciskami = zakazane.length ? Math.min.apply(null, zakazane.map(function (z) { return z.t; })) - g - h : null;
+    if (nadPrzyciskami != null) kandydaci.push([poPrawej ? minX : maxX, nadPrzyciskami], [poPrawej ? maxX : minX, nadPrzyciskami]);
+    var twarde = [powieksz(P, 6)].concat(zakazane);
+    function koliduje(k) { return twarde.some(function (z) { return nachodzenie(k, z) > 0; }); }
     function ocen(x, y) {
       var k = prost(x, y, w, h), kara = 0;
-      if (nachodzenie(k, twarde)) return null;
+      if (koliduje(k)) return null;
       (o.unikaj || []).forEach(function (u) { kara += nachodzenie(k, u.p) * (u.waga == null ? 1 : u.waga); });
       return kara;
     }
@@ -89,7 +98,14 @@
     if (najlepszy) return najlepszy;
     // nigdzie się nie mieści (wąski ekran, pole na dole): klawiatura na dole, strona przewija się,
     // żeby pole stanęło nad klawiaturą – ale nie wyżej niż górna krawędź ekranu
+    // (z przycisków w rogu: obok nich albo nad nimi)
     var y0 = maxY, x0 = przytnij(poPrawej ? minX : maxX, minX, maxX);
+    var wolne = [[x0, maxY], [minX, maxY], [maxX, maxY], [x0, nadPrzyciskami], [minX, nadPrzyciskami], [maxX, nadPrzyciskami]].filter(function (c) {
+      if (c[1] == null) return false;
+      var k = prost(przytnij(c[0], minX, maxX), przytnij(c[1], minY, maxY), w, h);
+      return !zakazane.some(function (z) { return nachodzenie(k, z) > 0; });
+    })[0];
+    if (wolne) { x0 = przytnij(wolne[0], minX, maxX); y0 = przytnij(wolne[1], minY, maxY); }
     var przewin = P.b + g - y0;
     przewin = Math.max(0, Math.min(przewin, P.t - E.t - m));
     return { x: x0, y: y0, kara: Infinity, przewin: Math.round(przewin) };
@@ -135,11 +151,17 @@
       var r = rect(e);
       if (r.b > E.t && r.t < E.b && r.r > E.l && r.l < E.r) u.push({ p: r, waga: 1.5 });
     });
-    ['.wycisz', '.btn-liczydlo', '#btn-sprawdz'].forEach(function (s) {
-      var e = document.querySelector(s);
-      if (widoczny(e)) u.push({ p: powieksz(rect(e), 6), waga: 6 });
-    });
+    var e = document.querySelector('#btn-sprawdz');
+    if (widoczny(e)) u.push({ p: powieksz(rect(e), 6), waga: 6 });
     return u;
+  }
+  function zakazanePrzyciski() {
+    var z = [];
+    PRZYCISKI.forEach(function (s) {
+      var e = document.querySelector(s);
+      if (widoczny(e) && getComputedStyle(e).position === 'fixed') z.push(powieksz(rect(e), 6));
+    });
+    return z;
   }
 
   function ustaw(nowa) {
@@ -147,7 +169,7 @@
     var E = obszar();
     var kl = { w: el.offsetWidth, h: el.offsetHeight };
     var wynik = Keypad.wybierzMiejsce({
-      ekran: E, kl: kl, pole: rect(aktywne), unikaj: doUnikania(aktywne, E), obecne: nowa ? null : obecne
+      ekran: E, kl: kl, pole: rect(aktywne), unikaj: doUnikania(aktywne, E), zakazane: zakazanePrzyciski(), obecne: nowa ? null : obecne
     });
     if (nowa) el.classList.add('bez-animacji');
     el.style.left = Math.round(wynik.x) + 'px';
@@ -157,6 +179,32 @@
     if (wynik.przewin > 0) window.scrollBy({ top: wynik.przewin, behavior: 'smooth' });
   }
   Keypad.ustaw = function () { ustaw(false); };
+
+  function ukryj() {
+    el.hidden = true; aktywne = null; widoczna = false; obecne = null; document.body.classList.remove('klawiatura-widoczna');
+  }
+  function pokaz(pole) {
+    var nowa = !widoczna;
+    aktywne = pole; widoczna = true; el.hidden = false; document.body.classList.add('klawiatura-widoczna');
+    ustaw(nowa);
+  }
+
+  // Tryb wpisywania pól: klawiatura ekranowa włączona – bez klawiatury urządzenia; wyłączona – klawiatura numeryczna urządzenia.
+  Keypad.trybWpisu = function () { return Keypad.wlaczona ? 'none' : 'numeric'; };
+  // Domyślnie: wyłączona na telefonie (wąski ekran albo mały ekran dotykowy), włączona na tablecie i komputerze.
+  Keypad.domyslnieWlaczona = function () {
+    var mm = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
+    var maly = Math.min(screen.width || 9999, screen.height || 9999) < 600;
+    return !(mm('(max-width: 600px)') || (mm('(pointer: coarse)') && maly));
+  };
+  Keypad.wlacz = function (tak) {
+    Keypad.wlaczona = !!tak;
+    Array.prototype.forEach.call(document.querySelectorAll('input.odp'), function (p) { p.inputMode = Keypad.trybWpisu(); });
+    if (!el) return;
+    var a = document.activeElement;
+    if (!Keypad.wlaczona) { if (widoczna) ukryj(); }
+    else if (a && a.matches && a.matches('input.odp')) pokaz(a);
+  };
 
   function poPrzewinieciu() {
     if (!widoczna) return;
@@ -180,19 +228,20 @@
       if (!b) return;
       if (b.dataset.z === 'Dalej') Keypad.dalej(); else wpisz(b.dataset.z);
     });
+    // tryb wpisywania ustawiamy jeszcze przed fokusem (dotknięcie pola) – wtedy telefon wie, czy otworzyć swoją klawiaturę
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target.matches && e.target.matches('input.odp')) e.target.inputMode = Keypad.trybWpisu();
+    }, true);
     document.addEventListener('focusin', function (e) {
       if (e.target.matches && e.target.matches('input.odp')) {
-        var nowa = !widoczna;
-        aktywne = e.target; widoczna = true; el.hidden = false; document.body.classList.add('klawiatura-widoczna');
-        ustaw(nowa);
+        e.target.inputMode = Keypad.trybWpisu();
+        if (Keypad.wlaczona) pokaz(e.target);
       }
     });
     document.addEventListener('focusout', function (e) {
       if (e.target === aktywne) {
         setTimeout(function () {
-          if (!document.activeElement || !document.activeElement.matches('input.odp')) {
-            el.hidden = true; aktywne = null; widoczna = false; obecne = null; document.body.classList.remove('klawiatura-widoczna');
-          }
+          if (!document.activeElement || !document.activeElement.matches('input.odp')) ukryj();
         }, 0);
       }
     });

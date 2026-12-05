@@ -16,6 +16,7 @@
   // slabe (opcjonalnie) – lista słabych punktów dziecka (weak.js), najwyżej 30% zadań liczbowych.
   Session.nowa = function (imie, ust, slabe) {
     if (ust.duza && window.Duze) return Session.nowaDuza(imie, ust);
+    if (ust.pisemne && window.Pisemne) return Session.nowaPisemna(imie, ust);
     var liczbowe = Generator.generuj(ust, slabe);
     var tekstowe = czyTekstoweDostepne() ? Tekstowe.generuj(ust, Generator.liczbaTekstowych(ust.liczba)) : [];
     tekstowe.forEach(function (t, i) { t.nr = liczbowe.length + i + 1; });
@@ -55,6 +56,19 @@
     return {
       id: Util.id(), imie: imie, ustawienia: Util.kopia(ust), duza: ust.duza, zadania: [t],
       tekstowe: 0, zagadki: 1, czasMs: 0, rozpoczeto: new Date().toISOString(), zapisano: Date.now(), sprawdzen: 0
+    };
+  };
+
+  // Działania pisemne (pisemne.js): osobny tryb, kilka działań w słupku; każde jak zagadka (punkt za całe działanie).
+  Session.nowaPisemna = function (imie, ust) {
+    var zad = Pisemne.generuj(ust.pisemne).map(function (t) {
+      t.wartosc = null; t.proby = 0; t.podpowiedz = false; t.metoda = null; t.rozwiazane = false;
+      t.punkty = null; t.doPoprawy = false; t.wykluczone = [];
+      return t;
+    });
+    return {
+      id: Util.id(), imie: imie, ustawienia: Util.kopia(ust), pisemne: true, zadania: zad,
+      tekstowe: 0, zagadki: zad.length, czasMs: 0, rozpoczeto: new Date().toISOString(), zapisano: Date.now(), sprawdzen: 0
     };
   };
 
@@ -209,9 +223,10 @@
     });
     var max = s.zadania.length;                 // zadania liczbowe, z treścią i zagadki
     if (s.duza) { max = s.zadania[0].pola.length; punktyRanking = punkty; maxRanking = max; }   // duża zagadka: punkt za pole
+    if (s.pisemne) { punktyRanking = punkty; maxRanking = max; }   // działania pisemne: wszystkie zadania liczą się do procentu
     var u = s.ustawienia;
     var tablica = Session.kategoriaTablicy(s);
-    var zakresy = u.dzialania.map(function (op) {
+    var zakresy = s.pisemne && window.Pisemne ? Pisemne.opisUstawien(u.pisemne) : u.dzialania.map(function (op) {
       if (op === 'mnozenie') return '×' + u.mnozenie.kolumny.join(',×');
       if (op === 'dzielenie') return ':' + Generator.ustDzielenia(u).dzielniki.join(',:');
       return (op === 'dodawanie' ? '+' : '−') + ' do ' + u[op].zakres + (u[op].przekroczenie ? ' z przekr.' : ' bez przekr.');
@@ -234,8 +249,9 @@
       gwiazdki: Scoring.gwiazdki(punkty, max),
       czasMs: s.czasMs,
       duza: s.duza || undefined,     // typ dużej zagadki (osobny tryb) – bez tablicy wyników
-      tablica: s.duza ? null : tablica,              // 20, 30 albo null (bez tablicy)
-      standard: tablica !== null,
+      pisemne: s.pisemne || undefined,   // działania pisemne (osobny tryb) – bez tablicy wyników
+      tablica: s.duza || s.pisemne ? null : tablica,              // 20, 30 albo null (bez tablicy)
+      standard: !s.duza && !s.pisemne && tablica !== null,
       // ranking liczy tylko zadania liczbowe i tekstowe – zagadki tylko do gwiazdek
       punktyRanking: punktyRanking,
       maxRanking: maxRanking,
@@ -245,6 +261,7 @@
         if (!t.tekst && !t.zagadka) { z.a = t.a; z.b = t.b; if (t.slaby) z.sl = t.slaby; }
         if (t.tekst) { z.tx = t.szablon; z.a = t.a; z.b = t.b; }
         if (t.zagadka) { z.zg = t.rodzaj; delete z.prz; }
+        if (t.pisemne) { z.a = t.a; z.b = t.b; z.prz = !!t.przekroczenie; if (window.Pisemne && t.typ === 'odejmowanie' && Pisemne.przezZero(t.a, t.b)) z.zero = true; }
         if (t.duza) { z.pol = t.pola.length; z.odRazu = t.pola.filter(function (p) { return p.pkt === 1; }).length; z.popr = t.pola.filter(function (p) { return p.pr; }).length; }
         return z;
       })

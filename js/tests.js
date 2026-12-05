@@ -2051,14 +2051,42 @@
           }
           if (typ === 'krzyzowka') {
             t.krzyzowki.forEach(function (kr) {
-              Duze.ROWNANIA.forEach(function (rr, e) { rowne(licz(kr.o[e], kr.v[rr[0]], kr.v[rr[1]]), kr.v[rr[2]], opis + ': działanie ' + e); });
+              var n = kr.n;
+              rowne(n, Duze.ROZMIAR_KRZYZOWKI[w], opis + ': rozmiar krzyżówki');
+              rowne(kr.v.length, n * n);
+              Duze.rownaniaKrzyzowki(n).forEach(function (r, e) {
+                var l = r.kratki.map(function (c) { return kr.v[c]; }), zn = kr.ops[e], acc = l[0];
+                rowne(zn.length, n - 2, opis + ': liczba znaków');
+                zn.forEach(function (z, q) { ok(z !== '×' || q === 0 || zn[q - 1] === '×', opis + ': mnożenie tylko na początku'); acc = licz(z, acc, l[q + 1]); ok(acc >= 0, opis + ': ujemny wynik częściowy'); });
+                rowne(acc, l[n - 1], opis + ': działanie ' + e);
+              });
               kr.v.forEach(function (x) { ok(x >= 1, opis + ': liczba < 1'); });
               var znane = [];
-              for (var c = 0; c < 9; c++) if (kr.p[c] == null) znane.push(c); else rowne(t.pola[kr.p[c]].odp, kr.v[c]);
-              rowne(znane.length, 4, opis + ': 5 pustych kratek');
-              ok(Duze.rozwiazKrzyzowke(znane), opis + ': krzyżówka nierozwiązywalna');
+              for (var c = 0; c < n * n; c++) if (kr.p[c] == null) znane.push(c); else rowne(t.pola[kr.p[c]].odp, kr.v[c]);
+              ok(n * n - znane.length >= 5, opis + ': za mało pustych kratek');
+              ok(Duze.rozwiazKrzyzowke(znane, n), opis + ': krzyżówka nierozwiązywalna');
             });
             rowne(t.krzyzowki.length, Duze.ILE_KRZYZOWEK[w], opis + ': liczba krzyżówek');
+            var kk = Duze.karta(t, 0);
+            rowne(kk.querySelectorAll('.dz-krzyzowka > .dz-kk').length, t.krzyzowki.reduce(function (s0, kr) { return s0 + Math.pow(2 * kr.n - 1, 2); }, 0), opis + ': kratki na karcie');
+            rowne(kk.querySelectorAll('input.odp').length, t.pola.length, opis + ': pola na karcie');
+          }
+          if (typ === 'porownanie') {
+            rowne(t.liczb, Duze.LICZB_POROWNANIA[w], opis + ': liczb w działaniu');
+            t.pary.forEach(function (p, q) {
+              [p.lewa, p.prawa].forEach(function (st) {
+                if (st.liczba) return;
+                if (st.lancuch) {
+                  rowne(st.liczby.length, Duze.LICZB_POROWNANIA[w], opis + ': długość działania ' + st.txt);
+                  var acc = st.liczby[0];
+                  st.znaki.forEach(function (z, j) { ok(z !== '×' || j === 0 || st.znaki[j - 1] === '×', opis + ': mnożenie na początku'); acc = licz(z, acc, st.liczby[j + 1]); ok(acc >= 0, opis + ': ujemne ' + st.txt); });
+                  rowne(acc, st.w, opis + ': wynik ' + st.txt);
+                } else rowne(w, 1, opis + ': działanie z 2 liczbami tylko w małej');
+              });
+              rowne(t.pola[q].odp, p.lewa.w < p.prawa.w ? '<' : p.lewa.w > p.prawa.w ? '>' : '=', opis + ': znak');
+            });
+            var hp = Duze.podpowiedz({ zadania: [t] }, 0), pl = t.pary[0];
+            ok(hp.kroki.every(function (k) { return k.tekst && k.zapis.join(' ').indexOf(pl.lewa.txt + ' = ' + pl.lewa.w) < 0; }), opis + ': podpowiedź nie zdradza wyniku');
           }
           if (typ === 'rodzina') {
             t.domki.forEach(function (d) {
@@ -2262,6 +2290,34 @@
     }
   });
 
+  test('przyciski w rogu (⌨️, 🔊, liczydło): klawiatura nigdy na nich nie staje – komputer, tablet, telefon', function () {
+    [{ l: 0, t: 0, r: 1366, b: 768 }, { l: 0, t: 0, r: 768, b: 1024 }, { l: 0, t: 0, r: 375, b: 667 }, { l: 0, t: 0, r: 886, b: 768 }].forEach(function (E) {
+      var W0 = E.r, H0 = E.b;
+      var zak = [{ l: W0 - 94 - 6, t: H0 - 94 - 6, r: W0 - 18 + 6, b: H0 - 18 + 6 }, { l: W0 - 156 - 6, t: H0 - 82 - 6, r: W0 - 104 + 6, b: H0 - 30 + 6 },
+        { l: W0 - 218 - 6, t: H0 - 82 - 6, r: W0 - 166 + 6, b: H0 - 30 + 6 }];
+      for (var x = 20; x + 70 < E.r; x += 70) for (var y = 20; y + 56 < E.b - 100; y += 60) {
+        var pole = P(x, y), m = Keypad.wybierzMiejsce({ ekran: E, kl: KL, pole: pole, unikaj: [], zakazane: zak });
+        var k = { l: m.x, t: m.y, r: m.x + KL.w, b: m.y + KL.h };
+        zak.forEach(function (z, q) { rowne(Keypad.nachodzenie(k, z), 0, E.r + '×' + E.b + ' pole ' + x + ',' + y + ': klawiatura na przycisku ' + q); });
+        ok(!nachodzi(m, P(x, y - m.przewin)), E.r + '×' + E.b + ' pole ' + x + ',' + y + ' zakryte');
+        ok(wEkranie(m, E));
+      }
+    });
+  });
+
+  test('przycisk ⌨️: wyłączona klawiatura się nie pokazuje, pola dostają klawiaturę numeryczną urządzenia', function () {
+    var bylo = Keypad.wlaczona;
+    var inp = document.createElement('input'); inp.className = 'odp'; document.body.appendChild(inp);
+    Keypad.wlacz(false);
+    rowne([Keypad.trybWpisu(), inp.inputMode], ['numeric', 'numeric']);
+    inp.focus();
+    ok(document.getElementById('klawiatura') == null || document.getElementById('klawiatura').hidden, 'klawiatura schowana');
+    Keypad.wlacz(true);
+    rowne([Keypad.trybWpisu(), inp.inputMode], ['none', 'none']);
+    inp.blur(); inp.remove();
+    Keypad.wlacz(bylo);
+  });
+
   // ------------------------------------------------------------------
   grupa('Dzielenie');
 
@@ -2404,6 +2460,142 @@
     rowne(Slabe.klucz({ k: '56:8', typ: 'dzielenie' }), 'p:56:8');
     var wyb = Slabe.wybierz([{ klucz: 'p:56:8', sukcesy: [], bledy: 1 }], { dzielenie: Generator.pulaDzielenie([8]) }, { dzielenie: 10 }, 10);
     rowne(wyb.dzielenie.map(function (x) { return x.klucz; }), ['56:8']);
+  });
+
+  // ------------------------------------------------------------------
+  grupa('Liczymy pisemnie (dodawanie i odejmowanie w słupku)');
+
+  function ustPis(o) {
+    var u = { dzialania: ['dodawanie', 'odejmowanie'], zakres: 1000, przeniesienie: true, przezZero: true, liczba: 8 };
+    for (var k in o) u[k] = o[k];
+    return u;
+  }
+  function sesjaPis(o) {
+    var pu = ustPis(o);
+    return Session.nowa('Ola', { dzialania: pu.dzialania, dodawanie: { zakres: pu.zakres, przekroczenie: true }, odejmowanie: { zakres: pu.zakres, przekroczenie: true },
+      mnozenie: { kolumny: [2] }, dzielenie: { dzielniki: [2] }, poziom: 2, liczba: pu.liczba, zagadki: 'brak', zegar: false, pisemne: pu });
+  }
+
+  test('analiza kolumn: cyfry wyniku, przeniesienia, pożyczki i pożyczanie przez zero (losowe liczby)', function () {
+    for (var n = 0; n < 400; n++) {
+      var a = 10 + Math.floor(Math.random() * 990), b = 10 + Math.floor(Math.random() * 990);
+      var d = Pisemne.analizaDod(a, b), w = 0;
+      d.forEach(function (k, i) { w += k.cyfra * Math.pow(10, i); });
+      rowne(w, a + b, a + ' + ' + b);
+      if (a > b) {
+        var o = Pisemne.analizaOdj(a, b), v = 0;
+        o.forEach(function (k, i) { v += k.cyfra * Math.pow(10, i); ok(k.cyfra >= 0 && k.cyfra <= 9 && k.top >= k.d, a + ' − ' + b); });
+        rowne(v, a - b, a + ' − ' + b);
+      }
+    }
+    rowne(Pisemne.analizaDod(47, 38).map(function (k) { return k.cout; }), [1, 0]);
+    rowne(Pisemne.analizaDod(95, 7).length, 3, 'wynik dłuższy o kolumnę (102)');
+    ok(Pisemne.przezZero(403, 127) && !Pisemne.przezZero(453, 127) && Pisemne.przezZero(100, 37));
+    rowne(Pisemne.analizaOdj(403, 127).map(function (k) { return k.top; }), [13, 9, 3]);
+  });
+
+  test('generator: zakres, przeniesienia ok. 75%, pożyczanie przez zero tylko gdy włączone, bez powtórzeń', function () {
+    var zPrzen = 0, wszystkie = 0;
+    for (var r = 0; r < 25; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ zakres: z, przezZero: z === 1000 }));
+        rowne(lista.length, 8);
+        rowne(lista.filter(function (t) { return t.typ === 'dodawanie'; }).length, 4, 'po równo działań');
+        var klucze = lista.map(function (t) { return t.klucz; });
+        rowne(klucze.filter(function (k, i) { return klucze.indexOf(k) === i; }).length, 8, 'bez powtórzeń');
+        lista.forEach(function (t) {
+          ok(t.a >= 10 && t.b >= 10 && t.a <= z && t.wynik >= 1 && t.wynik <= z, t.klucz);
+          rowne(t.wynik, t.typ === 'dodawanie' ? t.a + t.b : t.a - t.b);
+          rowne(t.pola.map(function (p) { return p.odp; }).reverse().join(''), String(t.wynik), 'pola = cyfry wyniku od jedności');
+          wszystkie++; if (t.przekroczenie) zPrzen++;
+        });
+        ok(lista.some(function (t) { return t.typ === 'odejmowanie' && Pisemne.przezZero(t.a, t.b); }) || z === 100, 'jest pożyczanie przez zero');
+      });
+      var bez = Pisemne.generuj(ustPis({ przeniesienie: false }));
+      ok(bez.every(function (t) { return !t.przekroczenie; }), 'bez przeniesień');
+      var bezZera = Pisemne.generuj(ustPis({ przezZero: false }));
+      ok(bezZera.every(function (t) { return t.typ !== 'odejmowanie' || !Pisemne.przezZero(t.a, t.b); }), 'bez pożyczania przez zero');
+    }
+    var udzial = zPrzen / wszystkie;
+    ok(udzial > 0.6 && udzial < 0.9, 'udział przeniesień ' + udzial.toFixed(2));
+  });
+
+  test('sesja: złe cyfry na czerwono, dobre zablokowane, punkt za działanie, wynik bez tablicy', function () {
+    var s = sesjaPis({ liczba: 4 });
+    ok(s.pisemne && s.zadania.length === 4 && s.zadania.every(function (t) { return t.zagadka && t.pisemne; }));
+    ok(!Session.gotowaDoSprawdzenia(s));
+    s.zadania.forEach(function (t, nr) { t.pola.forEach(function (p, i) { Session.ustawPole(s, nr, i, String(p.odp)); }); });
+    var t0 = s.zadania[0];
+    Session.ustawPole(s, 0, 0, String((t0.pola[0].odp + 1) % 10));       // zła cyfra jedności
+    var r = Session.sprawdz(s);
+    rowne(r.zle, [0]);
+    ok(t0.pola[0].zle && t0.pola.slice(1).every(function (p) { return p.dobre; }), 'tylko zła cyfra do poprawy');
+    Session.ustawPole(s, 0, 0, String(t0.pola[0].odp));
+    r = Session.sprawdz(s);
+    ok(r.koniec);
+    var w = Session.wynik(s);
+    rowne([w.punkty, w.max, w.tablica, w.pisemne], [3, 4, null, true]);
+    rowne(w.procentRanking, 75);
+    ok(/^Pisemnie: dodawanie i odejmowanie do 1000/.test(w.zakresy), w.zakresy);
+    ok(w.zadania.every(function (z) { return z.a && z.b && z.zg; }), 'w historii liczby działań');
+    ok(Postepy.podsumowanie(w, null, null).dobrze.length > 0);
+  });
+
+  test('podpowiedź: tylko bieżąca kolumna (pierwsza od prawej bez dobrej cyfry), kosztuje pół punktu', function () {
+    var t = Pisemne.zadanie('dodawanie', 478, 356);   // 834: 8+6=14, 7+5+1=13, 4+3+1=8
+    var s = { zadania: [t] };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var h = Zagadki.podpowiedz(s, 0);
+    rowne(h.kolumna, 0);
+    ok(h.kroki.some(function (k) { return /8 \+ 6 = 14/.test(k.zapis.join(' ')); }), 'kolumna jedności: 8 + 6 = 14');
+    ok(h.kroki.every(function (k) { return k.tekst && Podpowiedzi.mowa(k.tekst); }));
+    t.pola[0].w = 4; t.pola[0].dobre = true;
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.kolumna, 1);
+    ok(h.kroki.some(function (k) { return /7 \+ 5 \+ 1 = 13/.test(k.zapis.join(' ')); }), 'dziesiątki z przeniesioną jedynką');
+    ok(!h.kroki.some(function (k) { return k.zapis.join(' ').indexOf('834') >= 0 || (PodpRysuj.tekstyRysunku(k.rys).join('') .indexOf('834') >= 0); }), 'bez całego wyniku');
+    var o = Pisemne.zadanie('odejmowanie', 403, 127);
+    var ho = Zagadki.podpowiedz({ zadania: [o] }, 0);
+    ok(ho.kroki.some(function (k) { return /13 − 7 = 6/.test(k.zapis.join(' ')); }), 'pożyczka w jednościach');
+    o.pola[0].dobre = true; o.pola[0].w = 6;
+    ho = Zagadki.podpowiedz({ zadania: [o] }, 0);
+    ok(ho.kroki.some(function (k) { return /0 → 10 → 9/.test(k.zapis.join(' ')); }), 'pożyczanie przez zero');
+    var sp = sesjaPis({ liczba: 4 });
+    Podpowiedzi.uzyj(sp, 1);
+    sp.zadania[1].pola.forEach(function (p, i) { Session.ustawPole(sp, 1, i, String(p.odp)); });
+    sp.zadania.forEach(function (x, nr) { if (nr !== 1) x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    Session.sprawdz(sp);
+    rowne(sp.zadania[1].punkty, 0.5);
+  });
+
+  test('karta: kratki wyniku od jedności (Dalej idzie w lewo), przeniesienia i pożyczki jako pomoc bez oceny', function () {
+    var t = Pisemne.zadanie('odejmowanie', 403, 127);
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(pola.length, 3);
+    rowne(Array.prototype.map.call(pola, function (p) { return p.dataset.pole; }), ['0', '1', '2']);
+    ok(+pola[0].style.gridColumnStart > +pola[2].style.gridColumnStart, 'jedności najbardziej w prawo');
+    rowne(pola[0].maxLength, 1);
+    Pisemne.przelacz(t, 2); Pisemne.przelacz(t, 1);       // pożyczka od 4 i od 0
+    Pisemne.odswiezPomoc(k, t);
+    rowne(Array.prototype.map.call(k.querySelectorAll('.pis-nad'), function (e) { return e.textContent; }), ['13', '9', '3']);
+    rowne(k.querySelectorAll('.pis-g.skreslona').length, 3);
+    var d = Pisemne.zadanie('dodawanie', 478, 356), kd = Pisemne.karta(d, 1);
+    rowne(kd.querySelectorAll('.pis-pomoc').length, 2, 'kratki przeniesień nad dziesiątkami i setkami');
+    Pisemne.przelacz(d, 1); Pisemne.odswiezPomoc(kd, d);
+    rowne(kd.querySelector('.pis-pomoc[data-kol="1"]').textContent, '1');
+    ok(Session.wypelnione(d) === false, 'przeniesienia nie wypełniają wyniku');
+  });
+
+  test('wydruk działań pisemnych: słupki bez przycisków, klucz z całym wynikiem', function () {
+    var s = sesjaPis({ liczba: 4 });
+    var ark = Druk.zSesji(s), k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: true });
+    rowne(k.querySelectorAll('.pis-slupek').length, 4);
+    ok(!k.querySelector('button'));
+    var kl = k.querySelector('.kartka-klucz').textContent;
+    s.zadania.forEach(function (t) { ok(kl.indexOf(String(t.wynik)) >= 0, 'w kluczu ' + t.wynik); });
+    ok(/Pisemnie:/.test(k.textContent), 'opis ustawień');
   });
 
   // ------------------------------------------------------------------

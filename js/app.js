@@ -19,7 +19,7 @@
     liczbaTablicy: 20,
     tablicaPowrot: 'start',
     filtrTablicy: { dz: '', zakres: 0 },
-    tryb: 'zadania'    // 'zadania' albo 'duza' (duża zagadka – osobny tryb)
+    tryb: 'zadania'    // 'zadania', 'duza' (duża zagadka), 'pisemne' (działania pisemne) albo 'karta' (wydruk)
   };
   window.App = App;
 
@@ -89,6 +89,7 @@
         var pd = Session.polaDuzej(s);
         opis = 'duża zagadka, ' + (s.sprawdzen ? 'dobrze: ' + pd.dobre : 'uzupełnione: ' + (pd.pol - pd.puste)) + ' z ' + pd.pol + ' pól';
       }
+      if (s.pisemne) opis = 'liczenie pisemne, ' + opis;
       dok.appendChild(Util.el('div', { class: 'dokoncz-wiersz' }, [
         Util.el('span', { html: '<b>' + imie + '</b> – niedokończone zadania (' + opis + ', czas ' + Util.formatCzas(s.czasMs) + ')' }),
         Util.el('button', { type: 'button', class: 'btn btn-glowny', text: 'Dokończ zadania', onclick: function () { App.dziecko = imie; wznowSesje(s); } })
@@ -124,6 +125,18 @@
     }
     var imie = await dialog('🧩 Duża zagadka – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
     if (imie) wybierzDziecko(imie, 'duza');
+  });
+
+  // Liczymy pisemnie: tak jak duża zagadka – najpierw wybór dziecka, potem formularz w trybie „pisemne”.
+  naKlik('#btn-pisemne', async function () {
+    var dzieci = Zapis.dzieci();
+    if (!dzieci.length) {
+      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz liczenie pisemne.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
+      $('#nowe-imie').focus();
+      return;
+    }
+    var imie = await dialog('✏️ Liczymy pisemnie – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
+    if (imie) wybierzDziecko(imie, 'pisemne');
   });
 
   $('#form-nowe').addEventListener('submit', function (e) {
@@ -240,6 +253,7 @@
 
   function trybDuzy() { return App.tryb === 'duza'; }
   function trybKarty() { return App.tryb === 'karta'; }
+  function trybPisemny() { return App.tryb === 'pisemne'; }
 
   function renderFormularz() {
     var karta = trybKarty();
@@ -249,8 +263,10 @@
     var duzy = trybDuzy();
     formularz.classList.toggle('tryb-duza', duzy);
     formularz.classList.toggle('tryb-karta', karta);
+    var pis = trybPisemny();
+    formularz.classList.toggle('tryb-pisemne', pis);
     if ($('#form-powitanie')) $('#form-powitanie').hidden = karta;
-    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jaka duża zagadka? 🧩' : 'Co ćwiczymy?';
+    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jaka duża zagadka? 🧩' : pis ? 'Liczymy pisemnie ✏️' : 'Co ćwiczymy?';
     $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
     if (formularz['druk-tytul']) {   // brak przy starym index.html z pamięci przeglądarki
       formularz['druk-tytul'].value = u.drukTytul || '';
@@ -261,6 +277,14 @@
       formularz['druk-zagadki'].checked = u.drukZagadki !== false;
     }
     $('#naglowek-zegar').textContent = duzy ? '4. Zegar' : '5. Zegar';
+    if (window.Pisemne && formularz['pis-zakres']) {
+      var pu = Pisemne.ustawienia(u.pisemne);
+      $$('input[name=pis-op]', formularz).forEach(function (c) { c.checked = pu.dzialania.indexOf(c.value) >= 0; });
+      $$('input[name=pis-zakres]', formularz).forEach(function (r) { r.checked = +r.value === pu.zakres; });
+      $$('input[name=pis-prog]', formularz).forEach(function (r) { r.checked = (r.value === 'z') === !!pu.przeniesienie; });
+      formularz['pis-zero'].checked = !!pu.przezZero;
+      $$('input[name=pis-liczba]', formularz).forEach(function (r) { r.checked = +r.value === pu.liczba; });
+    }
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
     $$('input[name=wielkosc]', formularz).forEach(function (r) { r.checked = +r.value === (u.duzaWielkosc || 2); });
     if (!karta) ustawImie(App.dziecko);
@@ -294,13 +318,25 @@
       zegar: formularz.zegar.checked,
       // tryb „duża zagadka”: typ i wielkość (wielkość zapisujemy jako poziom – historia, wykres, filtry)
       duza: trybDuzy() ? zaznaczone('duza') : undefined,
-      wielkosc: trybDuzy() ? Number(zaznaczone('wielkosc')) : undefined
+      wielkosc: trybDuzy() ? Number(zaznaczone('wielkosc')) : undefined,
+      // tryb „liczymy pisemnie”
+      pisemne: trybPisemny() ? {
+        dzialania: $$('input[name=pis-op]:checked', formularz).map(function (c) { return c.value; }),
+        zakres: Number(zaznaczone('pis-zakres')) || 100,
+        przeniesienie: zaznaczone('pis-prog') !== 'bez',
+        przezZero: zaznaczone('pis-prog') !== 'bez' && formularz['pis-zero'].checked,
+        liczba: Number(zaznaczone('pis-liczba')) || 6
+      } : undefined
     };
   }
 
   // Zwraca listę błędów { pole: komunikat }; pusty obiekt = formularz poprawny.
   function bledyFormularza(u) {
     var b = {};
+    if (u.pisemne !== undefined) {
+      if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz dodawanie, odejmowanie albo oba.';
+      return b;
+    }
     if (!u.dzialania.length) b.dzialania = 'Zaznacz co najmniej jedno działanie.';
     ['dodawanie', 'odejmowanie'].forEach(function (op) {
       if (u.dzialania.indexOf(op) < 0) return;
@@ -322,6 +358,12 @@
 
   function walidujFormularz() {
     var u = czytajFormularz(), b = bledyFormularza(u);
+    var pisZero = formularz['pis-zero'];
+    if (pisZero) {
+      var bezPrzen = !!$('input[name=pis-prog][value=bez]:checked', formularz), zOdj = !!$('input[name=pis-op][value=odejmowanie]:checked', formularz);
+      pisZero.disabled = bezPrzen || !zOdj;
+      pisZero.closest('label').classList.toggle('wylaczone', pisZero.disabled);
+    }
     $$('.dzialanie', formularz).forEach(function (d) {
       d.classList.toggle('wylaczone', u.dzialania.indexOf(d.dataset.op) < 0);
     });
@@ -334,7 +376,7 @@
     // ostrzeżenie, gdy przy tych ustawieniach jest za mało różnych zadań
     var ostr = $('#ostrzezenie-pula');
     ostr.hidden = true;
-    if (ok && !trybDuzy()) {
+    if (ok && !trybDuzy() && !trybPisemny()) {
       var podzial = { };
       var k = u.dzialania.length;
       u.dzialania.forEach(function (op) { podzial[op] = Math.ceil(u.liczba / k); });
@@ -362,7 +404,16 @@
     if (!u) return;
     if (trybKarty()) return przygotujKarte(u);
     var d = Zapis.dziecko(App.dziecko), stare = (d && d.ustawienia) ? d.ustawienia : DOMYSLNE, zapamietaj;
-    if (u.duza) {
+    if (u.pisemne) {
+      // liczenie pisemne: własne ustawienia (ust.pisemne); zwykłe ustawienia dziecka zostają bez zmian (poza zegarem)
+      zapamietaj = Util.kopia(stare);
+      zapamietaj.pisemne = Util.kopia(u.pisemne);
+      zapamietaj.zegar = u.zegar;
+      var zakresPis = { zakres: u.pisemne.zakres, przekroczenie: u.pisemne.przeniesienie };
+      u = { dzialania: u.pisemne.dzialania.slice(), dodawanie: zakresPis, odejmowanie: Util.kopia(zakresPis),
+        mnozenie: Util.kopia(stare.mnozenie || DOMYSLNE.mnozenie), dzielenie: Util.kopia(stare.dzielenie || DOMYSLNE.dzielenie),
+        poziom: 2, liczba: u.pisemne.liczba, zagadki: 'brak', zegar: u.zegar, pisemne: u.pisemne };
+    } else if (u.duza) {
       // duża zagadka: wspólne są działania, zakresy i zegar; poziom, liczba zadań i zagadki zostają z „zwykłych” ustawień
       zapamietaj = Util.kopia(stare);
       ['dzialania', 'dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie', 'zegar'].forEach(function (k) { zapamietaj[k] = Util.kopia(u[k]); });
@@ -370,9 +421,10 @@
       u = { dzialania: u.dzialania, dodawanie: u.dodawanie, odejmowanie: u.odejmowanie, mnozenie: u.mnozenie, dzielenie: u.dzielenie,
         poziom: u.wielkosc, liczba: 0, zagadki: 'brak', zegar: u.zegar, duza: u.duza };
     } else {
-      delete u.duza; delete u.wielkosc;
+      delete u.duza; delete u.wielkosc; delete u.pisemne;
       zapamietaj = Util.kopia(u);
       if (stare.duzaTyp) { zapamietaj.duzaTyp = stare.duzaTyp; zapamietaj.duzaWielkosc = stare.duzaWielkosc; }
+      if (stare.pisemne) zapamietaj.pisemne = Util.kopia(stare.pisemne);
     }
     Zapis.zapamietajUstawienia(App.dziecko, zapamietaj);
     App.sesja = Session.nowa(App.dziecko, u, Slabe.lista(App.dziecko));
@@ -407,7 +459,7 @@
   function przygotujKarte(u) {
     var o = opcjeKarty();
     var zapamietaj = Util.kopia(u);
-    delete zapamietaj.duza; delete zapamietaj.wielkosc;
+    delete zapamietaj.duza; delete zapamietaj.wielkosc; delete zapamietaj.pisemne;
     zapamietaj.drukTytul = formularz['druk-tytul'].value.trim();
     zapamietaj.drukWersje = o.wersje;
     zapamietaj.drukKlucz = o.klucz;
@@ -415,7 +467,7 @@
     zapamietaj.drukZagadki = o.zagadki;
     Zapis.ustawienie('karta', zapamietaj);
     var ust = Util.kopia(u);
-    delete ust.duza; delete ust.wielkosc;
+    delete ust.duza; delete ust.wielkosc; delete ust.pisemne;
     ust.zegar = false;
     App.druk = { arkusze: Druk.przygotuj(ust, o), opcje: o, ust: ust, powrot: 'formularz' };
     pokazWydruk();
@@ -473,7 +525,7 @@
   // ---------------------------------------------------------------- sesja
 
   function wznowSesje(s) {
-    App.tryb = s.duza ? 'duza' : 'zadania';
+    App.tryb = s.duza ? 'duza' : s.pisemne ? 'pisemne' : 'zadania';
     App.sesja = s;
     App.dziecko = s.imie;
     renderSesje();
@@ -517,7 +569,7 @@
     $('#zegar').textContent = Util.formatCzas(s.czasMs);
     var lista = $('#lista-zadan');
     lista.innerHTML = '';
-    lista.className = 'lista-zadan poziom-' + s.ustawienia.poziom;
+    lista.className = 'lista-zadan poziom-' + s.ustawienia.poziom + (s.pisemne ? ' lista-pisemne' : '');
     var naglowekTekstowych = false, naglowekZagadek = false;
     s.zadania.forEach(function (t, i) {
       if (t.tekst && !naglowekTekstowych) {
@@ -528,6 +580,12 @@
         naglowekZagadek = true;
         lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki', text: '🧩 ' + Duze.NAZWY[t.duza] + ' (' + Duze.WIELKOSC[s.ustawienia.poziom] + ')' }));
         lista.appendChild(instrukcjaZagadek(s, t.duza, Duze.instrukcja(t.duza, t), Duze.instrukcjaMowa(t.duza, t)));
+      }
+      if (t.pisemne && !naglowekZagadek) {
+        naglowekZagadek = true;
+        var lp = s.zadania.filter(function (x) { return x.pisemne; });
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki naglowek-pisemne', text: '✏️ Liczymy pisemnie' }));
+        lista.appendChild(instrukcjaZagadek(s, 'pisemne', Pisemne.instrukcja(lp), Pisemne.instrukcja(lp).replace(/−/g, 'minus')));
       }
       if (t.zagadka && !naglowekZagadek) {
         naglowekZagadek = true;
@@ -545,7 +603,7 @@
 
   function pole(t, i) {
     var inp = Util.el('input', {
-      class: 'odp', type: 'text', inputmode: 'none', maxlength: '3', autocomplete: 'off',
+      class: 'odp', type: 'text', inputmode: Keypad.trybWpisu ? Keypad.trybWpisu() : 'none', maxlength: '3', autocomplete: 'off',
       'aria-label': 'odpowiedź do zadania ' + (i + 1)
     });
     inp.dataset.nr = i;
@@ -691,8 +749,10 @@
         $$('.luka', karta).forEach(function (sp) { sp.textContent = pusto ? ' ' : String(v); });
       }
       karta.classList.toggle('zle', Session.czerwone(t));
-      if (t.zagadka) odswiezZagadke(karta, t);
-      else if (t.poziom === 1) {
+      if (t.zagadka) {
+        odswiezZagadke(karta, t);
+        if (t.pisemne) Pisemne.odswiezPomoc(karta, t);
+      } else if (t.poziom === 1) {
         $$('.opcja', karta).forEach(function (b) {
           var v = +b.dataset.wartosc;
           b.classList.toggle('wybrana', t.wartosc === v);
@@ -733,12 +793,15 @@
     }
     if (!e.target.matches('input.odp')) return;
     var inp = e.target;
-    var czyste = inp.value.replace(/\D/g, '').slice(0, 3);
+    var cyfra = inp.classList.contains('pis-cyfra');
+    var czyste = inp.value.replace(/\D/g, '').slice(cyfra ? -1 : 0, cyfra ? undefined : 3);
     if (czyste !== inp.value) inp.value = czyste;
     if (inp.dataset.pole != null) Session.ustawPole(App.sesja, +inp.dataset.nr, +inp.dataset.pole, czyste);
     else Session.ustawOdpowiedz(App.sesja, +inp.dataset.nr, czyste);
     odswiezSesje();
     Zapis.zapiszSesjeWToku(App.sesja);
+    // działanie pisemne: po wpisaniu cyfry kursor sam przechodzi do kolejnej kratki (w lewo)
+    if (cyfra && czyste !== '') Keypad.dalej(inp);
   });
 
   lista.addEventListener('keydown', function (e) {
@@ -749,7 +812,23 @@
     }
   });
 
+  function pomocPisemna(e) {
+    var pk = e.target.closest('.pis-pomoc, .pis-klik');
+    if (!pk) return false;
+    var karta = pk.closest('.zadanie'), t = App.sesja.zadania[+karta.dataset.nr];
+    if (!t || t.rozwiazane) return true;
+    Pisemne.przelacz(t, +pk.dataset.kol);
+    Pisemne.odswiezPomoc(karta, t);
+    Sounds.klik();
+    Zapis.zapiszSesjeWToku(App.sesja);
+    return true;
+  }
+  lista.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pis-pomoc, .pis-klik')) { e.preventDefault(); pomocPisemna(e); }
+  });
+
   lista.addEventListener('click', function (e) {
+    if (pomocPisemna(e)) return;
     var bc = e.target.closest('.btn-czytaj');
     if (bc) { var tc = App.sesja.zadania[+bc.closest('.zadanie').dataset.nr]; if (tc) Mowa.czytaj(tc.mowa, bc); return; }
     var bp = e.target.closest('.btn-podp');
@@ -834,7 +913,7 @@
     var s = App.sesja;
     var w = Session.wynik(s);
     // do porównania „lepiej / szybciej niż ostatnio” – ostatnia sesja tego samego rodzaju (duża zagadka tego samego typu albo zwykłe zadania)
-    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null); });
+    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne; });
     App.poprzedniWynik = wczesniejsze[wczesniejsze.length - 1] || null;
     App.ostatniWynik = w;
     Zapis.dodajDoHistorii(w);
@@ -904,7 +983,9 @@
         (miejsceCala !== miejsce ? ' Na całej tablicy: miejsce ' + miejsceCala + '.' : '') +
         (w.zagadki ? ' Na tablicy liczą się zadania bez zagadek: ' + Scoring.format(w.punktyRanking) + ' / ' + w.maxRanking + '. Zagadki dały gwiazdki! 🧩' : '');
     } else {
-      $('#pods-tablica').textContent = w.duza
+      $('#pods-tablica').textContent = w.pisemne
+        ? '✏️ Liczenie pisemne: punkt za każde działanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
+        : w.duza
         ? '🧩 ' + Duze.NAZWY[w.duza] + ' (' + Duze.WIELKOSC[w.poziom] + '): punkt za każde pole. Duże zagadki zbierają gwiazdki – bez tablicy wyników.'
         : 'Przy ' + w.liczbowe + ' zadaniach zbieramy gwiazdki. Tablice wyników są dla 20 i 30 zadań.';
     }
@@ -1097,6 +1178,25 @@
     odswiezWycisz();
   });
 
+  // ---------------------------------------------------------------- klawiatura na ekranie (włącz / wyłącz)
+
+  function odswiezKlawiature() {
+    var b = $('#btn-klawiatura'), on = Keypad.wlaczona;
+    if (!b) return;
+    b.classList.toggle('wylaczona', !on);
+    b.title = on ? 'Wyłącz klawiaturę na ekranie' : 'Włącz klawiaturę na ekranie';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  if ($('#btn-klawiatura')) {
+    // pointerdown + preventDefault: pole odpowiedzi nie traci fokusu, klawiatura od razu się pokazuje albo chowa
+    $('#btn-klawiatura').addEventListener('pointerdown', function (e) { if (e.button === 0) e.preventDefault(); });
+    $('#btn-klawiatura').addEventListener('click', function () {
+      Keypad.wlacz(!Keypad.wlaczona);
+      Zapis.ustawienie('klawiatura', Keypad.wlaczona);
+      odswiezKlawiature();
+    });
+  }
+
   // ---------------------------------------------------------------- czytanie na głos (ustawienia)
 
   function wypelnijGlosy() {
@@ -1157,6 +1257,9 @@
     Abacus.init($('#liczydlo'), $('#btn-liczydlo'));
     try { await Zapis.init(); } catch (e) { console.error(e); }
     Sounds.wyciszony = !!Zapis.dane.ustawienia.wyciszenie;
+    var kl = Zapis.dane.ustawienia.klawiatura;
+    if (Keypad.wlacz) Keypad.wlacz(typeof kl === 'boolean' ? kl : Keypad.domyslnieWlaczona());
+    odswiezKlawiature();
     Mowa.ustaw({ glos: Zapis.dane.ustawienia.glos || '', tempo: Zapis.dane.ustawienia.tempo || Mowa.DOMYSLNE_TEMPO });
     odswiezWycisz();
     renderStart();

@@ -76,6 +76,15 @@ h2 { font-size: 1.2rem; margin: 0 0 12px; }
 }
 /* liczydło otwarte: głośnik przy lewej krawędzi panelu liczydła */
 body.liczydlo-otwarte .wycisz { right: 494px; }
+/* włącz / wyłącz klawiaturę na ekranie: na lewo od głośnika */
+.btn-klawiatura {
+  position: fixed; bottom: 30px; right: 166px; z-index: 60; width: 52px; height: 52px; border-radius: 50%;
+  border: 2px solid var(--szary); background: #fff; font-size: 1.45rem; cursor: pointer; box-shadow: var(--cien); padding: 0;
+  touch-action: manipulation;
+}
+.btn-klawiatura.wylaczona { opacity: .55; background: #f1f3f6;
+  background-image: linear-gradient(135deg, transparent calc(50% - 1.5px), #d83a3a calc(50% - 1.5px), #d83a3a calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
+body.liczydlo-otwarte .btn-klawiatura { right: 556px; }
 
 /* ---------- start ---------- */
 .lista-dzieci { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
@@ -370,14 +379,55 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   .podp-przyciski .btn { min-width: 0; flex: 1; }
 }
 
+/* ---------- liczymy pisemnie (pisemne.js) ---------- */
+.formularz:not(.tryb-pisemne) .karta-pisemne { display: none; }
+.formularz.tryb-pisemne .karta-dzialania, .formularz.tryb-pisemne .karta-poziom, .formularz.tryb-pisemne .karta-liczba,
+.formularz.tryb-pisemne .blok-zagadki, .formularz.tryb-pisemne .karta-duza { display: none; }
+.karta-pisemne h2 { margin-top: 18px; }
+.karta-pisemne h2:first-child { margin-top: 0; }
+.pis-wybor { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.pis-zero { margin-top: 12px; }
+.pis-zero.wylaczone { opacity: .4; }
+.lista-zadan.lista-pisemne { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.zadanie.pisemne { --kr: 2.6rem; }
+.pis-slupek {
+  display: grid; grid-template-columns: repeat(calc(var(--kol) + 1), var(--kr)); grid-auto-rows: auto;
+  justify-content: center; padding: 6px 10px 10px; border-radius: 10px;
+  background-color: #fffef8;
+  background-image: linear-gradient(var(--kratka) 1px, transparent 1px), linear-gradient(90deg, var(--kratka) 1px, transparent 1px);
+  background-size: calc(var(--kr) / 2) calc(var(--kr) / 2);
+}
+.pis-c { height: var(--kr); line-height: var(--kr); text-align: center; font-size: 2rem; font-weight: 700; user-select: none; }
+.pis-znak { color: var(--glowny-ciemny); }
+.pis-pomoc, .pis-nad { height: 1.9rem; line-height: 1.9rem; text-align: center; font-size: 1.15rem; font-weight: 700; color: #d83a3a; align-self: end; }
+.pis-pomoc { margin: 0 .35rem; border: 2px dashed #e7b3b3; border-radius: 8px; cursor: pointer; touch-action: manipulation; }
+.pis-pomoc:hover { border-color: #d83a3a; }
+.pis-pomoc.wlaczona { border-style: solid; border-color: #f2c5c5; background: #fff3f3; }
+.pis-klik { cursor: pointer; border-radius: 8px; touch-action: manipulation; }
+.pis-klik:hover { background: #fff3f3; }
+.pis-g.skreslona { color: #9aa3b2; text-decoration: line-through; text-decoration-color: #d83a3a; text-decoration-thickness: 3px; }
+.pis-kreska { align-self: start; height: 0; border-top: 3px solid var(--tekst); margin-top: -1px; pointer-events: none; }
+.pis-slupek .odp.pis-cyfra { width: calc(var(--kr) - 6px); height: calc(var(--kr) - 2px); margin: 4px 3px 0; font-size: 1.9rem; border-radius: 8px; justify-self: center; }
+.zadanie.ok .pis-pomoc, .zadanie.ok .pis-klik { cursor: default; }
+.zadanie.ok .pis-pomoc:not(.wlaczona) { visibility: hidden; }
+@media (max-width: 520px) { .zadanie.pisemne { --kr: 2.3rem; } }
+/* wydruk działań pisemnych */
+.kartka .dr-zagadki.dr-pisemne { grid-template-columns: repeat(3, 1fr); }
+.kartka .dr-zagadka .pis-pomoc { border-color: #ddd; }
+.kartka .dr-zagadka .pis-slupek { background-color: #fff; }
+
 /* ---------- mniejsze ekrany ---------- */
 @media (max-width: 1000px) {
   body.liczydlo-otwarte { padding-right: 20px; }
   body.liczydlo-otwarte .wycisz { right: 14px; }
+  body.liczydlo-otwarte .btn-klawiatura { right: 76px; }
 }
 /* telefon: liczydło na całą szerokość – głośnik w miejscu ukrytego przycisku liczydła */
 @media (max-width: 520px) {
   body.liczydlo-otwarte .wycisz { right: 30px; }
+  .btn-sprawdz { min-width: 0; width: 100%; }
+  .sprawdz-pasek { margin-bottom: 96px; }   /* przycisk nie chowa się pod ⌨️ 🔊 i liczydłem */
+  body.liczydlo-otwarte .btn-klawiatura { right: 92px; }
 }
 @media (max-width: 700px) {
   :root { --margines: 44px; }
@@ -567,6 +617,7 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   .liczydlo-gora { flex-wrap: wrap; }
   body.liczydlo-otwarte { padding-right: 376px; }
   body.liczydlo-otwarte .wycisz { right: 374px; }
+  body.liczydlo-otwarte .btn-klawiatura { right: 436px; }
   body.liczydlo-otwarte .lista-zadan, body.liczydlo-otwarte .lista-zadan.poziom-1 { grid-template-columns: 1fr; }
 }
 
@@ -598,12 +649,13 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .dz-w-dol { flex-direction: row; gap: 4px; min-width: 0; }
 .dz-w-dol .zg-grot { font-size: 1.8rem; }
 
-/* krzyżówka liczbowa: kratki 5 × 5 (liczby, znaki, puste) */
+/* krzyżówka liczbowa: kratki n × n (liczby) przeplatane wąskimi kratkami znaków; kolumny ustawia big-puzzles.js */
 .dz-krzyzowki { display: flex; flex-wrap: wrap; gap: 22px 30px; justify-content: center; }
-.dz-krzyzowka { display: grid; grid-template-columns: repeat(5, 3.2rem); grid-template-rows: repeat(5, 3.2rem); gap: 3px; padding: 10px; border: 2px dashed #d5dcea; border-radius: 14px; }
+.dz-krzyzowka { --kc: 3.2rem; --kz: 2rem; display: grid; grid-template-columns: repeat(5, 3.2rem); grid-template-rows: repeat(5, 3.2rem); gap: 3px; padding: 10px; border: 2px dashed #d5dcea; border-radius: 14px; }
 .dz-kk { display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; }
 .dz-kk-liczba { background: #eceff3; border: 2px solid #aeb6c2; border-radius: 8px; color: #4a5468; }
 .dz-kk-pole .odp { width: 100%; height: 100%; font-size: 1.35rem; padding: 0; border-radius: 8px; }
+.dz-kk-pole, .dz-kk-liczba { min-width: 0; }
 .dz-kk-znak { color: #c25e00; }
 .dz-pion { transform: rotate(90deg); }
 
@@ -631,6 +683,8 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .dz-para .zg-znak-luka.dobra { border-color: var(--ok-ramka); color: #2e7d32; border-style: solid; }
 .dz-znaki { display: flex; gap: 4px; }
 .dz-znaki .opcja-znak { font-size: 1.3rem; min-height: 40px; min-width: 40px; padding: 0 6px; margin: 0; }
+.dz-porownania.dz-por-dlugie { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); }
+.dz-por-dlugie .dz-para { font-size: 1.3rem; }
 
 @media (max-width: 700px) {
   .dz-waz .zg-wezel { width: 2.7rem; height: 2.7rem; font-size: 1.2rem; border-width: 2px; }
@@ -639,9 +693,21 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   .dz-waz .zg-grot { font-size: 1.3rem; }
   .dz-waz .zg-strzalka { min-width: 2.1rem; }
   .dz-w-dol { flex-direction: column; gap: 0; }
-  .dz-krzyzowka { grid-template-columns: repeat(5, 2.7rem); grid-template-rows: repeat(5, 2.7rem); }
+  .dz-krzyzowka { --kc: 2.6rem; --kz: 1.4rem; padding: 6px; }
+  .dz-kk { font-size: 1.25rem; }
+  .dz-krzyzowka.dz-kk-5 { --kc: 2.25rem; --kz: .95rem; gap: 2px; padding: 4px; }
+  .dz-kk-5 .dz-kk { font-size: 1.05rem; }
+  .dz-kk-5 .dz-kk-pole .odp { font-size: 1.1rem; }
   .dz-porownania { grid-template-columns: 1fr; }
   .dz-para { font-size: 1.2rem; gap: 4px; }
+  .dz-porownania.dz-por-dlugie { grid-template-columns: 1fr; }
+  /* długie działania na telefonie: lewa strona, pod nią okienko znaku (i przyciski), pod nim prawa strona */
+  .dz-por-dlugie .dz-para { grid-template-columns: 1fr auto 1fr; font-size: 1.25rem; column-gap: 10px; row-gap: 4px; padding: 6px 0 10px; }
+  .dz-por-dlugie .dz-l, .dz-por-dlugie .dz-p { grid-column: 1 / -1; text-align: center; }
+  .dz-por-dlugie .dz-l { grid-row: 1; }
+  .dz-por-dlugie .zg-znak-luka { grid-row: 2; grid-column: 2; }
+  .dz-por-dlugie .dz-znaki { grid-row: 2; grid-column: 3; justify-self: start; }
+  .dz-por-dlugie .dz-p { grid-row: 3; }
   .dz-znaki .opcja-znak { min-width: 34px; min-height: 36px; font-size: 1.1rem; }
 }
 

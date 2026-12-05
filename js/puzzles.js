@@ -513,7 +513,7 @@
       lancuch: 'Idź po strzałkach od pierwszej liczby. Wykonaj działanie ze strzałki i wpisz wynik w kółko. Potem licz dalej.',
       grupy: 'Popatrz na obrazek i policz przedmioty. Działanie pod obrazkiem podpowiada, jak liczyć.',
       dopelnianie: 'Ile brakuje? Wpisz liczbę, która uzupełni działanie.',
-      rodzina: 'W domku mieszkają trzy liczby. Ułóż z nich rodzinę działań: wpisz brakujące liczby.'
+      rodzina: 'W domku mieszkają trzy liczby. Ułóż z nich rodzinę działań: wpisz brakujące liczby. Z tych samych liczb zbudujesz działania w obie strony: dodawanie i odejmowanie (albo mnożenie i dzielenie) – jedno odwraca drugie.'
     }[typ] || '';
   };
   Z.instrukcjaMowa = function (typ, lista) {
@@ -527,7 +527,7 @@
   function el(tag, at, dz) { return Util.el(tag, at, dz); }
   function liczbaEl(v) { return el('span', { class: 'liczba-dz', text: String(v) }); }
   function poleEl(t, i, p, opis) {
-    var inp = el('input', { class: 'odp zg-pole', type: 'text', inputmode: 'none', maxlength: '3', autocomplete: 'off', 'aria-label': opis || ('pole ' + (p + 1) + ' w zagadce ' + (i + 1)) });
+    var inp = el('input', { class: 'odp zg-pole', type: 'text', inputmode: window.Keypad && Keypad.trybWpisu ? Keypad.trybWpisu() : 'none', maxlength: '3', autocomplete: 'off', 'aria-label': opis || ('pole ' + (p + 1) + ' w zagadce ' + (i + 1)) });
     inp.dataset.nr = i;
     inp.dataset.pole = p;
     if (t.pola[p].w !== null) inp.value = t.pola[p].w;
@@ -610,6 +610,7 @@
 
   Z.karta = function (t, i) {
     if (t.duza && window.Duze) return window.Duze.karta(t, i);   // duża zagadka (big-puzzles.js)
+    if (t.pisemne && window.Pisemne) return window.Pisemne.karta(t, i);   // działanie pisemne (pisemne.js)
     var k = el('div', { class: 'zadanie zagadka zg-' + t.rodzaj });
     k.dataset.nr = i;
     k.appendChild(el('span', { class: 'nr', text: (i + 1) + '.' }));
@@ -935,6 +936,7 @@
 
   Z.podpowiedz = function (s, nr) {
     if (s.zadania[nr].duza && window.Duze) return window.Duze.podpowiedz(s, nr);
+    if (s.zadania[nr].pisemne && window.Pisemne) return window.Pisemne.podpowiedz(s, nr);
     var t = s.zadania[nr], h = PODP[t.rodzaj](s, nr, t);
     h.zagadka = true;
     h.rodzaj = t.rodzaj;

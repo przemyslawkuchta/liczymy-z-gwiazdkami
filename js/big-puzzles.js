@@ -26,9 +26,9 @@
     piramida: 'wiele cegiełek – dodawanie i odejmowanie w jednej piramidzie',
     waz: 'długi wąż: działanie na każdej strzałce',
     krzyzowka: 'działania w rzędach i w kolumnach, wspólne kratki',
-    rodzina: 'kilka domków, w każdym 4 działania',
+    rodzina: 'kilka domków: te same 3 liczby w 4 działaniach, + i − (albo × i :)',
     dopelnianie: 'po schodkach do pełnej dziesiątki i do celu',
-    porownanie: 'cała plansza znaków <, >, ='
+    porownanie: 'cała plansza znaków <, >, = – im większa, tym dłuższe działania'
   };
   Duze.SYMBOL = { piramida: '🧱', waz: '🐍', krzyzowka: '#️⃣', rodzina: '🏠', dopelnianie: '🪜', porownanie: '⚖️' };
   Duze.WIELKOSC = { 1: 'mała', 2: 'średnia', 3: 'duża' };
@@ -236,8 +236,23 @@
 
   // ================================================================== 3. KRZYŻÓWKA LICZBOWA
 
-  // Kratki 3 × 3 (0…8): w każdym rzędzie i w każdej kolumnie działanie „x ○ y = z”.
-  Duze.ROWNANIA = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]];   // rzędy 0–2, kolumny 0–2
+  // Kratki n × n (numer kratki = rząd · n + kolumna). W każdym rzędzie i w każdej kolumnie działanie:
+  // n − 1 liczb połączonych znakami, a ostatnia kratka to wynik (np. przy 4 × 4: a + b − c = d).
+  // Mnożenie tylko na początku działania (np. 3 × 4 + 5), więc liczenie od lewej daje dobry wynik.
+  // Wielkość: mała – 3 krzyżówki 3 × 3, średnia – 2 krzyżówki 4 × 4, duża – 2 krzyżówki 5 × 5.
+  Duze.ROZMIAR_KRZYZOWKI = { 1: 3, 2: 4, 3: 5 };
+  Duze.ILE_KRZYZOWEK = { 1: 3, 2: 2, 3: 2 };
+  Duze.PUSTE_KRZYZOWKI = { 3: 5, 4: 8, 5: 12 };
+
+  // Działania krzyżówki n × n: [{ kratki: [n numerów], rzad: bool, nr }] – najpierw rzędy, potem kolumny.
+  Duze.rownaniaKrzyzowki = function (n) {
+    var w = [];
+    for (var r = 0; r < n; r++) { var k = []; for (var c = 0; c < n; c++) k.push(r * n + c); w.push({ kratki: k, rzad: true, nr: r }); }
+    for (var c2 = 0; c2 < n; c2++) { var k2 = []; for (var r2 = 0; r2 < n; r2++) k2.push(r2 * n + c2); w.push({ kratki: k2, rzad: false, nr: c2 }); }
+    return w;
+  };
+  Duze.ROWNANIA = Duze.rownaniaKrzyzowki(3).map(function (e) { return e.kratki; });
+
   function dzialanieOk(u, op, x, y) {
     if (op === '+') return W.dodOk(u, x, y);
     if (op === MI) return W.odjOk(u, x, y);
@@ -245,94 +260,194 @@
   }
   function wynikOp(op, x, y) { return op === '+' ? x + y : op === MI ? x - y : x * y; }
   Duze.dzialanieOk = dzialanieOk;
+  Duze.wynikOp = wynikOp;
 
-  // Krok po kroku: działanie z jedną pustą kratką → liczymy ją. Zwraca kroki { e, cel } albo null.
-  Duze.rozwiazKrzyzowke = function (znane) {
-    var zn = {}, kroki = [], zmiana = true;
-    znane.forEach(function (c) { zn[c] = true; });
-    while (zmiana) {
-      zmiana = false;
-      Duze.ROWNANIA.forEach(function (r, e) {
-        var puste = r.filter(function (c) { return !zn[c]; });
-        if (puste.length === 1) { zn[puste[0]] = true; kroki.push({ e: e, cel: puste[0] }); zmiana = true; }
-      });
+  // Wartość działania liczonego od lewej (null – działanie niezgodne z ustawieniami albo mnożenie nie na początku).
+  function lancuchOk(u, liczby, znaki) {
+    var acc = liczby[0];
+    for (var j = 0; j < znaki.length; j++) {
+      if (znaki[j] === RAZY && j > 0 && znaki[j - 1] !== RAZY) return null;
+      if (!dzialanieOk(u, znaki[j], acc, liczby[j + 1])) return null;
+      acc = wynikOp(znaki[j], acc, liczby[j + 1]);
     }
-    return Object.keys(zn).length === 9 ? kroki : null;
+    return acc;
+  }
+  Duze.lancuchOk = lancuchOk;
+  Duze.policzLancuch = function (liczby, znaki) {
+    var acc = liczby[0];
+    for (var j = 0; j < znaki.length; j++) acc = wynikOp(znaki[j], acc, liczby[j + 1]);
+    return acc;
   };
 
-  function jednaKrzyzowka(u, juz) {
+  // Wszystkie układy znaków dla działania o dl znakach (mnożenie tylko na początku).
+  function ukladyZnakow(ops, dl) {
+    var w = [[]];
+    for (var j = 0; j < dl; j++) {
+      var nw = [];
+      w.forEach(function (z) { ops.forEach(function (op) { if (op !== RAZY || j === 0 || z[j - 1] === RAZY) nw.push(z.concat([op])); }); });
+      w = nw;
+    }
+    return w;
+  }
+
+  // Losowe działanie-łańcuch o jednym z podanych układów znaków (liczby ≥ 1, każdy krok zgodny z ustawieniami).
+  // Zwraca { l: liczby, z: znaki, w: wynik } albo null.
+  function losujLancuch(u, uklady, maks) {
+    for (var t = 0; t < 60; t++) {
+      var z = los(uklady), dl = z.length, l = [z[0] === RAZY ? li(1, 10) : li(2, Math.max(3, Math.floor(maks * 0.7)))], acc = l[0], dobry = true;
+      for (var j = 0; j < dl && dobry; j++) {
+        var x = null;
+        for (var q = 0; q < 12 && x === null; q++) {
+          var y = z[j] === RAZY ? li(1, 10) : z[j] === '+' ? li(1, Math.max(1, Math.floor((maks - acc) * 0.8))) : (acc > 1 ? li(1, acc - 1) : 0);
+          if (y >= 1 && dzialanieOk(u, z[j], acc, y)) x = y;
+        }
+        if (x === null) dobry = false;
+        else { l.push(x); acc = wynikOp(z[j], acc, x); }
+      }
+      if (dobry) return { l: l, z: z, w: acc };
+    }
+    return null;
+  }
+  Duze.losujLancuch = losujLancuch;
+  Duze.ukladyZnakow = ukladyZnakow;
+  function opsUstawien(u) {
     var ops = [];
     if (ma(u, 'dodawanie')) ops.push('+');
     if (ma(u, 'odejmowanie')) ops.push(MI);
     if (ma(u, 'mnozenie')) ops.push(RAZY);
-    var maks = Math.max(10, W.zakresDO(u) || 10);
-    function losuj(op1, op2) { return op1 === RAZY || op2 === RAZY ? li(1, 10) : li(1, Math.max(3, Math.floor(maks * 0.6))); }
-    for (var proba = 0; proba < 40000; proba++) {
-      var o = [los(ops), los(ops), null, los(ops), los(ops), null], v = [];
-      v[0] = losuj(o[0], o[3]); v[1] = losuj(o[0], o[4]); v[3] = losuj(o[1], o[3]); v[4] = losuj(o[1], o[4]);
-      if (!dzialanieOk(u, o[0], v[0], v[1]) || !dzialanieOk(u, o[1], v[3], v[4]) || !dzialanieOk(u, o[3], v[0], v[3]) || !dzialanieOk(u, o[4], v[1], v[4])) continue;
-      v[2] = wynikOp(o[0], v[0], v[1]); v[5] = wynikOp(o[1], v[3], v[4]); v[6] = wynikOp(o[3], v[0], v[3]); v[7] = wynikOp(o[4], v[1], v[4]);
-      var pary = [];
-      ops.forEach(function (a) { ops.forEach(function (b) { pary.push([a, b]); }); });
-      Util.tasuj(pary);
-      for (var q = 0; q < pary.length; q++) {
-        var r2 = pary[q][0], c2 = pary[q][1];
-        if (!dzialanieOk(u, r2, v[6], v[7]) || !dzialanieOk(u, c2, v[2], v[5])) continue;
-        if (wynikOp(r2, v[6], v[7]) !== wynikOp(c2, v[2], v[5])) continue;
-        o[2] = r2; o[5] = c2; v[8] = wynikOp(r2, v[6], v[7]);
-        break;
+    return ops;
+  }
+
+  // Normalizacja starego zapisu (sesje sprzed zmiany: krzyżówka 3 × 3 z polem o).
+  function normKrzyzowka(kr) {
+    if (kr.n) return kr;
+    return { n: 3, v: kr.v, p: kr.p, ops: kr.o.map(function (z) { return [z]; }) };
+  }
+
+  // Krok po kroku: działanie z jedną pustą kratką → liczymy ją. Zwraca kroki { e, cel } albo null.
+  Duze.rozwiazKrzyzowke = function (znane, n) {
+    n = n || 3;
+    var rown = Duze.rownaniaKrzyzowki(n), zn = {}, kroki = [], zmiana = true;
+    znane.forEach(function (c) { zn[c] = true; });
+    while (zmiana) {
+      zmiana = false;
+      rown.forEach(function (r, e) {
+        var puste = r.kratki.filter(function (c) { return !zn[c]; });
+        if (puste.length === 1) { zn[puste[0]] = true; kroki.push({ e: e, cel: puste[0] }); zmiana = true; }
+      });
+    }
+    return Object.keys(zn).length === n * n ? kroki : null;
+  };
+
+  // Puste kratki: zdejmujemy po jednej, dopóki krzyżówkę da się rozwiązać krok po kroku.
+  function pusteKratki(n, ile) {
+    var najlepsze = [];
+    for (var proba = 0; proba < 60 && najlepsze.length < ile; proba++) {
+      var znane = [], puste = [];
+      for (var c = 0; c < n * n; c++) znane.push(c);
+      Util.tasuj(znane.slice()).forEach(function (k) {
+        if (puste.length >= ile) return;
+        var bez = znane.filter(function (x) { return x !== k; });
+        if (Duze.rozwiazKrzyzowke(bez, n)) { znane = bez; puste.push(k); }
+      });
+      if (puste.length > najlepsze.length) najlepsze = puste;
+    }
+    return najlepsze.sort(function (a, b) { return a - b; });
+  }
+
+  function jednaKrzyzowka(u, juz, n) {
+    n = n || 3;
+    var ops = [];
+    if (ma(u, 'dodawanie')) ops.push('+');
+    if (ma(u, 'odejmowanie')) ops.push(MI);
+    if (ma(u, 'mnozenie')) ops.push(RAZY);
+    if (!ops.length) return null;
+    var maks = Math.max(10, W.zakresDO(u) || 10), dl = n - 2;
+    var uklady = ukladyZnakow(ops, dl);
+    function losujRzad() { return losujLancuch(u, uklady, maks); }
+    var nieudaneRzedy = 0;
+    for (var proba = 0; proba < 2500; proba++) {
+      var v = [], znaki = [], blad = false;
+      for (var r = 0; r < n - 1 && !blad; r++) {
+        var rz = losujRzad();
+        if (!rz) { if (++nieudaneRzedy > 30) return null; blad = true; break; }
+        rz.l.forEach(function (x, c) { v[r * n + c] = x; });
+        v[r * n + n - 1] = rz.w;
+        znaki[r] = rz.z;
       }
-      if (v[8] == null) continue;
-      var rozne = o.filter(function (x, i) { return o.indexOf(x) === i; }).length;
-      if (ops.length > 1 && rozne < 2 && proba < 30000) continue;
+      if (blad) continue;
+      for (var c = 0; c < n - 1 && !blad; c++) {
+        var kol = [];
+        for (var r2 = 0; r2 < n - 1; r2++) kol.push(v[r2 * n + c]);
+        var zk = Util.tasuj(uklady.slice()), wynik = null;
+        for (var q = 0; q < zk.length && wynik === null; q++) { wynik = lancuchOk(u, kol, zk[q]); if (wynik !== null) znaki[n + c] = zk[q]; }
+        if (wynik === null) blad = true;
+        else v[(n - 1) * n + c] = wynik;
+      }
+      if (blad) continue;
+      // dolny rząd (wyniki kolumn) i prawa kolumna (wyniki rzędów) muszą dać tę samą liczbę w rogu
+      var dol = [], prawa = [];
+      for (var c3 = 0; c3 < n - 1; c3++) dol.push(v[(n - 1) * n + c3]);
+      for (var r3 = 0; r3 < n - 1; r3++) prawa.push(v[r3 * n + n - 1]);
+      var poWyniku = {};
+      uklady.forEach(function (z) { var w = lancuchOk(u, prawa, z); if (w !== null) (poWyniku[w] = poWyniku[w] || []).push(z); });
+      var dz = Util.tasuj(uklady.slice()), rog = null;
+      for (var q2 = 0; q2 < dz.length && rog === null; q2++) {
+        var wd = lancuchOk(u, dol, dz[q2]);
+        if (wd !== null && poWyniku[wd]) { rog = wd; znaki[n - 1] = dz[q2]; znaki[2 * n - 1] = los(poWyniku[wd]); }
+      }
+      if (rog === null) continue;
+      v[n * n - 1] = rog;
+      if (v.some(function (x) { return !(x >= 1); })) continue;
+      var wszystkie = [].concat.apply([], znaki), rozne = wszystkie.filter(function (x, i) { return wszystkie.indexOf(x) === i; }).length;
+      if (ops.length > 1 && rozne < 2 && proba < 2000) continue;
       if (juz[v.join(',')]) continue;
-      // 5 pustych kratek (więcej się nie da: rzędy i kolumny zależą od siebie), każda do policzenia krok po kroku
-      var kom = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-      for (var z = 0; z < 400; z++) {
-        var puste = Util.tasuj(kom.slice()).slice(0, 5), znane = kom.filter(function (c) { return puste.indexOf(c) < 0; });
-        if (!Duze.rozwiazKrzyzowke(znane)) continue;
-        juz[v.join(',')] = true;
-        return { v: v, o: o, puste: puste.sort(function (a, b) { return a - b; }) };
-      }
+      var puste = pusteKratki(n, Duze.PUSTE_KRZYZOWKI[n] || Math.round(n * n / 2));
+      if (puste.length < Math.min(5, Duze.PUSTE_KRZYZOWKI[n] || 5)) continue;
+      juz[v.join(',')] = true;
+      return { n: n, v: v, ops: znaki, puste: puste };
     }
     return null;
   }
+  Duze.jednaKrzyzowka = jednaKrzyzowka;
 
-  Duze.ILE_KRZYZOWEK = { 1: 2, 2: 3, 3: 4 };
+  var ZAPAS_100 = { dzialania: ['dodawanie', 'odejmowanie'], dodawanie: { zakres: 100, przekroczenie: true }, odejmowanie: { zakres: 100, przekroczenie: true }, mnozenie: { kolumny: [] } };
   function genKrzyzowka(u, w) {
-    var lista = [], juz = {}, ile = Duze.ILE_KRZYZOWEK[w];
-    var proby = [u, uzupelnijDzialania(u), W.ZAPAS];
-    for (var n = 0; n < ile; n++) {
+    var lista = [], juz = {}, ile = Duze.ILE_KRZYZOWEK[w], n = Duze.ROZMIAR_KRZYZOWKI[w];
+    var proby = [u, uzupelnijDzialania(u), W.ZAPAS, ZAPAS_100];
+    for (var k = 0; k < ile; k++) {
       var kr = null;
-      for (var q = 0; q < proby.length && !kr; q++) kr = jednaKrzyzowka(proby[q], juz);
+      for (var q = 0; q < proby.length && !kr; q++) kr = jednaKrzyzowka(proby[q], juz, n);
       if (kr) lista.push(kr);
     }
     if (!lista.length) return null;
     var odp = [], krzyzowki = lista.map(function (kr) {
       var p = {};
       kr.puste.forEach(function (c) { p[c] = odp.length; odp.push(kr.v[c]); });
-      return { v: kr.v, o: kr.o, p: p };
+      return { n: kr.n, v: kr.v, ops: kr.ops, p: p };
     });
     return duza('krzyzowka', { krzyzowki: krzyzowki }, odp, lista.map(function (k) { return k.v.join(','); }).join('|'));
   }
 
   function kartaKrzyzowka(t, i, k) {
     var wrap = el('div', { class: 'dz-krzyzowki' });
-    t.krzyzowki.forEach(function (kr, n) {
-      var g = el('div', { class: 'dz-krzyzowka', role: 'group', 'aria-label': 'krzyżówka ' + (n + 1) });
+    t.krzyzowki.forEach(function (kr0, nk) {
+      var kr = normKrzyzowka(kr0), n = kr.n, m = 2 * n - 1;
+      var g = el('div', { class: 'dz-krzyzowka dz-kk-' + n, role: 'group', 'aria-label': 'krzyżówka ' + (nk + 1) });
+      var szablon = [];
+      for (var q0 = 0; q0 < m; q0++) szablon.push(q0 % 2 ? 'var(--kz)' : 'var(--kc)');
+      g.style.gridTemplateColumns = g.style.gridTemplateRows = szablon.join(' ');
       function znak(z, pion) { return el('div', { class: 'dz-kk dz-kk-znak' + (pion ? ' dz-pion' : ''), text: z }); }
-      for (var R = 0; R < 5; R++) {
-        for (var C = 0; C < 5; C++) {
+      for (var R = 0; R < m; R++) {
+        for (var C = 0; C < m; C++) {
           var kratka;
           if (R % 2 === 0 && C % 2 === 0) {
-            var c = (R / 2) * 3 + C / 2;
+            var c = (R / 2) * n + C / 2;
             kratka = kr.p[c] != null
-              ? el('div', { class: 'dz-kk dz-kk-pole' }, [W.poleEl(t, i, kr.p[c], 'krzyżówka ' + (n + 1) + ', rząd ' + (R / 2 + 1) + ', kolumna ' + (C / 2 + 1))])
+              ? el('div', { class: 'dz-kk dz-kk-pole' }, [W.poleEl(t, i, kr.p[c], 'krzyżówka ' + (nk + 1) + ', rząd ' + (R / 2 + 1) + ', kolumna ' + (C / 2 + 1))])
               : el('div', { class: 'dz-kk dz-kk-liczba' }, [W.liczbaEl(kr.v[c])]);
-          } else if (R % 2 === 0 && C === 1) kratka = znak(kr.o[R / 2]);
-          else if (R % 2 === 0 && C === 3) kratka = znak('=');
-          else if (C % 2 === 0 && R === 1) kratka = znak(kr.o[3 + C / 2]);
-          else if (C % 2 === 0 && R === 3) kratka = znak('=', true);
+          } else if (R % 2 === 0) kratka = C === m - 2 ? znak('=') : znak(kr.ops[R / 2][(C - 1) / 2]);
+          else if (C % 2 === 0) kratka = R === m - 2 ? znak('=', true) : znak(kr.ops[n + C / 2][(R - 1) / 2]);
           else kratka = el('div', { class: 'dz-kk dz-kk-puste' });
           g.appendChild(kratka);
         }
@@ -342,37 +457,77 @@
     k.appendChild(wrap);
   }
 
-  var GDZIE = ['górnym rzędzie', 'środkowym rzędzie', 'dolnym rzędzie', 'lewej kolumnie', 'środkowej kolumnie', 'prawej kolumnie'];
   var TYP_OP = { '+': 'dodawanie', '−': 'odejmowanie', '×': 'mnozenie' };
+  function gdzie(n, r) {
+    if (n === 3) return r.rzad ? ['górnym rzędzie', 'środkowym rzędzie', 'dolnym rzędzie'][r.nr] : ['lewej kolumnie', 'środkowej kolumnie', 'prawej kolumnie'][r.nr];
+    if (r.rzad) return r.nr === 0 ? 'górnym rzędzie' : r.nr === n - 1 ? 'dolnym rzędzie' : (r.nr + 1) + '. rzędzie od góry';
+    return r.nr === 0 ? 'lewej kolumnie' : r.nr === n - 1 ? 'prawej kolumnie' : (r.nr + 1) + '. kolumnie od lewej';
+  }
+
+  // Jak policzyć brakującą liczbę w działaniu-łańcuchu: kroki do pokazania (z wynikami) i ostatni krok
+  // (bez wyniku – to szukana liczba): { pokazane: ['5 + 7 = 12', …], ost: { typ, a, b, zapis } }.
+  Duze.drogaLancucha = function (liczby, znaki, poz) {
+    var n1 = liczby.length, pokazane = [], ost;
+    var wynik = liczby[n1 - 1], argumenty = liczby.slice(0, n1 - 1);
+    if (poz === n1 - 1) {
+      var acc = argumenty[0];
+      for (var j = 0; j < znaki.length - 1; j++) { var nw = wynikOp(znaki[j], acc, argumenty[j + 1]); pokazane.push(acc + ' ' + znaki[j] + ' ' + argumenty[j + 1] + ' = ' + nw); acc = nw; }
+      var zl = znaki[znaki.length - 1], b = argumenty[argumenty.length - 1];
+      return { pokazane: pokazane, ost: { typ: TYP_OP[zl], a: acc, b: b, zapis: acc + ' ' + zl + ' ' + b + ' = ?' } };
+    }
+    // znane liczby przed szukaną (od lewej)
+    var L = poz > 0 ? argumenty[0] : null;
+    for (var a = 0; a < poz - 1; a++) { var nl = wynikOp(znaki[a], L, argumenty[a + 1]); pokazane.push(L + ' ' + znaki[a] + ' ' + argumenty[a + 1] + ' = ' + nl); L = nl; }
+    // cofamy się od wyniku przez działania po szukanej liczbie
+    var cof = [];
+    var R = wynik;
+    for (var j2 = znaki.length - 1; j2 >= poz; j2--) {
+      var x = argumenty[j2 + 1], z = znaki[j2];
+      if (z === '+') cof.push({ typ: 'odejmowanie', a: R, b: x, zapis: R + ' − ' + x, w: R - x });
+      else if (z === MI) cof.push({ typ: 'dodawanie', a: R, b: x, zapis: R + ' + ' + x, w: R + x });
+      else cof.push({ typ: 'czynnik', a: x, b: R, zapis: '? × ' + x + ' = ' + R, w: R / x, czynnik: true });
+      R = cof[cof.length - 1].w;
+    }
+    if (poz === 0) {
+      cof.slice(0, -1).forEach(function (c) { pokazane.push(c.czynnik ? c.b + ' : ' + c.a + ' = ' + c.w : c.zapis + ' = ' + c.w); });
+      var o = cof[cof.length - 1];
+      return { pokazane: pokazane, ost: { typ: o.typ, a: o.a, b: o.b, zapis: o.czynnik ? o.zapis : o.zapis + ' = ?' } };
+    }
+    cof.forEach(function (c) { pokazane.push(c.czynnik ? c.b + ' : ' + c.a + ' = ' + c.w : c.zapis + ' = ' + c.w); });
+    var zp = znaki[poz - 1];
+    if (zp === '+') ost = { typ: 'odejmowanie', a: R, b: L, zapis: R + ' − ' + L + ' = ?' };
+    else if (zp === MI) ost = { typ: 'odejmowanie', a: L, b: R, zapis: L + ' − ' + R + ' = ?' };
+    else ost = { typ: 'czynnik', a: L, b: R, zapis: '? × ' + L + ' = ' + R };
+    return { pokazane: pokazane, ost: ost };
+  };
 
   function podpKrzyzowka(s, nr, t) {
-    var j = pierwszePole(t), n = 0, kr = t.krzyzowki[0];
-    t.krzyzowki.forEach(function (x, q) { for (var c in x.p) if (x.p[c] === j) { n = q; kr = x; } });
-    var znane = [];
-    for (var c = 0; c < 9; c++) if (kr.p[c] == null || t.pola[kr.p[c]].dobre) znane.push(c);
-    var st = (Duze.rozwiazKrzyzowke(znane) || [{ e: 0, cel: 0 }])[0];
-    var r = Duze.ROWNANIA[st.e], op = kr.o[st.e], x = kr.v[r[0]], y = kr.v[r[1]], z = kr.v[r[2]], R = kr.v[st.cel];
-    var poz = r.indexOf(st.cel);
-    var pokaz = function (c, v) { return c === st.cel ? '?' : String(v); };
-    var zapis = pokaz(r[0], x) + ' ' + op + ' ' + pokaz(r[1], y) + ' = ' + pokaz(r[2], z);
-    var typ, a, b, odwr = null;
-    if (poz === 2) { typ = TYP_OP[op]; a = x; b = y; }
-    else if (op === '+') { typ = 'odejmowanie'; a = z; b = poz === 0 ? y : x; odwr = z + ' ' + MI + ' ' + b + ' = ?'; }
-    else if (op === MI) {
-      if (poz === 0) { typ = 'dodawanie'; a = z; b = y; odwr = z + ' + ' + y + ' = ?'; }
-      else { typ = 'odejmowanie'; a = x; b = z; odwr = x + ' ' + MI + ' ' + z + ' = ?'; }
-    } else { typ = 'czynnik'; a = poz === 0 ? y : x; b = z; odwr = '? ' + RAZY + ' ' + a + ' = ' + z; }
-    var k = [], ile = t.krzyzowki.length > 1 ? ' ' + (n + 1) + '.' : '';
+    var j = pierwszePole(t), nk = 0, kr = normKrzyzowka(t.krzyzowki[0]);
+    t.krzyzowki.forEach(function (x, q) { for (var c in x.p) if (x.p[c] === j) { nk = q; kr = normKrzyzowka(x); } });
+    var n = kr.n, rown = Duze.rownaniaKrzyzowki(n), znane = [];
+    for (var c2 = 0; c2 < n * n; c2++) if (kr.p[c2] == null || t.pola[kr.p[c2]].dobre) znane.push(c2);
+    var st = (Duze.rozwiazKrzyzowke(znane, n) || [{ e: 0, cel: 0 }])[0];
+    var r = rown[st.e], zn = kr.ops[st.e], liczby = r.kratki.map(function (c) { return kr.v[c]; }), poz = r.kratki.indexOf(st.cel), R = kr.v[st.cel];
+    var zapis = r.kratki.map(function (c, m) {
+      var s1 = c === st.cel ? '?' : String(kr.v[c]);
+      return m === 0 ? s1 : (m === r.kratki.length - 1 ? ' = ' : ' ' + zn[m - 1] + ' ') + s1;
+    }).join('');
+    var droga = Duze.drogaLancucha(liczby, zn, poz), ost = droga.ost;
+    var k = [], ile = t.krzyzowki.length > 1 ? ' ' + (nk + 1) + '.' : '';
     k.push(krok('W krzyżówce każdy rząd i każda kolumna to działanie. Szukamy takiego, w którym brakuje tylko jednej liczby – wtedy łatwo ją policzyć.', null));
     var z1 = [zapis];
-    if (odwr) z1.push(odwr);
-    k.push(krok('Popatrz na krzyżówkę' + ile + ' – w ' + GDZIE[st.e] + ': ' + zapis + '. ' +
-      (poz === 2 ? 'Brakuje wyniku – policz go.'
-        : typ === 'czynnik' ? 'Brakuje jednej liczby z mnożenia. Pomyśl: ile razy po ' + a + ' to ' + z + '?'
-        : 'Brakuje jednej liczby z działania. Znajdziesz ją działaniem odwrotnym: ' + odwr.replace(' = ?', '') + '.'), null, z1));
-    var m = Podpowiedzi.pasujace(typ, a, b)[0];
-    if (m) k = k.concat(m.kroki(a, b));
-    k.push(krok('Wpisz tę liczbę. Pomoże Ci w działaniu, które krzyżuje się z tą kratką. Szukaj dalej rzędu albo kolumny z jedną pustą kratką.', null, z1));
+    var opis = poz === r.kratki.length - 1 ? 'Brakuje wyniku – licz po kolei, od lewej.'
+      : liczby.length === 3 ? (ost.typ === 'czynnik' ? 'Brakuje jednej liczby z mnożenia. Pomyśl: ile razy po ' + ost.a + ' to ' + ost.b + '?' : 'Brakuje jednej liczby z działania. Znajdziesz ją działaniem odwrotnym: ' + ost.zapis.replace(' = ?', '') + '.')
+      : 'Brakuje liczby w środku działania. Policz to, co znasz, a od wyniku cofaj się działaniami odwrotnymi.';
+    k.push(krok('Popatrz na krzyżówkę' + ile + ' – w ' + gdzie(n, r) + ': ' + zapis + '. ' + opis, null, z1));
+    if (droga.pokazane.length) {
+      var z2 = z1.concat(droga.pokazane);
+      k.push(krok('Krok po kroku: ' + droga.pokazane.join(', ') + '. Teraz zostało już tylko jedno działanie: ' + ost.zapis + '.', null, z2.concat([ost.zapis])));
+      z1 = z2;
+    }
+    var m = Podpowiedzi.pasujace(ost.typ, ost.a, ost.b)[0];
+    if (m) k = k.concat(m.kroki(ost.a, ost.b));
+    k.push(krok('Wpisz tę liczbę. Pomoże Ci w działaniu, które krzyżuje się z tą kratką. Szukaj dalej rzędu albo kolumny z jedną pustą kratką.', null, z1.concat([ost.zapis])));
     var znaneLiczby = znane.map(function (c) { return kr.v[c]; });
     return {
       polaPodp: kr.p[st.cel] != null ? [kr.p[st.cel]] : [],
@@ -499,22 +654,77 @@
 
   // ================================================================== 6. WIELKIE PORÓWNYWANIE
 
+  // Wielkość to liczba wierszy i liczba liczb w działaniu: mała – 10 wierszy, działania z 2 liczbami (3 + 4);
+  // średnia – 15 wierszy, 3 liczby (3 + 4 − 2); duża – 20 wierszy, 4 liczby (3 × 4 + 5 − 2).
+  // Mnożenie tylko na początku działania – liczymy po kolei od lewej.
   Duze.ILE_POROWNAN = { 1: 10, 2: 15, 3: 20 };
+  Duze.LICZB_POROWNANIA = { 1: 2, 2: 3, 3: 4 };
+
+  function stronaLancuch(l, z) {
+    var txt = String(l[0]);
+    z.forEach(function (op, j) { txt += ' ' + op + ' ' + l[j + 1]; });
+    return { txt: txt, w: Duze.policzLancuch(l, z), lancuch: true, liczby: l.slice(), znaki: z.slice(), typ: 'lancuch' };
+  }
+  // Łańcuch o zadanym wyniku: losujemy początek, ostatnią liczbę dobieramy tak, żeby wyszedł cel.
+  function lancuchDoCelu(u, uklady, maks, cel) {
+    for (var t = 0; t < 40; t++) {
+      var z = los(uklady), ost = z[z.length - 1];
+      if (ost === RAZY) continue;
+      var pocz = losujLancuch(u, [z.slice(0, -1)], maks);
+      if (!pocz) continue;
+      var y = ost === '+' ? cel - pocz.w : pocz.w - cel;
+      if (y >= 1 && dzialanieOk(u, ost, pocz.w, y)) return stronaLancuch(pocz.l.concat([y]), z);
+    }
+    return null;
+  }
+  function porownaniaLancuchy(u, n, ile) {
+    var ops = opsUstawien(u);
+    if (!ops.length) return [];
+    var uklady = ukladyZnakow(ops, ile - 1), maks = Math.max(10, W.zakresDO(u) || 10), out = [], juz = {};
+    if (ile === 2) return [];
+    for (var proba = 0; proba < n * 40 && out.length < n; proba++) {
+      var cel = los(['<', '>', '=', '<', '>', '=', '<', '>']);
+      var L0 = losujLancuch(u, uklady, maks);
+      if (!L0) { if (proba > 30 && !out.length) return []; continue; }
+      var L = stronaLancuch(L0.l, L0.z), d = Math.max(2, Math.round(L.w * 0.15));
+      var T = cel === '=' ? L.w : cel === '<' ? L.w + li(1, d) : L.w - li(1, d);
+      if (T < 1) continue;
+      var R = Util.random() < 0.3 ? { txt: String(T), w: T, liczba: true } : lancuchDoCelu(u, uklady, maks, T);
+      if (!R) R = { txt: String(T), w: T, liczba: true };
+      if (Util.random() < 0.5) { var tmp = L; L = R; R = tmp; }
+      var k1 = L.txt + '?' + R.txt, k2 = R.txt + '?' + L.txt;
+      if (juz[k1] || juz[k2]) continue;
+      juz[k1] = juz[k2] = true;
+      out.push({ lewa: L, prawa: R, odp: L.w < R.w ? '<' : L.w > R.w ? '>' : '=' });
+    }
+    return out;
+  }
+
   function genPorownanie(u, w) {
-    var n = Duze.ILE_POROWNAN[w], out = [], juz = {};
-    for (var k = 0; k < 60 && out.length < n; k++) {
-      W.generujPorownanie(u, 5).forEach(function (z) {
-        var k1 = z.lewa.txt + '?' + z.prawa.txt, k2 = z.prawa.txt + '?' + z.lewa.txt;
-        if (out.length < n && !juz[k1] && !juz[k2]) { juz[k1] = juz[k2] = true; out.push(z); }
-      });
+    var n = Duze.ILE_POROWNAN[w], ile = Duze.LICZB_POROWNANIA[w], out = [], juz = {};
+    if (ile > 2) {
+      var proby = [u, uzupelnijDzialania(u), W.ZAPAS];
+      for (var q = 0; q < proby.length && out.length < n; q++) {
+        porownaniaLancuchy(proby[q], n - out.length, ile).forEach(function (z) {
+          var k1 = z.lewa.txt + '?' + z.prawa.txt;
+          if (!juz[k1]) { juz[k1] = true; out.push(z); }
+        });
+      }
+    } else {
+      for (var k = 0; k < 60 && out.length < n; k++) {
+        W.generujPorownanie(u, 5).forEach(function (z) {
+          var k1 = z.lewa.txt + '?' + z.prawa.txt, k2 = z.prawa.txt + '?' + z.lewa.txt;
+          if (out.length < n && !juz[k1] && !juz[k2]) { juz[k1] = juz[k2] = true; out.push({ lewa: z.lewa, prawa: z.prawa, odp: z.pola[0].odp }); }
+        });
+      }
     }
     if (!out.length) return null;
-    return duza('porownanie', { pary: out.map(function (z) { return { lewa: z.lewa, prawa: z.prawa }; }) },
-      out.map(function (z) { return z.pola[0].odp; }), out.map(function (z) { return z.lewa.txt + '?' + z.prawa.txt; }).join('|'));
+    return duza('porownanie', { pary: out.map(function (z) { return { lewa: z.lewa, prawa: z.prawa }; }), liczb: ile },
+      out.map(function (z) { return z.odp; }), out.map(function (z) { return z.lewa.txt + '?' + z.prawa.txt; }).join('|'));
   }
 
   function kartaPorownanie(t, i, k) {
-    var g = el('div', { class: 'dz-porownania' });
+    var g = el('div', { class: 'dz-porownania' + (t.liczb > 2 ? ' dz-por-dlugie' : '') });
     t.pary.forEach(function (p, j) {
       var luka = el('span', { class: 'zg-znak-luka', text: '?' });
       luka.dataset.pole = j;
@@ -531,10 +741,33 @@
     k.appendChild(g);
   }
 
+  // Kolejne kroki liczenia strony-łańcucha od lewej: ['3 × 4 = 12', '12 + 5 = 17', '17 − 2 = ?'] (ostatni bez wyniku).
+  Duze.krokiLancucha = function (st) {
+    var acc = st.liczby[0], out = [];
+    st.znaki.forEach(function (z, j) {
+      var b = st.liczby[j + 1], nw = wynikOp(z, acc, b);
+      out.push(acc + ' ' + z + ' ' + b + ' = ' + (j === st.znaki.length - 1 ? '?' : nw));
+      acc = nw;
+    });
+    return out;
+  };
+
   function podpPorownanie(s, nr, t) {
     var j = pierwszePole(t), p = t.pary[j];
     var sub = { rodzaj: 'porownanie', lewa: p.lewa, prawa: p.prawa, pola: pola([t.pola[j].odp]) };
     var h = W.PODP.porownanie({ zadania: [sub] }, 0, sub);
+    [['lewą', p.lewa], ['prawą', p.prawa]].forEach(function (x) {
+      var st = x[1];
+      if (!st.lancuch) return;
+      var linie = Duze.krokiLancucha(st);
+      var opis = 'Licz po kolei od lewej: ' + linie.map(function (l, q) {
+        return (q === 0 ? 'najpierw ' : 'potem ') + (q === linie.length - 1 ? l.replace(' = ?', '') : l);
+      }).join(', ') + '.';
+      h.kroki.forEach(function (k) {
+        if (k.tekst.indexOf('Policz ' + x[0] + ' stronę: ') === 0) { k.tekst = 'Policz ' + x[0] + ' stronę: ' + st.txt + '. ' + opis + ' Zapamiętaj wynik.'; k.mowa = null; }
+        k.zapis = [].concat.apply([], k.zapis.map(function (l) { return l === st.txt + ' = ?' ? linie : [l]; }));
+      });
+    });
     h.metoda.nazwa += ' (wiersz ' + (j + 1) + ')';
     h.polaPodp = [j];
     return h;
@@ -560,9 +793,10 @@
         : 'Każda cegiełka to suma dwóch cegiełek pod nią. Gdy znasz górną i jedną dolną, brakującą dolną znajdziesz odejmowaniem. Wypełnij całą piramidę!',
       waz: 'Idź po wężu od pierwszej liczby. Na każdej strzałce jest działanie – wynik wpisz w kółko i licz dalej, aż do ogona.',
       krzyzowka: 'W każdym rzędzie i w każdej kolumnie jest działanie. Szukaj rzędu albo kolumny, w których brakuje tylko jednej liczby. Wpisana liczba pomoże w działaniu, które się z nią krzyżuje.',
-      rodzina: 'W każdym domku mieszkają trzy liczby. Ułóż z nich rodzinę działań: wpisz brakujące liczby.',
+      rodzina: 'W każdym domku mieszkają trzy liczby. Ułóż z nich rodzinę działań: wpisz brakujące liczby. Z tych samych liczb zbudujesz działania w obie strony: dodawanie i odejmowanie (albo mnożenie i dzielenie) – jedno odwraca drugie.',
       dopelnianie: 'Ile brakuje? Na schodkach najpierw dopełnij do pełnej dziesiątki, potem do celu, a na końcu wpisz, ile brakuje razem.',
-      porownanie: 'W każdym wierszu porównaj obie strony i wybierz znak: < (mniej), > (więcej) albo = (tyle samo).'
+      porownanie: t && t.liczb > 2 ? 'W każdym wierszu policz obie strony – po kolei, od lewej – i wybierz znak: < (mniej), > (więcej) albo = (tyle samo).'
+        : 'W każdym wierszu porównaj obie strony i wybierz znak: < (mniej), > (więcej) albo = (tyle samo).'
     }[typ] || '';
     if (typ === 'dopelnianie' && t && !t.sekcje.some(function (s) { return s.typ === 'schodki'; })) tekst = 'Ile brakuje? Wpisz liczbę, która uzupełni działanie.';
     return tekst + ' Za każde dobrze wpisane pole dostajesz punkt.';

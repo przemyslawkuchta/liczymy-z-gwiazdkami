@@ -69,6 +69,7 @@
 
   // Odpowiedź do klucza (tekst).
   D.odpowiedz = function (t) {
+    if (t.pisemne) return String(t.wynik);
     if (t.zagadka) return t.pola.map(function (p) { return String(p.odp); }).join(', ');
     if (t.tekst) return String(t.wynik) + (t.jednostka ? ' ' + t.jednostka : '');
     return String(t.odpowiedz);
@@ -76,6 +77,7 @@
 
   // Krótki opis ustawień do nagłówka: „Dodawanie do 20 z przekroczeniem progu · Dzielenie przez 2, 3 · Poziom 2”.
   D.opisUstawien = function (u) {
+    if (u.pisemne && window.Pisemne) return Pisemne.opisUstawien(u.pisemne);
     var cz = (u.dzialania || []).map(function (op) {
       if (op === 'mnozenie') return 'mnożenie ×' + u.mnozenie.kolumny.join(', ×');
       if (op === 'dzielenie') return 'dzielenie :' + Generator.ustDzielenia(u).dzielniki.join(', :');
@@ -184,16 +186,17 @@
     }
     if (zagadki.length) {
       var t0 = zagadki[0][0];
-      var duza = !!t0.duza;
-      var nazwa = duza ? Duze.NAZWY[t0.duza] : 'Zagadki: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
-      var instr = duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
+      var duza = !!t0.duza, pis = !!t0.pisemne;
+      var nazwa = pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Zagadki: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
+      var instr = pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
+        : duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
       wynik.push({
         tytul: function () {
           var w = [el('h2', { class: 'dr-sekcja', text: nazwa })];
           if (instr) w.push(el('p', { class: 'dr-instrukcja', text: instr }));
           return w;
         },
-        kontener: function () { return el('div', { class: 'dr-zagadki' + (duza ? ' dr-duza' : '') }); },
+        kontener: function () { return el('div', { class: 'dr-zagadki' + (duza ? ' dr-duza' : '') + (pis ? ' dr-pisemne' : '') }); },
         elementy: zagadki.map(function (x) { return zagadka(x[0], x[1]); })
       });
     }

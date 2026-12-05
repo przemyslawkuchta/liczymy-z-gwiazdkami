@@ -13,6 +13,7 @@
   <div id="margines" class="margines" aria-hidden="true"><div id="margines-rysunki"></div></div>
 
   <button id="wycisz" class="wycisz" type="button" title="Wycisz dźwięki" aria-label="Wycisz dźwięki">🔊</button>
+  <button id="btn-klawiatura" class="btn-klawiatura" type="button" title="Wyłącz klawiaturę na ekranie" aria-label="Klawiatura na ekranie" aria-pressed="true">⌨️</button>
 
   <!-- ================= EKRAN STARTOWY ================= -->
   <section id="ekran-start" class="ekran">
@@ -32,6 +33,7 @@
     </div>
 
     <div class="przyciski-dol">
+      <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
       <button id="btn-duza" type="button" class="btn">🧩 Duża zagadka</button>
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
       <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
@@ -50,7 +52,7 @@
     </div>
 
     <form id="form-ustawienia" class="formularz" autocomplete="off">
-      <div class="karta">
+      <div class="karta karta-dzialania">
         <h2>1. Jakie działania?</h2>
 
         <div class="dzialanie" data-op="dodawanie">
@@ -98,6 +100,33 @@
           </div>
         </div>
         <p class="blad" data-blad="dzialania" hidden></p>
+      </div>
+
+      <div class="karta karta-pisemne">
+        <h2>1. Jakie działania pisemne?</h2>
+        <div class="pis-wybor">
+          <label class="wybor duzy"><input type="checkbox" name="pis-op" value="dodawanie"> <span>➕ Dodawanie w słupku</span></label>
+          <label class="wybor duzy"><input type="checkbox" name="pis-op" value="odejmowanie"> <span>➖ Odejmowanie w słupku</span></label>
+        </div>
+        <h2>2. Jak duże liczby?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="pis-zakres" value="100"><span><b>do 100</b> dwie kolumny: dziesiątki i jedności</span></label>
+          <label class="kafel"><input type="radio" name="pis-zakres" value="1000"><span><b>do 1000</b> trzy kolumny: setki, dziesiątki, jedności</span></label>
+        </div>
+        <h2>3. Przeniesienia i pożyczki</h2>
+        <div class="przelacznik" role="radiogroup" aria-label="Przeniesienia i pożyczki">
+          <label><input type="radio" name="pis-prog" value="bez"> <span>bez przeniesień</span></label>
+          <label><input type="radio" name="pis-prog" value="z"> <span>z przeniesieniem / pożyczką</span></label>
+        </div>
+        <label class="wybor pis-zero"><input type="checkbox" name="pis-zero"> <span>pożyczanie przez zero (np. 403 − 127)</span></label>
+        <h2>4. Ile działań?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="pis-liczba" value="4"><span><b>4</b> krótko</span></label>
+          <label class="kafel"><input type="radio" name="pis-liczba" value="6"><span><b>6</b> w sam raz</span></label>
+          <label class="kafel"><input type="radio" name="pis-liczba" value="8"><span><b>8</b> dla wytrwałych 💪</span></label>
+        </div>
+        <p class="blad" data-blad="pisemne" hidden></p>
+        <p class="drobny">Wynik wpisuje się cyfra po cyfrze, od prawej. Punkt za całe działanie (pół – z podpowiedzią). Przeniesienia i pożyczki są pomocą – nie są oceniane. Wynik i czas zapisują się w historii – bez tablicy wyników.</p>
       </div>
 
       <div class="karta karta-duza">
@@ -352,7 +381,7 @@
       <div class="karta">
         <h2>Dźwięki</h2>
         <label class="wybor"><input type="checkbox" id="panel-dzwieki"> <span>dźwięki włączone (dobra odpowiedź, błąd, gwiazdki)</span></label>
-        <p class="drobny">Dziecko może też wyciszyć dźwięki przyciskiem 🔊 w prawym dolnym rogu, obok liczydła.</p>
+        <p class="drobny">Dziecko może też wyciszyć dźwięki przyciskiem 🔊 w prawym dolnym rogu, obok liczydła. Przycisk ⌨️ obok włącza i wyłącza dużą klawiaturę z cyframi na ekranie (na telefonie domyślnie wyłączona – wpisuje się klawiaturą telefonu).</p>
       </div>
     </div>
 
@@ -476,6 +505,7 @@
   <script src="js/hint-draw.js"></script>
   <script src="js/puzzles.js"></script>
   <script src="js/big-puzzles.js"></script>
+  <script src="js/pisemne.js"></script>
   <script src="js/hint-player.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/progress.js"></script>
