@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liczymy z gwiazdkami</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Tło: margines zeszytu z losowymi rysunkami (js/doodles.js) -->
+  <div id="margines" class="margines" aria-hidden="true"><div id="margines-rysunki"></div></div>
+
+  <button id="wycisz" class="wycisz" type="button" title="Wycisz dźwięki" aria-label="Wycisz dźwięki">🔊</button>
+
+  <!-- ================= EKRAN STARTOWY ================= -->
+  <section id="ekran-start" class="ekran">
+    <h1 class="tytul">Liczymy z gwiazdkami <span class="gw">★</span></h1>
+
+    <div id="dokoncz" class="karta dokoncz" hidden></div>
+
+    <div class="karta">
+      <h2>Kto dziś liczy?</h2>
+      <div id="lista-dzieci" class="lista-dzieci"></div>
+      <form id="form-nowe" class="nowe-imie" autocomplete="off">
+        <label for="nowe-imie">Nowe imię</label>
+        <input id="nowe-imie" type="text" maxlength="20" placeholder="np. Lenka">
+        <button type="submit" class="btn btn-glowny">Dodaj</button>
+      </form>
+      <p id="nowe-blad" class="blad" hidden></p>
+    </div>
+
+    <div class="przyciski-dol">
+      <button id="btn-duza" type="button" class="btn">🧩 Duża zagadka</button>
+      <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
+      <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
+      <button id="btn-panel" type="button" class="btn">🔒 Panel rodzica</button>
+    </div>
+    <p id="status-zapisu" class="status-zapisu"></p>
+  </section>
+
+  <!-- ================= FORMULARZ ================= -->
+  <section id="ekran-formularz" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" data-wroc="start">← Wróć</button>
+      <h1>Cześć, <span class="imie-dziecka"></span>! <span id="form-pytanie">Co ćwiczymy?</span></h1>
+    </div>
+
+    <form id="form-ustawienia" class="formularz" autocomplete="off">
+      <div class="karta">
+        <h2>1. Jakie działania?</h2>
+
+        <div class="dzialanie" data-op="dodawanie">
+          <label class="wybor duzy"><input type="checkbox" name="op" value="dodawanie"> <span>➕ Dodawanie</span></label>
+          <div class="opcje-dzialania">
+            <label>do ilu? <input type="number" name="dodawanie-zakres" min="10" max="100" step="1" inputmode="numeric"></label>
+            <div class="przelacznik" role="radiogroup" aria-label="Przekroczenie progu przy dodawaniu">
+              <label><input type="radio" name="dodawanie-prog" value="bez"> <span>bez przekroczenia progu</span></label>
+              <label><input type="radio" name="dodawanie-prog" value="z"> <span>z przekroczeniem progu</span></label>
+            </div>
+            <p class="blad" data-blad="dodawanie" hidden></p>
+          </div>
+        </div>
+
+        <div class="dzialanie" data-op="odejmowanie">
+          <label class="wybor duzy"><input type="checkbox" name="op" value="odejmowanie"> <span>➖ Odejmowanie</span></label>
+          <div class="opcje-dzialania">
+            <label>do ilu? <input type="number" name="odejmowanie-zakres" min="10" max="100" step="1" inputmode="numeric"></label>
+            <div class="przelacznik" role="radiogroup" aria-label="Przekroczenie progu przy odejmowaniu">
+              <label><input type="radio" name="odejmowanie-prog" value="bez"> <span>bez przekroczenia progu</span></label>
+              <label><input type="radio" name="odejmowanie-prog" value="z"> <span>z przekroczeniem progu</span></label>
+            </div>
+            <p class="blad" data-blad="odejmowanie" hidden></p>
+          </div>
+        </div>
+
+        <div class="dzialanie" data-op="mnozenie">
+          <label class="wybor duzy"><input type="checkbox" name="op" value="mnozenie"> <span>✖️ Mnożenie</span></label>
+          <div class="opcje-dzialania">
+            <div class="kolumny" id="kolumny"></div>
+            <button type="button" class="btn btn-maly" id="kolumny-wszystkie">zaznacz wszystkie</button>
+            <button type="button" class="btn btn-maly" id="kolumny-zadne">odznacz</button>
+            <p class="blad" data-blad="mnozenie" hidden></p>
+          </div>
+        </div>
+
+        <div class="dzialanie" data-op="dzielenie">
+          <label class="wybor duzy"><input type="checkbox" name="op" value="dzielenie"> <span>➗ Dzielenie</span></label>
+          <div class="opcje-dzialania">
+            <div class="kolumny" id="dzielniki"></div>
+            <button type="button" class="btn btn-maly" id="dzielniki-wszystkie">zaznacz wszystkie</button>
+            <button type="button" class="btn btn-maly" id="dzielniki-zadne">odznacz</button>
+            <p class="drobny">Dzielenie bez reszty w zakresie tabliczki mnożenia, np. „:3” to 0 : 3, 3 : 3, 6 : 3 … 30 : 3.</p>
+            <p class="blad" data-blad="dzielenie" hidden></p>
+          </div>
+        </div>
+        <p class="blad" data-blad="dzialania" hidden></p>
+      </div>
+
+      <div class="karta karta-duza">
+        <h2>2. Która duża zagadka?</h2>
+        <div class="poziomy duze-typy" id="duze-typy"></div>
+        <h2>3. Jak duża?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="wielkosc" value="1"><span><b>Mała</b> na rozgrzewkę</span></label>
+          <label class="kafel"><input type="radio" name="wielkosc" value="2"><span><b>Średnia</b> dłuższe liczenie</span></label>
+          <label class="kafel"><input type="radio" name="wielkosc" value="3"><span><b>Duża</b> dla wytrwałych 💪</span></label>
+        </div>
+        <p class="blad" data-blad="duza" hidden></p>
+        <p class="drobny">Za każde dobrze wpisane pole – punkt (za pole pokazane w podpowiedzi – pół). Liczby są z wybranych działań i zakresów. Wynik i czas zapisują się w historii i na wykresie postępów – bez tablicy wyników.</p>
+      </div>
+
+      <div class="karta karta-poziom">
+        <h2>2. Poziom trudności</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="poziom" value="1"><span><b>Poziom 1</b> wybierz jedną z 4 odpowiedzi</span></label>
+          <label class="kafel"><input type="radio" name="poziom" value="2"><span><b>Poziom 2</b> wpisz wynik</span></label>
+          <label class="kafel"><input type="radio" name="poziom" value="3"><span><b>Poziom 3</b> znajdź brakującą liczbę</span></label>
+        </div>
+      </div>
+
+      <div class="karta karta-liczba">
+        <h2>3. Ile zadań?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="liczba" value="10"><span><b>10</b> szybka rundka – same gwiazdki ⭐</span></label>
+          <label class="kafel"><input type="radio" name="liczba" value="20"><span><b>20</b> tablica wyników 🏆</span></label>
+          <label class="kafel"><input type="radio" name="liczba" value="30"><span><b>30</b> tablica wyników 🏆</span></label>
+        </div>
+      </div>
+
+      <div class="karta dwie-kolumny">
+        <div class="blok-zagadki">
+          <h2>4. Zagadki</h2>
+          <select name="zagadki">
+            <option value="brak">bez zagadek</option>
+            <option value="porownanie">porównywanie (&lt;, &gt;, =)</option>
+            <option value="piramida">piramida liczbowa</option>
+            <option value="lancuch">grafy i łańcuszki</option>
+            <option value="grupy">grupy na obrazku</option>
+            <option value="dopelnianie">dopełnianie</option>
+            <option value="rodzina">rodzina działań</option>
+          </select>
+          <p class="drobny">5 zagadek na końcu. Liczą się do gwiazdek, nie do tablicy wyników.</p>
+        </div>
+        <div>
+          <h2 id="naglowek-zegar">5. Zegar</h2>
+          <label class="wybor"><input type="checkbox" name="zegar"> <span>pokaż zegar</span></label>
+        </div>
+      </div>
+
+      <p id="ostrzezenie-pula" class="ostrzezenie" hidden></p>
+      <button type="submit" id="btn-start" class="btn btn-glowny btn-start" disabled>Start! 🚀</button>
+    </form>
+  </section>
+
+  <!-- ================= ZADANIA ================= -->
+  <section id="ekran-zadania" class="ekran" hidden>
+    <div class="naglowek naglowek-zadania">
+      <button type="button" class="btn btn-maly" id="btn-przerwij">⏸ Przerwij</button>
+      <h1 class="imie-dziecka"></h1>
+      <div id="zegar" class="zegar" hidden>00:00:00</div>
+    </div>
+    <p class="postep" id="postep"></p>
+    <div id="lista-zadan" class="lista-zadan"></div>
+    <div class="sprawdz-pasek">
+      <button type="button" id="btn-sprawdz" class="btn btn-glowny btn-sprawdz" disabled>Gotowe, sprawdź wyniki</button>
+      <p id="sprawdz-info" class="sprawdz-info"></p>
+    </div>
+  </section>
+
+  <!-- ================= PODSUMOWANIE ================= -->
+  <section id="ekran-podsumowanie" class="ekran" hidden>
+    <h1 class="imie-dziecka"></h1>
+    <div class="karta podsumowanie">
+      <div id="pods-gwiazdki" class="gwiazdki-male"></div>
+      <div class="pods-liczby">
+        <div><span class="etykieta">Punkty</span><span id="pods-punkty" class="liczba"></span></div>
+        <div><span class="etykieta">Wynik</span><span id="pods-procent" class="liczba"></span></div>
+        <div><span class="etykieta">Czas</span><span id="pods-czas" class="liczba"></span></div>
+      </div>
+      <p id="pods-tablica" class="pods-tablica"></p>
+    </div>
+    <div class="pods-uwagi">
+      <div class="karta pods-dobrze">
+        <h2>👍 Co poszło dobrze</h2>
+        <ul id="pods-dobrze"></ul>
+      </div>
+      <div class="karta pods-cwiczyc">
+        <h2>🎯 Co warto poćwiczyć</h2>
+        <ul id="pods-cwiczyc"></ul>
+        <p id="pods-cwiczyc-info" class="drobny"></p>
+      </div>
+    </div>
+    <div class="przyciski-dol">
+      <button type="button" class="btn btn-glowny" id="btn-jeszcze">Jeszcze raz! 🔁</button>
+      <button type="button" class="btn" id="btn-pods-postepy">📈 Moje postępy</button>
+      <button type="button" class="btn" id="btn-pods-tablica">🏆 Tablica wyników</button>
+      <button type="button" class="btn" data-wroc="start">👋 Zmień dziecko</button>
+    </div>
+  </section>
+
+  <!-- ================= TABLICA WYNIKÓW ================= -->
+  <section id="ekran-tablica" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" id="tablica-wroc">← Wróć</button>
+      <h1>🏆 Tablica wyników</h1>
+    </div>
+    <div class="filtr-liczba" role="radiogroup" aria-label="Liczba zadań">
+      <button type="button" data-liczba="20">20 zadań</button>
+      <button type="button" data-liczba="30">30 zadań</button>
+    </div>
+    <div class="filtr-poziom" role="radiogroup" aria-label="Poziom trudności">
+      <button type="button" data-poziom="1">Poziom 1</button>
+      <button type="button" data-poziom="2">Poziom 2</button>
+      <button type="button" data-poziom="3">Poziom 3</button>
+    </div>
+    <div id="tablica-filtry"></div>
+    <div class="karta"><div id="tablica-tresc"></div></div>
+    <p class="drobny">Są dwie tablice: dla 20 i dla 30 zadań (przy 10 zadaniach zbieramy tylko gwiazdki). Przy remisie wyżej jest krótszy czas.
+      Filtry „Działania” i „Zakres” pokazują tylko wyniki z takimi samymi działaniami i tym samym zakresem („do ilu” – liczy się największy zakres dodawania lub odejmowania).</p>
+  </section>
+
+  <!-- ================= GALERIA SPOSOBÓW LICZENIA ================= -->
+  <section id="ekran-galeria" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" data-wroc="start">← Wróć</button>
+      <h1>💡 Galeria sposobów liczenia</h1>
+    </div>
+    <p class="drobny galeria-wstep">Kliknij sposób, żeby zobaczyć go krok po kroku. Tu można oglądać do woli – nie ma punktów. 🙂</p>
+    <div id="galeria-tresc"></div>
+  </section>
+
+  <!-- ================= POSTĘPY (wykres) ================= -->
+  <section id="ekran-postepy" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" id="postepy-wroc">← Wróć</button>
+      <h1>📈 Postępy: <span id="postepy-imie"></span></h1>
+    </div>
+    <div class="karta">
+      <p id="postepy-opis" class="drobny"></p>
+      <div id="postepy-wykres" class="wykres-kontener"></div>
+      <details class="postepy-tabela">
+        <summary>Pokaż liczby w tabeli</summary>
+        <div id="postepy-tabela"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= BLOKADA PANELU RODZICA ================= -->
+  <section id="ekran-blokada" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" data-wroc="start">← Wróć</button>
+      <h1>🔒 Panel rodzica</h1>
+    </div>
+    <div class="karta blokada">
+      <p>Ta część jest dla dorosłych. Odpowiedz na pytanie:</p>
+      <form id="form-blokada" autocomplete="off">
+        <label for="blokada-odp" id="blokada-pytanie" class="blokada-pytanie"></label>
+        <input id="blokada-odp" type="text" inputmode="numeric" maxlength="4" class="blokada-pole">
+        <button type="submit" class="btn btn-glowny">Otwórz</button>
+      </form>
+      <p id="blokada-blad" class="blad" hidden>To nie ta liczba. Spróbuj z nowym pytaniem.</p>
+    </div>
+  </section>
+
+  <!-- ================= PANEL RODZICA ================= -->
+  <section id="ekran-panel" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" data-wroc="start">← Wyjdź z panelu</button>
+      <h1>🔓 Panel rodzica</h1>
+    </div>
+    <div class="zakladki" role="tablist" aria-label="Panel rodzica">
+      <button type="button" role="tab" data-zakl="dzieci">👧 Dzieci</button>
+      <button type="button" role="tab" data-zakl="tablice">🏆 Tablice wyników</button>
+      <button type="button" role="tab" data-zakl="glos">🔈 Głos i dźwięki</button>
+      <button type="button" role="tab" data-zakl="dane">💾 Zapis danych</button>
+    </div>
+
+    <div class="zakladka" data-zakl="dzieci" role="tabpanel">
+      <div id="panel-dzieci"></div>
+    </div>
+
+    <div class="zakladka" data-zakl="tablice" role="tabpanel" hidden>
+      <div class="karta">
+        <div class="panel-filtr" id="panel-tab-liczba">
+          <button type="button" data-liczba="20">20 zadań</button>
+          <button type="button" data-liczba="30">30 zadań</button>
+        </div>
+        <div class="panel-filtr" id="panel-tab-poziom">
+          <button type="button" data-poziom="0">Wszystkie poziomy</button>
+          <button type="button" data-poziom="1">Poziom 1</button>
+          <button type="button" data-poziom="2">Poziom 2</button>
+          <button type="button" data-poziom="3">Poziom 3</button>
+        </div>
+        <div id="panel-tab-filtry"></div>
+        <div id="panel-tablica"></div>
+        <p class="drobny">„Zdejmij z tablicy” usuwa wynik tylko z tablicy – sesja zostaje w historii dziecka i na wykresie postępów.</p>
+      </div>
+    </div>
+
+    <div class="zakladka" data-zakl="glos" role="tabpanel" hidden>
+    <div class="karta">
+      <h2>Głos do czytania</h2>
+      <select id="glos-wybor" class="glos-wybor" aria-label="Głos do czytania"></select>
+      <p id="glos-info" class="drobny"></p>
+      <h2>Tempo czytania</h2>
+      <div class="glos-tempo">
+        <span>wolniej</span>
+        <input type="range" id="glos-tempo" min="0.6" max="1.2" step="0.05" aria-label="Tempo czytania">
+        <span>szybciej</span>
+      </div>
+      <p class="drobny">Teraz: <b id="glos-tempo-wartosc"></b></p>
+      <div class="przyciski-rzad">
+        <button type="button" class="btn btn-glowny" id="glos-probka">🔈 Posłuchaj</button>
+        <button type="button" class="btn" id="glos-domyslne">↺ Ustawienia domyślne</button>
+      </div>
+    </div>
+      <div class="karta">
+        <h2>Dźwięki</h2>
+        <label class="wybor"><input type="checkbox" id="panel-dzwieki"> <span>dźwięki włączone (dobra odpowiedź, błąd, gwiazdki)</span></label>
+        <p class="drobny">Dziecko może też wyciszyć dźwięki przyciskiem 🔊 w prawym górnym rogu.</p>
+      </div>
+    </div>
+
+    <div class="zakladka" data-zakl="dane" role="tabpanel" hidden>
+    <div class="karta">
+      <h2>Gdzie zapisują się wyniki?</h2>
+      <p id="dane-status"></p>
+      <div class="przyciski-rzad">
+        <button type="button" class="btn btn-glowny" id="btn-folder">📁 Wskaż folder „dane”</button>
+        <button type="button" class="btn" id="btn-zgoda" hidden>🔓 Odnów dostęp do folderu</button>
+      </div>
+      <p class="drobny">Wskaż folder <b>dane</b>, który leży obok pliku <b>index.html</b>, i kliknij „Zezwól” / „Wyświetl pliki”.
+        Wtedy wyniki zapisują się w plikach i można przenieść cały folder aplikacji na inny komputer.
+        Kopia zapasowa zawsze zostaje też w pamięci przeglądarki.</p>
+    </div>
+    <div class="karta">
+      <h2>Eksport i import</h2>
+      <div class="przyciski-rzad">
+        <button type="button" class="btn" id="btn-eksport-json">⬇ Eksportuj dane (JSON)</button>
+        <button type="button" class="btn" id="btn-eksport-csv">⬇ Tablica wyników (CSV dla Excela)</button>
+        <label class="btn">⬆ Importuj dane (JSON lub CSV)<input type="file" id="plik-import" accept=".json,.csv" hidden></label>
+      </div>
+      <p id="dane-komunikat" class="komunikat" hidden></p>
+    </div>
+    </div>
+  </section>
+
+  <!-- ================= GWIAZDKI (nakładka) ================= -->
+  <div id="nakladka-gwiazdki" class="nakladka" hidden>
+    <div class="nakladka-tresc">
+      <h1 class="imie-dziecka"></h1>
+      <div class="gwiazdki-duze">
+        <svg class="gwiazda" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38"/></svg>
+        <svg class="gwiazda" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38"/></svg>
+        <svg class="gwiazda" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,59 79,93 50,72 21,93 32,59 4,38 39,38"/></svg>
+      </div>
+      <p id="gwiazdki-tekst" class="gwiazdki-tekst"></p>
+      <button type="button" class="btn btn-glowny" id="btn-gwiazdki-dalej" hidden>Dalej ➜</button>
+    </div>
+  </div>
+
+  <!-- ================= PODPOWIEDŹ „JAK TO POLICZYĆ?” ================= -->
+  <div id="podpowiedz" class="nakladka podp-nakladka" hidden>
+    <div class="podp-okno" role="dialog" aria-modal="true" aria-labelledby="podp-metoda">
+      <div class="podp-gora">
+        <div class="podp-tytul">
+          <div class="podp-dzialanie" id="podp-dzialanie"></div>
+          <div class="podp-metoda" id="podp-metoda"></div>
+        </div>
+        <button type="button" class="btn btn-maly" id="podp-zamknij" aria-label="Zamknij podpowiedź">✕ Zamknij</button>
+      </div>
+      <div class="podp-scena" id="podp-scena"></div>
+      <div class="podp-zapis" id="podp-zapis"></div>
+      <div class="podp-narracja">
+        <p id="podp-tekst" aria-live="polite"></p>
+        <button type="button" class="btn btn-maly" id="podp-czytaj" hidden>🔈 Przeczytaj</button>
+      </div>
+      <div class="podp-kroki" id="podp-kroki" aria-hidden="true"></div>
+      <div class="podp-przyciski">
+        <button type="button" class="btn" id="podp-wstecz">← Wstecz</button>
+        <button type="button" class="btn" id="podp-powtorz" title="Pokaż jeszcze raz od początku">↺ Powtórz</button>
+        <button type="button" class="btn btn-glowny" id="podp-dalej">Dalej →</button>
+      </div>
+      <div class="podp-przyciski podp-galeria-przyciski">
+        <button type="button" class="btn btn-maly" id="podp-inne" hidden>🎲 Inne liczby</button>
+        <button type="button" class="btn btn-maly" id="podp-wynik" hidden>Pokaż wynik</button>
+        <span id="podp-wynik-tekst" class="podp-wynik-tekst" hidden></span>
+      </div>
+      <p class="podp-info" id="podp-info" hidden></p>
+    </div>
+  </div>
+
+  <!-- ================= OKNO DIALOGOWE ================= -->
+  <div id="dialog" class="nakladka" hidden>
+    <div class="nakladka-tresc dialog">
+      <p id="dialog-tekst"></p>
+      <div id="dialog-przyciski" class="przyciski-rzad"></div>
+    </div>
+  </div>
+
+  <!-- ================= KLAWIATURA ================= -->
+  <div id="klawiatura" class="klawiatura" hidden></div>
+
+  <!-- ================= LICZYDŁO ================= -->
+  <button id="btn-liczydlo" class="btn-liczydlo" type="button" title="Liczydło" aria-label="Pokaż liczydło">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="4" y="6" width="56" height="52" rx="6" fill="#8d5a3b"/>
+      <rect x="9" y="11" width="46" height="42" rx="3" fill="#fdf3e1"/>
+      <g stroke="#8d5a3b" stroke-width="2"><line x1="9" y1="20" x2="55" y2="20"/><line x1="9" y1="32" x2="55" y2="32"/><line x1="9" y1="44" x2="55" y2="44"/></g>
+      <g fill="#e53935"><circle cx="15" cy="20" r="4"/><circle cx="23" cy="20" r="4"/><circle cx="15" cy="32" r="4"/><circle cx="49" cy="44" r="4"/></g>
+      <g fill="#1e88e5"><circle cx="41" cy="20" r="4"/><circle cx="49" cy="20" r="4"/><circle cx="41" cy="32" r="4"/><circle cx="15" cy="44" r="4"/></g>
+    </svg>
+  </button>
+  <aside id="liczydlo" class="liczydlo" aria-hidden="true">
+    <div class="liczydlo-gora">
+      <button type="button" class="btn btn-maly liczydlo-zamknij" aria-label="Schowaj liczydło">➜ Schowaj</button>
+      <button type="button" class="btn btn-maly liczydlo-zeruj">Wyzeruj</button>
+      <div class="liczydlo-suma">Po prawej: <span class="liczydlo-suma-wartosc">0</span></div>
+    </div>
+    <div class="liczydlo-ramka">
+      <div class="liczydlo-dymek" hidden></div>
+    </div>
+  </aside>
+
+  <!-- Zwykłe skrypty (bez modułów ES), w ustalonej kolejności – działa z file:// -->
+  <script src="js/util.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/odmiana.js"></script>
+  <script src="data/szablony-tekstowe.js"></script>
+  <script src="js/tekstowe.js"></script>
+  <script src="js/weak.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/sounds.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/keypad.js"></script>
+  <script src="js/abacus.js"></script>
+  <script src="js/doodles.js"></script>
+  <script src="js/hints.js"></script>
+  <script src="js/hint-draw.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/big-puzzles.js"></script>
+  <script src="js/hint-player.js"></script>
+  <script src="js/tts.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/parent.js"></script>
+</body>
+</html>

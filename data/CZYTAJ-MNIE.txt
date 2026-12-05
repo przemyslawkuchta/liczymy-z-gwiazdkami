@@ -1,0 +1,1 @@
+Dane statyczne aplikacji zapisane jako pliki .js (np. szablony zadań tekstowych – etap 3).

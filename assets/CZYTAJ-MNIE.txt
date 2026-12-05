@@ -1,0 +1,1 @@
+Grafiki i dźwięki aplikacji (własne). W etapie 1 dźwięki są generowane w kodzie (Web Audio), więc folder jest pusty.

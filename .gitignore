@@ -1,0 +1,15 @@
+# Dane dzieci (wyniki, imiona, obrazki) – nigdy do repozytorium
+dane/
+
+# Ustawienia lokalne Claude Code
+.claude/settings.local.json
+
+# Pliki systemowe
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Ustawienia Claude Code oraz specyfikacja i plan – tylko na dysku, nie w repozytorium
+.claude/
+PLAN.md
+PROMPT.md
