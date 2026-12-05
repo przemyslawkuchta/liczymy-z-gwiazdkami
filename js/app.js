@@ -236,17 +236,27 @@
   })();
 
   function trybDuzy() { return App.tryb === 'duza'; }
+  function trybKarty() { return App.tryb === 'karta'; }
 
   function renderFormularz() {
-    var d = Zapis.dziecko(App.dziecko);
-    var u = (d && d.ustawienia) ? Util.kopia(d.ustawienia) : Util.kopia(DOMYSLNE);
+    var karta = trybKarty();
+    var d = karta ? null : Zapis.dziecko(App.dziecko);
+    var zapisane = karta ? Zapis.dane.ustawienia.karta : (d && d.ustawienia);
+    var u = zapisane ? Util.kopia(zapisane) : Util.kopia(DOMYSLNE);
     var duzy = trybDuzy();
     formularz.classList.toggle('tryb-duza', duzy);
-    $('#form-pytanie').textContent = duzy ? 'Jaka duża zagadka? 🧩' : 'Co ćwiczymy?';
+    formularz.classList.toggle('tryb-karta', karta);
+    $('#form-powitanie').hidden = karta;
+    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jaka duża zagadka? 🧩' : 'Co ćwiczymy?';
+    $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
+    formularz['druk-tytul'].value = u.drukTytul || '';
+    formularz['druk-wersje'].value = u.drukWersje || 1;
+    formularz['druk-klucz'].checked = u.drukKlucz !== false;
+    formularz['druk-numer'].value = '';
     $('#naglowek-zegar').textContent = duzy ? '4. Zegar' : '5. Zegar';
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
     $$('input[name=wielkosc]', formularz).forEach(function (r) { r.checked = +r.value === (u.duzaWielkosc || 2); });
-    ustawImie(App.dziecko);
+    if (!karta) ustawImie(App.dziecko);
     $$('input[name=op]', formularz).forEach(function (c) { c.checked = u.dzialania.indexOf(c.value) >= 0; });
     ['dodawanie', 'odejmowanie'].forEach(function (op) {
       formularz[op + '-zakres'].value = u[op].zakres;
@@ -343,6 +353,7 @@
     e.preventDefault();
     var u = walidujFormularz();
     if (!u) return;
+    if (trybKarty()) return przygotujKarte(u);
     var d = Zapis.dziecko(App.dziecko), stare = (d && d.ustawienia) ? d.ustawienia : DOMYSLNE, zapamietaj;
     if (u.duza) {
       // duża zagadka: wspólne są działania, zakresy i zegar; poziom, liczba zadań i zagadki zostają z „zwykłych” ustawień
@@ -361,6 +372,78 @@
     Zapis.zapiszSesjeWToku(App.sesja);
     Abacus.wyzeruj();
     renderSesje();
+  });
+
+  // ---------------------------------------------------------------- karta pracy do wydruku (druk.js)
+
+  App.druk = { arkusze: null, opcje: null, ust: null, powrot: 'start' };
+
+  $('#btn-karta').addEventListener('click', function () {
+    App.tryb = 'karta';
+    App.dziecko = null;
+    renderFormularz();
+  });
+
+  function opcjeKarty() {
+    var w = parseInt(formularz['druk-wersje'].value, 10);
+    var n = parseInt(formularz['druk-numer'].value, 10);
+    return {
+      tytul: formularz['druk-tytul'].value.trim() || 'Karta pracy',
+      wersje: isNaN(w) ? 1 : Math.max(1, Math.min(26, w)),
+      klucz: formularz['druk-klucz'].checked,
+      numer: n >= 1000 && n <= 9999 ? n : null
+    };
+  }
+
+  function przygotujKarte(u) {
+    var o = opcjeKarty();
+    var zapamietaj = Util.kopia(u);
+    delete zapamietaj.duza; delete zapamietaj.wielkosc;
+    zapamietaj.drukTytul = formularz['druk-tytul'].value.trim();
+    zapamietaj.drukWersje = o.wersje;
+    zapamietaj.drukKlucz = o.klucz;
+    Zapis.ustawienie('karta', zapamietaj);
+    var ust = Util.kopia(u);
+    delete ust.duza; delete ust.wielkosc;
+    ust.zegar = false;
+    App.druk = { arkusze: Druk.przygotuj(ust, o), opcje: o, ust: ust, powrot: 'formularz' };
+    pokazWydruk();
+  }
+
+  function pokazWydruk() {
+    var dr = App.druk, ark = dr.arkusze;
+    pokazEkran('druk');
+    Druk.zbuduj($('#druk-strony'), ark, dr.opcje);
+    $('#druk-inne').hidden = !dr.ust;
+    var stron = $$('#druk-strony .kartka').length;
+    $('#druk-info').textContent = (ark[0].numer ? 'Karta nr ' + ark[0].numer + ' · ' : '') +
+      (ark.length > 1 ? ark.length + ' wersje · ' : '') + stron + ' ' + Odmiana.odm(stron, 'kartka', 'kartki', 'kartek') + ' A4' +
+      ' · w oknie drukowania można też wybrać „Zapisz jako PDF”.';
+  }
+
+  $('#druk-drukuj').addEventListener('click', function () { window.print(); });
+  $('#druk-inne').addEventListener('click', function () {
+    var dr = App.druk;
+    if (!dr.ust) return;
+    dr.opcje.numer = null;
+    dr.arkusze = Druk.przygotuj(dr.ust, dr.opcje);
+    pokazWydruk();
+  });
+  $('#druk-wroc').addEventListener('click', function () {
+    var dokad = App.druk.powrot;
+    $('#druk-strony').innerHTML = '';
+    if (dokad === 'zadania' && App.sesja) { pokazEkran('zadania'); startZegara(); }
+    else if (dokad === 'formularz') renderFormularz();
+    else pokazEkran('start');
+  });
+
+  // Wydruk zadań bieżącej sesji (te same zadania, które dziecko ma na ekranie, bez wpisanych odpowiedzi).
+  $('#btn-drukuj-sesje').addEventListener('click', function () {
+    if (!App.sesja) return;
+    stopZegara();
+    Zapis.zapiszSesjeWToku(App.sesja);
+    App.druk = { arkusze: Druk.zSesji(App.sesja), opcje: { klucz: true, tytul: 'Zadania' }, ust: null, powrot: 'zadania' };
+    pokazWydruk();
   });
 
   // ---------------------------------------------------------------- sesja

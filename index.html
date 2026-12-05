@@ -35,6 +35,7 @@
       <button id="btn-duza" type="button" class="btn">🧩 Duża zagadka</button>
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
       <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
+      <button id="btn-karta" type="button" class="btn">🖨 Karta pracy dla nauczyciela</button>
       <button id="btn-panel" type="button" class="btn">🔒 Panel rodzica</button>
     </div>
     <p id="status-zapisu" class="status-zapisu"></p>
@@ -45,7 +46,7 @@
   <section id="ekran-formularz" class="ekran" hidden>
     <div class="naglowek">
       <button type="button" class="btn btn-maly" data-wroc="start">← Wróć</button>
-      <h1>Cześć, <span class="imie-dziecka"></span>! <span id="form-pytanie">Co ćwiczymy?</span></h1>
+      <h1><span id="form-powitanie">Cześć, <span class="imie-dziecka"></span>!</span> <span id="form-pytanie">Co ćwiczymy?</span></h1>
     </div>
 
     <form id="form-ustawienia" class="formularz" autocomplete="off">
@@ -144,10 +145,21 @@
           </select>
           <p class="drobny">5 zagadek na końcu. Liczą się do gwiazdek, nie do tablicy wyników.</p>
         </div>
-        <div>
+        <div class="blok-zegar">
           <h2 id="naglowek-zegar">5. Zegar</h2>
           <label class="wybor"><input type="checkbox" name="zegar"> <span>pokaż zegar</span></label>
         </div>
+      </div>
+
+      <div class="karta karta-druk">
+        <h2>5. Wydruk</h2>
+        <div class="druk-opcje">
+          <label>Tytuł karty <input type="text" name="druk-tytul" maxlength="60" placeholder="Karta pracy"></label>
+          <label>Ile różnych wersji (A, B, C…)? <input type="number" name="druk-wersje" min="1" max="26" step="1" inputmode="numeric"></label>
+          <label class="wybor"><input type="checkbox" name="druk-klucz"> <span>klucz odpowiedzi na osobnej stronie</span></label>
+          <label>Numer karty (puste = nowe zadania) <input type="number" name="druk-numer" min="1000" max="9999" step="1" inputmode="numeric" placeholder="np. 4821"></label>
+        </div>
+        <p class="drobny">Każda wersja ma inne liczby, ale tę samą trudność – np. 2 wersje dla grup A i B. Numer karty jest wydrukowany w rogu: wpisz go, żeby wydrukować dokładnie te same zadania jeszcze raz. Bez podpowiedzi, liczydła i głośnika – same zadania na kartce A4.</p>
       </div>
 
       <p id="ostrzezenie-pula" class="ostrzezenie" hidden></p>
@@ -160,6 +172,7 @@
     <div class="naglowek naglowek-zadania">
       <button type="button" class="btn btn-maly" id="btn-przerwij">⏸ Przerwij</button>
       <h1 class="imie-dziecka"></h1>
+      <button type="button" class="btn btn-maly" id="btn-drukuj-sesje" title="Wydrukuj te zadania na kartce A4">🖨 Drukuj</button>
       <div id="zegar" class="zegar" hidden>00:00:00</div>
     </div>
     <p class="postep" id="postep"></p>
@@ -168,6 +181,17 @@
       <button type="button" id="btn-sprawdz" class="btn btn-glowny btn-sprawdz" disabled>Gotowe, sprawdź wyniki</button>
       <p id="sprawdz-info" class="sprawdz-info"></p>
     </div>
+  </section>
+
+  <!-- ================= WYDRUK (karta pracy A4) ================= -->
+  <section id="ekran-druk" class="ekran" hidden>
+    <div class="druk-pasek">
+      <button type="button" class="btn btn-maly" id="druk-wroc">← Wróć</button>
+      <button type="button" class="btn btn-glowny" id="druk-drukuj">🖨 Drukuj</button>
+      <button type="button" class="btn btn-maly" id="druk-inne">🔀 Inne zadania</button>
+      <span class="drobny" id="druk-info"></span>
+    </div>
+    <div id="druk-strony" class="druk-strony"></div>
   </section>
 
   <!-- ================= PODSUMOWANIE ================= -->
@@ -447,6 +471,7 @@
   <script src="js/hint-player.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/progress.js"></script>
+  <script src="js/druk.js"></script>
   <script src="js/app.js"></script>
   <script src="js/parent.js"></script>
 </body>

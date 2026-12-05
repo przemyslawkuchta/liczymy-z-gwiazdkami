@@ -2396,6 +2396,94 @@
   });
 
   // ------------------------------------------------------------------
+  grupa('Karta pracy do wydruku');
+
+  function ustDruk(o) {
+    var u = ust({ dzialania: ['dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie'], dodawanie: { zakres: 20, przekroczenie: true },
+      odejmowanie: { zakres: 20, przekroczenie: true }, mnozenie: { kolumny: [2, 3, 4, 5] }, dzielenie: { dzielniki: [2, 3, 4, 5] },
+      poziom: 2, liczba: 20, zagadki: 'brak' });
+    for (var k in o) u[k] = o[k];
+    return u;
+  }
+
+  test('ten sam numer karty → te same zadania; inna wersja i inny numer → inne zadania', function () {
+    var a1 = Druk.przygotuj(ustDruk(), { numer: 4821, wersje: 2 });
+    var a2 = Druk.przygotuj(ustDruk(), { numer: 4821, wersje: 2 });
+    var b = Druk.przygotuj(ustDruk(), { numer: 4822, wersje: 1 });
+    var kl = function (ark) { return ark.zadania.map(function (t) { return t.klucz; }).join('|'); };
+    rowne(a1.length, 2);
+    rowne([a1[0].wersja, a1[1].wersja], ['A', 'B']);
+    rowne(kl(a1[0]), kl(a2[0])); rowne(kl(a1[1]), kl(a2[1]));
+    ok(kl(a1[0]) !== kl(a1[1]), 'wersje A i B się różnią');
+    ok(kl(a1[0]) !== kl(b[0]), 'inny numer – inne zadania');
+    rowne(Druk.przygotuj(ustDruk(), { numer: 4821 })[0].wersja, '', 'jedna wersja bez litery');
+  });
+
+  test('karta ma zadania zgodne z ustawieniami: 20 liczbowych + 2 z treścią + 5 zagadek, punkty = liczba zadań', function () {
+    var ark = Druk.przygotuj(ustDruk({ zagadki: 'piramida' }), { numer: 1234 })[0];
+    rowne(ark.zadania.filter(function (t) { return !t.tekst && !t.zagadka; }).length, 20);
+    rowne(ark.zadania.filter(function (t) { return t.tekst; }).length, 2);
+    rowne(ark.zadania.filter(function (t) { return t.zagadka; }).length, 5);
+    rowne(Druk.maxPunktow(ark), 27);
+    ok(ark.zadania.every(function (t) { return t.tekst || t.zagadka || ['dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie'].indexOf(t.typ) >= 0; }));
+  });
+
+  test('karta nie zmienia losowania aplikacji (Util.random wraca do poprzedniego)', function () {
+    var przed = Util.random;
+    Druk.przygotuj(ustDruk(), { numer: 2000, wersje: 3 });
+    ok(Util.random === przed);
+  });
+
+  test('strony: bez przycisków i podpowiedzi, puste okienka, nagłówek z imieniem, klasą, datą i punktami; klucz z odpowiedziami', function () {
+    [1, 2, 3].forEach(function (poziom) {
+      var ark = Druk.przygotuj(ustDruk({ poziom: poziom, zagadki: 'rodzina', liczba: 10 }), { numer: 3000 + poziom, wersje: 2 });
+      var k = document.createElement('div');
+      Druk.zbuduj(k, ark, { klucz: true, tytul: 'Sprawdzian' });
+      var kartki = k.querySelectorAll('.kartka');
+      rowne(kartki.length, 3, 'dwie wersje + klucz');
+      ok(!k.querySelector('button'), 'bez przycisków');
+      ok(!/Jak to policzyć|Przeczytaj|🔈/.test(k.textContent), 'bez podpowiedzi i głośnika');
+      ok(Array.prototype.every.call(k.querySelectorAll('input'), function (i) { return i.value === '' && i.readOnly; }), 'pola puste');
+      ok(/Imię i nazwisko:/.test(kartki[0].textContent) && /Klasa:/.test(kartki[0].textContent) && /Data:/.test(kartki[0].textContent), 'nagłówek');
+      ok(kartki[0].textContent.indexOf('/ ' + Druk.maxPunktow(ark[0])) >= 0, 'punkty');
+      ok(/Karta nr 300\d · A/.test(kartki[0].textContent), 'numer i wersja');
+      ok(!/undefined|NaN|null/.test(k.textContent), 'bez undefined/NaN');
+      var kl = kartki[2].textContent;
+      ark[1].zadania.forEach(function (t) { ok(kl.indexOf(Druk.odpowiedz(t)) >= 0, 'w kluczu brak ' + Druk.odpowiedz(t)); });
+      if (poziom === 1) ok(k.querySelectorAll('.dr-opcja').length >= 40, 'odpowiedzi do zakreślenia');
+      else ok(k.querySelectorAll('.dr-okienko').length >= 20, 'okienka na odpowiedź');
+    });
+  });
+
+  test('odpowiedź w kluczu: poziom 3 – brakująca liczba, zadania z treścią – wynik z jednostką, zagadki – wszystkie pola', function () {
+    var t = Generator.przygotujNaPoziom(Generator.zadanie('dzielenie', 24, 4), 2);
+    rowne(Druk.odpowiedz(t), '6');
+    t.puste = 'b'; t.odpowiedz = 4;
+    rowne(Druk.odpowiedz(t), '4');
+    rowne(Druk.odpowiedz({ tekst: true, wynik: 12, jednostka: 'zł' }), '12 zł');
+    rowne(Druk.odpowiedz({ zagadka: true, pola: [{ odp: 3 }, { odp: '<' }] }), '3, <');
+  });
+
+  test('wydruk zadań z sesji: te same zadania, bez wpisanych odpowiedzi, z imieniem dziecka', function () {
+    var s = Session.nowa('Ola', ustDruk({ zagadki: 'lancuch', liczba: 10 }));
+    s.zadania[0].wartosc = 5; s.zadania[s.zadania.length - 1].pola[0].w = 7;
+    var ark = Druk.zSesji(s);
+    rowne(ark.length, 1);
+    rowne(ark[0].imie, 'Ola');
+    rowne(ark[0].zadania.map(function (t) { return t.klucz; }), s.zadania.map(function (t) { return t.klucz; }));
+    ok(ark[0].zadania[0].wartosc === null && ark[0].zadania[ark[0].zadania.length - 1].pola[0].w === null, 'odpowiedzi wyczyszczone');
+    rowne(s.zadania[0].wartosc, 5, 'sesja dziecka bez zmian');
+    var k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: true });
+    ok(k.querySelector('.dr-linia').textContent === 'Ola');
+  });
+
+  test('opis ustawień w nagłówku', function () {
+    rowne(Druk.opisUstawien(ustDruk({ dzialania: ['dodawanie', 'dzielenie'], poziom: 3 })),
+      'Dodawanie do 20 z przekroczeniem progu · dzielenie :2, :3, :4, :5 · poziom 3');
+  });
+
+  // ------------------------------------------------------------------
   var p = document.getElementById('podsumowanie');
   if (niezaliczone) {
     p.textContent = 'NIEZALICZONE: ' + niezaliczone + ' z ' + (zaliczone + niezaliczone);

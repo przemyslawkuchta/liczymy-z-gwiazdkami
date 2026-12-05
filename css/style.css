@@ -638,3 +638,71 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   .dz-para { font-size: 1.2rem; gap: 4px; }
   .dz-znaki .opcja-znak { min-width: 34px; min-height: 36px; font-size: 1.1rem; }
 }
+
+
+/* ================= Karta pracy do wydruku (druk.js) ================= */
+.formularz:not(.tryb-karta) .karta-druk { display: none; }
+.formularz.tryb-karta .blok-zegar { display: none; }
+.druk-opcje { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; align-items: end; }
+.druk-opcje label:not(.wybor) { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.druk-opcje input[type=text], .druk-opcje input[type=number] { font: inherit; padding: 6px 10px; border: 2px solid var(--szary); border-radius: 10px; }
+html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* WebView nie drukuje */
+.naglowek-zadania #btn-drukuj-sesje { margin-left: auto; }
+
+.druk-pasek { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 10px 0; background: rgba(253, 253, 248, .95); }
+.druk-strony { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-bottom: 40px; }
+
+.kartka { --skala: 1; width: 210mm; min-height: 297mm; padding: 12mm; background: #fff; color: #111;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .18); font-family: "Segoe UI", Arial, sans-serif; font-size: calc(13pt * var(--skala)); }
+.kartka-tresc { display: flow-root; }
+.kartka .dr-ciag { padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom-width: 1px; }
+.kartka .dr-naglowek { border-bottom: 1.5px solid #333; padding-bottom: 2.5mm; margin-bottom: 3mm; }
+.kartka .dr-tytul-wiersz { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; }
+.kartka .dr-tytul { font-size: 1.45em; margin: 0; }
+.kartka .dr-numer { font-size: .72em; color: #555; white-space: nowrap; }
+.kartka .dr-opis { margin: 1mm 0 3mm; font-size: .82em; color: #333; }
+.kartka .dr-pola { display: flex; flex-wrap: wrap; gap: 3mm 7mm; font-size: .9em; }
+.kartka .dr-pole { display: inline-flex; align-items: flex-end; gap: 2mm; }
+.kartka .dr-linia { display: inline-block; min-width: 62mm; border-bottom: 1px solid #333; height: 1.2em; padding: 0 1mm; font-weight: 600; }
+.kartka .dr-krotka { min-width: 22mm; }
+.kartka .dr-mini { min-width: 10mm; }
+.kartka .dr-sekcja { font-size: 1.05em; margin: 4mm 0 2mm; }
+.kartka .dr-siatka { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(5mm * var(--skala)) 6mm; }
+.kartka .dr-siatka.dr-poziom-1 { grid-template-columns: repeat(2, 1fr); }
+.kartka .dr-zadanie { break-inside: avoid; page-break-inside: avoid; }
+.kartka .dr-nr { color: #555; font-size: .8em; margin-right: 1.5mm; }
+.kartka .dr-dzialanie { font-size: 1.35em; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: .3em; }
+.kartka .dr-znak { color: #222; }
+.kartka .dr-okienko { display: inline-block; width: 2.3em; height: 1.35em; border: 1.5px solid #444; border-radius: 4px; vertical-align: middle; }
+.kartka .dr-pyt { color: #555; }
+.kartka .dr-opcje { display: flex; gap: 3.5mm; margin: 1.5mm 0 0 5mm; font-size: 1.05em; }
+.kartka .dr-opcja::before { content: ""; display: inline-block; width: .85em; height: .85em; border: 1.3px solid #444; border-radius: 50%; margin-right: 1.2mm; vertical-align: -1px; }
+.kartka .dr-tekstowe { margin-bottom: 3mm; }
+.kartka .dr-tresc { margin: 0 0 1.5mm; line-height: 1.4; }
+.kartka .dr-obliczenia { height: calc(20mm * var(--skala)); border: 1px solid #bbb; border-radius: 3px; font-size: .75em; color: #777; padding: 1mm 2mm;
+  background-image: linear-gradient(#e3e3e3 1px, transparent 1px), linear-gradient(90deg, #e3e3e3 1px, transparent 1px); background-size: 5mm 5mm; }
+.kartka .dr-odp { margin: 1.5mm 0 0; }
+.kartka .dr-instrukcja { font-size: .88em; margin: 0 0 2mm; }
+.kartka .dr-zagadki { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3mm; }
+.kartka .dr-zagadki.dr-duza { grid-template-columns: 1fr; }
+.kartka .dr-zagadka { box-shadow: none; border: 1px solid #ccc; border-radius: 6px; padding: 6mm 3mm 3mm; background: #fff; zoom: calc(.62 * var(--skala));
+  break-inside: avoid; page-break-inside: avoid; }
+.kartka .dr-zagadka.zg-lancuch, .kartka .dr-zagadka.zg-grupy { grid-column: 1 / -1; }
+.kartka .dr-zagadka .odp { border: 2px solid #444; background: #fff; border-radius: 6px; }
+.kartka .dr-zagadka .zg-znak-luka { display: inline-block; width: 1.4em; height: 1.4em; border: 2px solid #444; border-radius: 6px; }
+.kartka-klucz .dr-klucz { display: flex; flex-wrap: wrap; gap: 1.5mm 6mm; font-size: .9em; }
+.kartka-klucz .dr-klucz-poz { min-width: 22mm; }
+.kartka-klucz .dr-szeroka { min-width: 60mm; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  #ekran-druk { max-width: none; }
+  body > *:not(#ekran-druk) { display: none !important; }
+  #ekran-druk { display: block !important; padding: 0; margin: 0; }
+  .druk-pasek { display: none !important; }
+  .druk-strony { display: block; padding: 0; gap: 0; }
+  .kartka { box-shadow: none; margin: 0; min-height: 0; break-after: page; page-break-after: always; }
+  .kartka:last-child { break-after: auto; page-break-after: auto; }
+}
