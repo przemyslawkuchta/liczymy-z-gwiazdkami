@@ -2685,6 +2685,96 @@
     ok(/Pisemnie:/.test(k.textContent), 'opis ustawień');
   });
 
+  // ---- etap 2: mnożenie przez liczbę jednocyfrową
+  function wartoscPol(t, f) {
+    var w = 0;
+    t.pola.forEach(function (p) { if (p.f === f) w += p.odp * Math.pow(10, p.c); });
+    return w;
+  }
+
+  test('mnożenie pisemne (×1 cyfra): analiza kolumn i generator – zakres, przeniesienia, pola od jedności', function () {
+    for (var n = 0; n < 300; n++) {
+      var a = 10 + Math.floor(Math.random() * 990), b = 2 + Math.floor(Math.random() * 8), w = 0;
+      Pisemne.analizaMn(a, b).forEach(function (k, i) { w += k.cyfra * Math.pow(10, i); });
+      rowne(w, a * b, a + ' × ' + b);
+    }
+    rowne(Pisemne.analizaMn(47, 6).map(function (k) { return k.cyfra; }), [2, 8, 2], '47 × 6 = 282');
+    rowne(Pisemne.ilePrzeniesien('mnozenie', 47, 6), 1, 'przeniesienie 4 nad dziesiątkami');
+    rowne(Pisemne.ilePrzeniesien('mnozenie', 32, 4), 0, '32 × 4: 12 z ostatniej kolumny piszemy w całości');
+    var zPrzen = 0, wsz = 0;
+    for (var r = 0; r < 20; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], zakres: z, liczba: 8 }));
+        rowne(lista.length, 8);
+        lista.forEach(function (t) {
+          ok(t.typ === 'mnozenie' && t.rodzaj === 'p-mn1' && t.b >= 2 && t.b <= 9, t.klucz);
+          ok(z === 100 ? t.a >= 10 && t.a <= 99 : t.a >= 100 && t.a <= 999, t.klucz);
+          rowne(t.wynik, t.a * t.b);
+          rowne(wartoscPol(t, 'w'), t.wynik, 'pola = cyfry wyniku');
+          rowne(t.pola.map(function (p) { return p.c; }), t.pola.map(function (p, i) { return i; }), 'od jedności w lewo');
+          wsz++; if (t.przekroczenie) zPrzen++;
+        });
+      });
+      ok(Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], przeniesienie: false })).every(function (t) { return !t.przekroczenie; }), 'bez przeniesień');
+    }
+    ok(zPrzen / wsz > 0.6 && zPrzen / wsz < 0.9, 'udział przeniesień ' + (zPrzen / wsz).toFixed(2));
+    var mix = Pisemne.generuj(ustPis({ dzialania: ['dodawanie', 'mnozenie'], liczba: 6 }));
+    rowne(mix.filter(function (t) { return t.typ === 'mnozenie'; }).length, 3);
+    ok(/mnożenie przez liczbę jednocyfrową/.test(Pisemne.opisUstawien(ustPis({ dzialania: ['mnozenie'] }))));
+  });
+
+  test('mnożenie pisemne: karta (kratki wyniku od jedności, kratki przeniesień bez oceny), podpowiedź tylko bieżącej cyfry', function () {
+    var t = Pisemne.zadanie('mnozenie', 47, 6);   // 282: 7·6=42 → 2, 4 dalej; 4·6+4=28 → piszę 28
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(Array.prototype.map.call(pola, function (p) { return p.dataset.pole; }), ['0', '1', '2']);
+    ok(+pola[0].style.gridColumnStart > +pola[2].style.gridColumnStart, 'jedności najbardziej w prawo');
+    rowne(k.querySelectorAll('input.pis-przen').length, 1, 'kratka przeniesienia nad dziesiątkami');
+    Pisemne.ustawPrzen(t, 1, '4');
+    Pisemne.odswiezPomoc(k, t);
+    rowne(k.querySelector('input.pis-przen').value, '4');
+    ok(!Session.wypelnione(t), 'przeniesienie nie wypełnia wyniku');
+    var s = { zadania: [t] };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 0);
+    ok(h.kroki.some(function (x) { return /7 · 6 = 42/.test(x.zapis.join(' ')) && /piszę 2, 4 dalej/.test(x.zapis.join(' ')); }), 'jedności: 7 · 6 = 42');
+    var bezWyniku = function (hh) { return !hh.kroki.some(function (x) { return x.zapis.join(' ').indexOf('282') >= 0 || x.tekst.indexOf('282') >= 0 || PodpRysuj.tekstyRysunku(x.rys).join('').indexOf('282') >= 0; }); };
+    ok(bezWyniku(h), 'bez całego wyniku');
+    ok(PodpRysuj.svg(h.kroki[1].rys).indexOf('<svg') >= 0, 'rysunek siatki');
+    t.pola[0].w = 2; t.pola[0].dobre = true;
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 1);
+    ok(h.kroki.some(function (x) { return /24 \+ 4 = 28/.test(x.zapis.join(' ')) && /piszę 28/.test(x.zapis.join(' ')); }), 'dziesiątki z przeniesieniem, ostatnia cyfra – całe 28');
+    ok(h.kroki.every(function (x) { return x.tekst && Podpowiedzi.mowa(x.tekst); }));
+    // sesja: punkt za całe działanie, ocena cyfra po cyfrze
+    var sp = sesjaPis({ dzialania: ['mnozenie'], liczba: 4 });
+    ok(sp.zadania.every(function (x) { return x.typ === 'mnozenie'; }));
+    sp.zadania.forEach(function (x, nr) { x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    Session.ustawPole(sp, 0, 1, String((sp.zadania[0].pola[1].odp + 1) % 10));
+    var r = Session.sprawdz(sp);
+    rowne(r.zle, [0]);
+    ok(sp.zadania[0].pola[1].zle && sp.zadania[0].pola[0].dobre, 'zła tylko jedna cyfra');
+    sp.zadania.forEach(function (x, nr) { if (!x.rozwiazane) x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    ok(Session.sprawdz(sp).koniec);
+    var pods = Postepy.podsumowanie(Session.wynik(sp), null, null);
+    ok(pods.cwiczyc.join(' ').indexOf(sp.zadania[0].a + ' × ' + sp.zadania[0].b) >= 0, 'co poćwiczyć: ' + pods.cwiczyc.join(' '));
+  });
+
+  test('wydruk mnożenia pisemnego: słupki z pustymi kratkami, w kluczu cały wynik, przeniesienia puste', function () {
+    var s = sesjaPis({ dzialania: ['mnozenie'], liczba: 4 });
+    var ark = Druk.zSesji(s), k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: true });
+    rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .pis-slupek').length, 4);
+    ok(!k.querySelector('.kartka:not(.kartka-klucz) input.pis-cyfra.dr-odp-klucz'), 'karta ucznia bez odpowiedzi');
+    Array.prototype.forEach.call(k.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      var w = 0;
+      Array.prototype.forEach.call(kk.querySelectorAll('input.pis-cyfra.dr-odp-klucz'), function (e) { w += +e.value * Math.pow(10, s.zadania[j].pola[+e.dataset.pole].c); });
+      rowne(w, s.zadania[j].wynik, 'w kluczu cały wynik');
+      ok(Array.prototype.every.call(kk.querySelectorAll('input.pis-przen'), function (e) { return e.value === ''; }), 'przeniesienia w kluczu puste');
+    });
+  });
+
   // ------------------------------------------------------------------
   grupa('Karta pracy do wydruku');
 

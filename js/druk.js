@@ -262,7 +262,7 @@
   // Wyzwanie w kluczu: ta sama karta co na kartce ucznia, ale z wpisanymi dobrymi odpowiedziami (prośba rodzica 06.12.2026).
   function zagadkaKlucz(t, i) {
     var k = zagadka(t, i);
-    Array.prototype.slice.call(k.querySelectorAll('input, .zg-znak-luka')).forEach(function (e) {
+    Array.prototype.slice.call(k.querySelectorAll('input:not(.pis-przen), .zg-znak-luka')).forEach(function (e) {
       var nr = e.dataset.pole !== undefined ? +e.dataset.pole : 0, p = t.pola[nr];
       if (!p) return;
       if (e.tagName === 'INPUT') e.value = String(p.odp); else e.textContent = String(p.odp);

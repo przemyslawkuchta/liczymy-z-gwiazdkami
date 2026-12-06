@@ -334,7 +334,7 @@
   function bledyFormularza(u) {
     var b = {};
     if (u.pisemne !== undefined) {
-      if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz dodawanie, odejmowanie albo oba.';
+      if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz co najmniej jedno działanie.';
       return b;
     }
     if (!u.dzialania.length) b.dzialania = 'Zaznacz co najmniej jedno działanie.';
@@ -789,6 +789,15 @@
     if (e.target.matches('input.brudnopis-pole')) {
       var tz = App.sesja.zadania[+e.target.dataset.nr];
       if (tz) { tz.brudnopis = e.target.value.slice(0, 40); Zapis.zapiszSesjeWToku(App.sesja); }
+      return;
+    }
+    if (e.target.matches('input.pis-przen')) {
+      // mnożenie pisemne: przeniesienie w małej kratce – pomoc bez oceny; potem kursor wraca do wyniku
+      var tp = App.sesja.zadania[+e.target.dataset.nr], vp = e.target.value.replace(/\D/g, '').slice(-1);
+      if (vp !== e.target.value) e.target.value = vp;
+      if (tp) { Pisemne.ustawPrzen(tp, +e.target.dataset.kol, vp); Zapis.zapiszSesjeWToku(App.sesja); }
+      var cel = tp && vp !== '' && e.target.closest('.zadanie').querySelector('input.pis-cyfra[data-pole="' + Pisemne.biezacaKolumna(tp) + '"]:not([disabled])');
+      if (cel) cel.focus({ preventScroll: true });
       return;
     }
     if (!e.target.matches('input.odp')) return;

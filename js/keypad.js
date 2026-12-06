@@ -8,6 +8,8 @@
 (function () {
   'use strict';
 
+  // pola, przy których pokazuje się klawiatura: odpowiedzi i kratki przeniesień w mnożeniu pisemnym (pomoc bez oceny)
+  var POLE = 'input.odp, input.pis-przen';
   var Keypad = { wlaczona: true }, el, aktywne = null, widoczna = false, obecne = null, czasPrzewijania = null;
   var PRZYCISKI = ['.wycisz', '.btn-liczydlo', '.btn-klawiatura'];   // klawiatura nigdy na nich nie staje
   var MARGINES = 12, ODSTEP = 14, ZASIEG = 230;
@@ -201,11 +203,11 @@
   };
   Keypad.wlacz = function (tak) {
     Keypad.wlaczona = !!tak;
-    Array.prototype.forEach.call(document.querySelectorAll('input.odp'), function (p) { p.inputMode = Keypad.trybWpisu(); });
+    Array.prototype.forEach.call(document.querySelectorAll(POLE), function (p) { p.inputMode = Keypad.trybWpisu(); });
     if (!el) return;
     var a = document.activeElement;
     if (!Keypad.wlaczona) { if (widoczna) ukryj(); }
-    else if (a && a.matches && a.matches('input.odp')) pokaz(a);
+    else if (a && a.matches && a.matches(POLE)) pokaz(a);
   };
 
   function poPrzewinieciu() {
@@ -232,10 +234,10 @@
     });
     // tryb wpisywania ustawiamy jeszcze przed fokusem (dotknięcie pola) – wtedy telefon wie, czy otworzyć swoją klawiaturę
     document.addEventListener('pointerdown', function (e) {
-      if (e.target.matches && e.target.matches('input.odp')) e.target.inputMode = Keypad.trybWpisu();
+      if (e.target.matches && e.target.matches(POLE)) e.target.inputMode = Keypad.trybWpisu();
     }, true);
     document.addEventListener('focusin', function (e) {
-      if (e.target.matches && e.target.matches('input.odp')) {
+      if (e.target.matches && e.target.matches(POLE)) {
         e.target.inputMode = Keypad.trybWpisu();
         if (Keypad.wlaczona) pokaz(e.target);
       }
@@ -243,7 +245,7 @@
     document.addEventListener('focusout', function (e) {
       if (e.target === aktywne) {
         setTimeout(function () {
-          if (!document.activeElement || !document.activeElement.matches('input.odp')) ukryj();
+          if (!document.activeElement || !document.activeElement.matches(POLE)) ukryj();
         }, 0);
       }
     });

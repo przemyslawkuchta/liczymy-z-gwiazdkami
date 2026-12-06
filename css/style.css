@@ -410,6 +410,13 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .pis-slupek .odp.pis-cyfra { width: calc(var(--kr) - 6px); height: calc(var(--kr) - 2px); margin: 4px 3px 0; font-size: 1.9rem; border-radius: 8px; justify-self: center; }
 .zadanie.ok .pis-pomoc, .zadanie.ok .pis-klik { cursor: default; }
 .zadanie.ok .pis-pomoc:not(.wlaczona) { visibility: hidden; }
+/* etap 2: mnożenie i dzielenie – siatka z układu (P.uklad), małe kratki przeniesień */
+.pis-siatka { grid-auto-rows: auto; }
+.pis-slupek .pis-przen { width: calc(var(--kr) - 14px); height: 1.7rem; margin: 2px 7px 0; padding: 0; justify-self: center; align-self: end;
+  text-align: center; font-family: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1; color: #d83a3a; background: #fff; border: 2px dashed #e7b3b3; border-radius: 7px; }
+.pis-slupek .pis-przen:focus { outline: none; border-style: solid; border-color: #d83a3a; background: #fff3f3; }
+.zadanie.ok .pis-przen { border-color: transparent; background: transparent; }
+.kartka .dr-zagadka .pis-przen { border-color: #ddd; }
 @media (max-width: 520px) { .zadanie.pisemne { --kr: 2.3rem; } }
 /* wydruk działań pisemnych */
 .kartka .dr-zagadki.dr-pisemne { grid-template-columns: repeat(3, 1fr); }
