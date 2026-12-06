@@ -90,6 +90,8 @@
         opis = 'wielkie wyzwanie, ' + (s.sprawdzen ? 'dobrze: ' + pd.dobre : 'uzupełnione: ' + (pd.pol - pd.puste)) + ' z ' + pd.pol + ' pól';
       }
       if (s.pisemne) opis = 'liczenie pisemne, ' + opis;
+      if (s.przestrzen) opis = 'myślenie przestrzenne, ' + opis;
+      if (s.temat && window.Tematy && Tematy.jest(s.temat)) opis = Tematy.def(s.temat).nazwa.toLowerCase() + ', ' + opis;
       dok.appendChild(Util.el('div', { class: 'dokoncz-wiersz' }, [
         Util.el('span', { html: '<b>' + imie + '</b> – niedokończone zadania (' + opis + ', czas ' + Util.formatCzas(s.czasMs) + ')' }),
         Util.el('button', { type: 'button', class: 'btn btn-glowny', text: 'Dokończ zadania', onclick: function () { App.dziecko = imie; wznowSesje(s); } })
@@ -137,6 +139,18 @@
     }
     var imie = await dialog('✏️ Liczymy pisemnie – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
     if (imie) wybierzDziecko(imie, 'pisemne');
+  });
+
+  // Myślenie przestrzenne (przestrzen.js): jak liczenie pisemne – wybór dziecka, potem formularz w trybie „przestrzen”.
+  naKlik('#btn-przestrzen', async function () {
+    var dzieci = Zapis.dzieci();
+    if (!dzieci.length) {
+      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz myślenie przestrzenne.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
+      $('#nowe-imie').focus();
+      return;
+    }
+    var imie = await dialog('🧊 Myślenie przestrzenne – kto ćwiczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
+    if (imie) wybierzDziecko(imie, 'przestrzen');
   });
 
   $('#form-nowe').addEventListener('submit', function (e) {
@@ -254,6 +268,8 @@
   function trybDuzy() { return App.tryb === 'duza'; }
   function trybKarty() { return App.tryb === 'karta'; }
   function trybPisemny() { return App.tryb === 'pisemne'; }
+  function trybPrzestrzen() { return App.tryb === 'przestrzen' && !!window.Przestrzen; }
+  function trybTematu() { return !!(window.Tematy && Tematy.jest(App.tryb)); }   // tematy z klas 1–3 (tematy.js): zegar, pieniądze
 
   function renderFormularz() {
     var karta = trybKarty();
@@ -265,9 +281,15 @@
     formularz.classList.toggle('tryb-karta', karta);
     var pis = trybPisemny();
     formularz.classList.toggle('tryb-pisemne', pis);
+    var prz = trybPrzestrzen();
+    formularz.classList.toggle('tryb-przestrzen', prz);
+    var tm = trybTematu();
+    formularz.classList.toggle('tryb-temat', tm);
+    formularz.dataset.temat = tm ? App.tryb : '';
     if ($('#form-powitanie')) $('#form-powitanie').hidden = karta;
-    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jakie wielkie wyzwanie? 🧩' : pis ? 'Liczymy pisemnie ✏️' : 'Co ćwiczymy?';
+    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jakie wielkie wyzwanie? 🧩' : pis ? 'Liczymy pisemnie ✏️' : prz ? 'Myślenie przestrzenne 🧊' : 'Co ćwiczymy?';
     $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
+    if (tm) $('#form-pytanie').textContent = Tematy.def(App.tryb).nazwa + ' ' + Tematy.def(App.tryb).ikona;
     if (formularz['druk-tytul']) {   // brak przy starym index.html z pamięci przeglądarki
       formularz['druk-tytul'].value = u.drukTytul || '';
       formularz['druk-wersje'].value = u.drukWersje || 1;
@@ -276,7 +298,9 @@
       formularz['druk-tekstowe'].checked = u.drukTekstowe !== false;
       formularz['druk-zagadki'].checked = u.drukZagadki !== false;
     }
-    $('#naglowek-zegar').textContent = duzy ? '4. Zegar' : '5. Zegar';
+    $('#naglowek-zegar').textContent = duzy || prz ? '4. Zegar' : '5. Zegar';
+    if (window.Przestrzen && formularz['pr-liczba']) Przestrzen.wypelnijFormularz(formularz, u.przestrzen);
+    if (tm) { $('#naglowek-zegar').textContent = '4. Czas liczenia'; Tematy.wypelnijFormularz(formularz, App.tryb, u.tematy && u.tematy[App.tryb]); }
     if (window.Pisemne && formularz['pis-zakres']) {
       var pu = Pisemne.ustawienia(u.pisemne);
       $$('input[name=pis-op]', formularz).forEach(function (c) { c.checked = pu.dzialania.indexOf(c.value) >= 0; });
@@ -326,13 +350,19 @@
         przeniesienie: zaznaczone('pis-prog') !== 'bez',
         przezZero: zaznaczone('pis-prog') !== 'bez' && formularz['pis-zero'].checked,
         liczba: Number(zaznaczone('pis-liczba')) || 6
-      } : undefined
+      } : undefined,
+      // tryb „myślenie przestrzenne”
+      przestrzen: trybPrzestrzen() ? Przestrzen.czytajFormularz(formularz) : undefined,
+      // tematy z klas 1–3 (tematy.js)
+      temat: trybTematu() ? Tematy.czytajFormularz(formularz, App.tryb) : undefined
     };
   }
 
   // Zwraca listę błędów { pole: komunikat }; pusty obiekt = formularz poprawny.
   function bledyFormularza(u) {
     var b = {};
+    if (u.przestrzen !== undefined) return Przestrzen.bledy(u.przestrzen);
+    if (u.temat !== undefined) return Tematy.bledy(u.temat);
     if (u.pisemne !== undefined) {
       if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz dodawanie, odejmowanie albo oba.';
       return b;
@@ -376,7 +406,7 @@
     // ostrzeżenie, gdy przy tych ustawieniach jest za mało różnych zadań
     var ostr = $('#ostrzezenie-pula');
     ostr.hidden = true;
-    if (ok && !trybDuzy() && !trybPisemny()) {
+    if (ok && !trybDuzy() && !trybPisemny() && !trybPrzestrzen() && !trybTematu()) {
       var podzial = { };
       var k = u.dzialania.length;
       u.dzialania.forEach(function (op) { podzial[op] = Math.ceil(u.liczba / k); });
@@ -404,7 +434,22 @@
     if (!u) return;
     if (trybKarty()) return przygotujKarte(u);
     var d = Zapis.dziecko(App.dziecko), stare = (d && d.ustawienia) ? d.ustawienia : DOMYSLNE, zapamietaj;
-    if (u.pisemne) {
+    if (u.temat) {
+      // tematy z klas 1–3: własne ustawienia (ust.tematy[id]); zwykłe ustawienia dziecka zostają bez zmian (poza zegarem)
+      zapamietaj = Util.kopia(stare);
+      zapamietaj.tematy = Util.kopia(stare.tematy || {});
+      zapamietaj.tematy[u.temat.id] = Util.kopia(u.temat);
+      zapamietaj.zegar = u.zegar;
+      u = Tematy.ustawieniaSesji(u.temat, u.zegar);
+    } else if (u.przestrzen) {
+      // myślenie przestrzenne: własne ustawienia (ust.przestrzen); zwykłe ustawienia dziecka zostają bez zmian (poza zegarem)
+      zapamietaj = Util.kopia(stare);
+      zapamietaj.przestrzen = Util.kopia(u.przestrzen);
+      zapamietaj.zegar = u.zegar;
+      u = { dzialania: [], dodawanie: Util.kopia(stare.dodawanie || DOMYSLNE.dodawanie), odejmowanie: Util.kopia(stare.odejmowanie || DOMYSLNE.odejmowanie),
+        mnozenie: Util.kopia(stare.mnozenie || DOMYSLNE.mnozenie), dzielenie: Util.kopia(stare.dzielenie || DOMYSLNE.dzielenie),
+        poziom: u.przestrzen.trudnosc, liczba: u.przestrzen.liczba, zagadki: 'brak', zegar: u.zegar, przestrzen: u.przestrzen };
+    } else if (u.pisemne) {
       // liczenie pisemne: własne ustawienia (ust.pisemne); zwykłe ustawienia dziecka zostają bez zmian (poza zegarem)
       zapamietaj = Util.kopia(stare);
       zapamietaj.pisemne = Util.kopia(u.pisemne);
@@ -421,8 +466,11 @@
       u = { dzialania: u.dzialania, dodawanie: u.dodawanie, odejmowanie: u.odejmowanie, mnozenie: u.mnozenie, dzielenie: u.dzielenie,
         poziom: u.wielkosc, liczba: 0, zagadki: 'brak', zegar: u.zegar, duza: u.duza };
     } else {
-      delete u.duza; delete u.wielkosc; delete u.pisemne;
+      delete u.duza; delete u.wielkosc; delete u.pisemne; delete u.przestrzen;
+      delete u.temat;
       zapamietaj = Util.kopia(u);
+      if (stare.przestrzen) zapamietaj.przestrzen = Util.kopia(stare.przestrzen);
+      if (stare.tematy) zapamietaj.tematy = Util.kopia(stare.tematy);
       if (stare.duzaTyp) { zapamietaj.duzaTyp = stare.duzaTyp; zapamietaj.duzaWielkosc = stare.duzaWielkosc; }
       if (stare.pisemne) zapamietaj.pisemne = Util.kopia(stare.pisemne);
     }
@@ -480,7 +528,7 @@
     $('#druk-inne').hidden = !dr.ust;
     // checkboxy „zadania z treścią” / „zagadki” – tylko gdy takie zadania są w zestawie
     ['tekstowe', 'zagadki'].forEach(function (co) {
-      var jest = ark.some(function (a) { return a.zadania.some(function (t) { return co === 'tekstowe' ? t.tekst : t.zagadka; }); });
+      var jest = ark.some(function (a) { return a.zadania.some(function (t) { return co === 'tekstowe' ? t.tekst : t.zagadka && !t.temat; }); });
       if ($('#druk-wybor-' + co)) $('#druk-wybor-' + co).hidden = !jest;
       if ($('#druk-' + co)) $('#druk-' + co).checked = dr.opcje[co] !== false;
     });
@@ -525,7 +573,8 @@
   // ---------------------------------------------------------------- sesja
 
   function wznowSesje(s) {
-    App.tryb = s.duza ? 'duza' : s.pisemne ? 'pisemne' : 'zadania';
+    App.tryb = s.duza ? 'duza' : s.pisemne ? 'pisemne' : s.przestrzen ? 'przestrzen' : 'zadania';
+    if (s.temat) App.tryb = s.temat;
     App.sesja = s;
     App.dziecko = s.imie;
     renderSesje();
@@ -569,7 +618,11 @@
     $('#zegar').textContent = Util.formatCzas(s.czasMs);
     var lista = $('#lista-zadan');
     lista.innerHTML = '';
-    lista.className = 'lista-zadan poziom-' + s.ustawienia.poziom + (s.pisemne ? ' lista-pisemne' : '');
+    lista.className = 'lista-zadan poziom-' + s.ustawienia.poziom + (s.pisemne ? ' lista-pisemne' : '') + (s.przestrzen ? ' lista-przestrzen' : '');
+    if (s.temat) lista.classList.add('lista-temat', 'lista-temat-' + s.temat);
+    // tematy tylko na ekran (np. ⚖️ ważenie – animowana waga) nie mają wydruku
+    var btnDruk = $('#btn-drukuj-sesje');
+    if (btnDruk) btnDruk.hidden = !!(s.temat && window.Tematy && Tematy.jest(s.temat) && Tematy.def(s.temat).bezDruku);
     var naglowekTekstowych = false, naglowekZagadek = false;
     s.zadania.forEach(function (t, i) {
       if (t.tekst && !naglowekTekstowych) {
@@ -580,6 +633,18 @@
         naglowekZagadek = true;
         lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki', text: '🧩 ' + Duze.NAZWY[t.duza] + ' (' + Duze.WIELKOSC[s.ustawienia.poziom] + ')' }));
         lista.appendChild(instrukcjaZagadek(s, t.duza, Duze.instrukcja(t.duza, t), Duze.instrukcjaMowa(t.duza, t)));
+      }
+      if (t.temat && !naglowekZagadek && window.Tematy) {
+        naglowekZagadek = true;
+        var ltm = s.zadania.filter(function (x) { return x.temat; }), dtm = Tematy.def(t.temat);
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki naglowek-temat', text: dtm.ikona + ' ' + dtm.nazwa }));
+        lista.appendChild(instrukcjaZagadek(s, t.temat, Tematy.instrukcja(ltm), Tematy.instrukcja(ltm).replace(/−/g, 'minus')));
+      }
+      if (t.przestrzen && !naglowekZagadek) {
+        naglowekZagadek = true;
+        var lpr = s.zadania.filter(function (x) { return x.przestrzen; });
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki naglowek-przestrzen', text: '🧊 Myślenie przestrzenne' }));
+        lista.appendChild(instrukcjaZagadek(s, 'przestrzen', Przestrzen.instrukcja(lpr), Przestrzen.instrukcja(lpr).replace('Dotknij 🔈, żeby usłyszeć pytanie. ', '')));
       }
       if (t.pisemne && !naglowekZagadek) {
         naglowekZagadek = true;
@@ -752,6 +817,8 @@
       if (t.zagadka) {
         odswiezZagadke(karta, t);
         if (t.pisemne) Pisemne.odswiezPomoc(karta, t);
+        if (t.przestrzen) Przestrzen.odswiez(karta, t);
+        if (t.temat && window.Tematy) Tematy.odswiez(karta, t);
       } else if (t.poziom === 1) {
         $$('.opcja', karta).forEach(function (b) {
           var v = +b.dataset.wartosc;
@@ -874,9 +941,10 @@
     pokazEkran('galeria');
   });
 
-  function sprawdz() {
+  async function sprawdz() {
     var r = Session.sprawdz(App.sesja);
     if (!r.dobre.length && !r.zle.length) return;
+    if (window.Tematy && Tematy.poSprawdzeniu) await Tematy.poSprawdzeniu(App.sesja, r);   // np. żart z WIEDZĄ w ważeniu
     if (r.koniec) return koniecSesji();
     if (r.zle.length) Sounds.zle(); else Sounds.dobrze();
     odswiezSesje();
@@ -913,7 +981,7 @@
     var s = App.sesja;
     var w = Session.wynik(s);
     // do porównania „lepiej / szybciej niż ostatnio” – ostatnia sesja tego samego rodzaju (duża zagadka tego samego typu albo zwykłe zadania)
-    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne; });
+    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne && !!h.przestrzen === !!s.przestrzen && (h.temat || null) === (s.temat || null); });
     App.poprzedniWynik = wczesniejsze[wczesniejsze.length - 1] || null;
     App.ostatniWynik = w;
     Zapis.dodajDoHistorii(w);
@@ -983,19 +1051,22 @@
         (miejsceCala !== miejsce ? ' Na całej tablicy: miejsce ' + miejsceCala + '.' : '') +
         (w.zagadki ? ' Na tablicy liczą się zadania bez wyzwań: ' + Scoring.format(w.punktyRanking) + ' / ' + w.maxRanking + '. Wyzwania dały gwiazdki! 🧩' : '');
     } else {
-      $('#pods-tablica').textContent = w.pisemne
+      $('#pods-tablica').textContent = w.przestrzen
+        ? '🧊 Myślenie przestrzenne: punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
+        : w.pisemne
         ? '✏️ Liczenie pisemne: punkt za każde działanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
         : w.duza
         ? '🧩 ' + Duze.NAZWY[w.duza] + ' (' + Duze.WIELKOSC[w.poziom] + '): punkt za każde pole. Wielkie wyzwania zbierają gwiazdki – bez tablicy wyników.'
         : 'Przy ' + w.liczbowe + ' zadaniach zbieramy gwiazdki. Tablice wyników są dla 20 i 30 zadań.';
     }
+    if (w.temat && window.Tematy && Tematy.jest(w.temat)) $('#pods-tablica').textContent = Tematy.def(w.temat).ikona + ' ' + Tematy.def(w.temat).nazwa + ': punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.';
     var p = Postepy.podsumowanie(w, App.zmianySlabych, App.poprzedniWynik);
     var ul = $('#pods-dobrze'); ul.innerHTML = '';
     p.dobrze.forEach(function (t) { ul.appendChild(Util.el('li', { text: t })); });
     var uc = $('#pods-cwiczyc'); uc.innerHTML = '';
     p.cwiczyc.forEach(function (t) { uc.appendChild(Util.el('li', { text: t })); });
     if (!p.cwiczyc.length) uc.appendChild(Util.el('li', { text: 'Nic nie sprawiło kłopotu – tak trzymaj! ⭐' }));
-    $('#pods-cwiczyc-info').textContent = p.cwiczyc.some(function (t) { return !/^Zad|^Zag/.test(t); })
+    $('#pods-cwiczyc-info').textContent = !w.przestrzen && p.cwiczyc.some(function (t) { return !/^Zad|^Zag/.test(t); })
       ? 'Te działania będą się czasem pojawiać w kolejnych zadaniach, aż staną się łatwe. 🙂' : '';
     pokazEkran('podsumowanie');
   }
@@ -1241,6 +1312,10 @@
 
   // dla panelu rodzica (parent.js)
   App.dialog = dialog;
+  // dla tematów z klas 1–3 (tematy.js)
+  App.wybierzDziecko = wybierzDziecko;
+  App.pokazWydruk = pokazWydruk;
+  App.poZmianie = function () { if (!App.sesja) return; odswiezSesje(); Zapis.zapiszSesjeWToku(App.sesja); };
   App.pokazEkran = pokazEkran;
   App.renderStart = renderStart;
   App.gwiazdkiTekst = gwiazdkiTekst;

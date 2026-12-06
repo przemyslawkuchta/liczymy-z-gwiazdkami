@@ -17,6 +17,8 @@
   Session.nowa = function (imie, ust, slabe) {
     if (ust.duza && window.Duze) return Session.nowaDuza(imie, ust);
     if (ust.pisemne && window.Pisemne) return Session.nowaPisemna(imie, ust);
+    if (ust.temat && window.Tematy) return Tematy.nowaSesja(imie, ust);   // tematy z klas 1–3: zegar, pieniądze (tematy.js)
+    if (ust.przestrzen && window.Przestrzen) return Przestrzen.nowaSesja(imie, ust);   // myślenie przestrzenne (przestrzen.js)
     var liczbowe = Generator.generuj(ust, slabe);
     var tekstowe = czyTekstoweDostepne() ? Tekstowe.generuj(ust, Generator.liczbaTekstowych(ust.liczba)) : [];
     tekstowe.forEach(function (t, i) { t.nr = liczbowe.length + i + 1; });
@@ -160,6 +162,7 @@
       }
       if (t.zagadka) {
         // jedno zadanie: dobrze, gdy wszystkie pola są dobre; dobre pola blokujemy, złe – do poprawy
+        if (t.temat && window.Tematy) Tematy.normalizuj(t);   // inne dobre odpowiedzi pola (p.alt), np. 15:00 zamiast 3:00
         var wszystkie = t.pola.every(function (p) { return p.w === p.odp; });
         if (wszystkie) {
           t.pola.forEach(function (p) { p.dobre = true; p.zle = false; });
@@ -224,13 +227,16 @@
     var max = s.zadania.length;                 // zadania liczbowe, z treścią i zagadki
     if (s.duza) { max = s.zadania[0].pola.length; punktyRanking = punkty; maxRanking = max; }   // duża zagadka: punkt za pole
     if (s.pisemne) { punktyRanking = punkty; maxRanking = max; }   // działania pisemne: wszystkie zadania liczą się do procentu
+    if (s.temat) { punktyRanking = punkty; maxRanking = max; }   // tematy z klas 1–3 (tematy.js): tak samo
+    if (s.przestrzen) { punktyRanking = punkty; maxRanking = max; }   // myślenie przestrzenne: tak samo
     var u = s.ustawienia;
     var tablica = Session.kategoriaTablicy(s);
-    var zakresy = s.pisemne && window.Pisemne ? Pisemne.opisUstawien(u.pisemne) : u.dzialania.map(function (op) {
+    var zakresy = s.przestrzen && window.Przestrzen ? Przestrzen.opisUstawien(u.przestrzen) : s.pisemne && window.Pisemne ? Pisemne.opisUstawien(u.pisemne) : u.dzialania.map(function (op) {
       if (op === 'mnozenie') return '×' + u.mnozenie.kolumny.join(',×');
       if (op === 'dzielenie') return ':' + Generator.ustDzielenia(u).dzielniki.join(',:');
       return (op === 'dodawanie' ? '+' : '−') + ' do ' + u[op].zakres + (u[op].przekroczenie ? ' z przekr.' : ' bez przekr.');
     }).join('; ');
+    if (s.temat && window.Tematy) zakresy = Tematy.opisUstawien(u.temat);
     return {
       id: s.id,
       imie: s.imie,
@@ -250,8 +256,10 @@
       czasMs: s.czasMs,
       duza: s.duza || undefined,     // typ dużej zagadki (osobny tryb) – bez tablicy wyników
       pisemne: s.pisemne || undefined,   // działania pisemne (osobny tryb) – bez tablicy wyników
-      tablica: s.duza || s.pisemne ? null : tablica,              // 20, 30 albo null (bez tablicy)
-      standard: !s.duza && !s.pisemne && tablica !== null,
+      temat: s.temat || undefined,       // temat z klas 1–3 (osobny tryb, tematy.js) – bez tablicy wyników
+      przestrzen: s.przestrzen || undefined,   // myślenie przestrzenne (osobny tryb) – bez tablicy wyników
+      tablica: s.duza || s.pisemne || s.przestrzen || s.temat ? null : tablica,              // 20, 30 albo null (bez tablicy)
+      standard: !s.duza && !s.pisemne && !s.przestrzen && !s.temat && tablica !== null,
       // ranking liczy tylko zadania liczbowe i tekstowe – zagadki tylko do gwiazdek
       punktyRanking: punktyRanking,
       maxRanking: maxRanking,

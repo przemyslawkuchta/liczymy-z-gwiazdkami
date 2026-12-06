@@ -80,6 +80,8 @@
   function opisZadan(h) {
     if (h.duza) return '🧩 ' + h.max + ' pól';
     if (h.pisemne) return '✏️ ' + h.max + ' pisemnie';
+    if (h.temat && window.Tematy) return Tematy.opisWpisu(h);
+    if (h.przestrzen) return '🧊 ' + h.max + ' przestrzenne';
     var t = h.liczbowe + (h.tekstowe ? ' + ' + h.tekstowe : '') + (h.zagadki ? ' + ' + h.zagadki + ' wyzw.' : '');
     return t;
   }

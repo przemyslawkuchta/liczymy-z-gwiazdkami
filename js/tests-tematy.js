@@ -1,0 +1,816 @@
+/* tests-tematy.js – testy tematów z klas 1–3 (🕐 zegar, 💰 pieniądze). Wywołuje je tests.js (window.TestyTematow)
+   z tymi samymi pomocnikami: grupa, test, ok, rowne. Od 06.12.2026 także 📏 miary, 📅 kalendarz, 👣 zadania na dwa kroki,
+   💯 liczby do 1000, ✖️ kolejność działań, 🍪 dzielenie z resztą. */
+(function () {
+  'use strict';
+
+  window.TestyTematow = function (h) {
+    var grupa = h.grupa, test = h.test, ok = h.ok, rowne = h.rowne;
+    if (!window.Tematy || !window.Zegar || !window.Pieniadze) {
+      grupa('Tematy z klas 1–3');
+      test('moduły tematy.js, zegar.js, pieniadze.js są wczytane', function () { ok(false, 'brak modułu'); });
+      return;
+    }
+    var T = Tematy, Z = Zegar, P = Pieniadze;
+
+    function ustTematu(id, o) {
+      var t = { id: id, rodzaje: Object.keys(T.def(id).rodzaje), poziom: 2, liczba: 10 };
+      for (var k in o) t[k] = o[k];
+      return T.ustawieniaSesji(t, false);
+    }
+    function wiele(id, poziom, rodzaj, n) {
+      var w = [];
+      for (var i = 0; i < (n || 40); i++) w.push(T.def(id).generuj(rodzaj, T.ustawienia(id, { poziom: poziom })));
+      return w;
+    }
+    // Wpisuje dobre odpowiedzi we wszystkie pola zadania.
+    function rozwiaz(s, nr) { s.zadania[nr].pola.forEach(function (p, j) { Session.ustawPole(s, nr, j, p.odp); }); }
+
+    // ------------------------------------------------------------------
+    grupa('Tematy: 🕐 zegar (js/zegar.js)');
+
+    test('godzina słownie: pełne, wpół do, kwadranse, co 5 minut', function () {
+      rowne(Z.slownie(7, 0), 'siódma');
+      rowne(Z.slownie(7, 30), 'wpół do ósmej');
+      rowne(Z.slownie(12, 30), 'wpół do pierwszej');
+      rowne(Z.slownie(7, 15), 'kwadrans po siódmej');
+      rowne(Z.slownie(7, 45), 'za kwadrans ósma');
+      rowne(Z.slownie(11, 45), 'za kwadrans dwunasta');
+      rowne(Z.slownie(7, 20), 'dwadzieścia po siódmej');
+      rowne(Z.slownie(7, 35), 'za dwadzieścia pięć ósma');
+      rowne(Z.slownie(19, 30), 'wpół do ósmej', '19:30 jak 7:30');
+      rowne(Z.slownie(7, 23), null);
+      rowne(Z.trwanie(90), '1 godzinę i 30 minut');
+      rowne(Z.trwanie(45), '45 minut');
+      rowne(Z.trwanie(120), '2 godziny');
+      rowne(Z.trwanieKrotko(135), '2 godz. 15 min');
+    });
+
+    test('odczyt i ustawianie: minuty pasują do poziomu, godzina 1–12, nigdy „ustaw 12:00”', function () {
+      var dozw = { 1: [0], 2: [0, 30], 3: [0, 15, 30, 45] };
+      [1, 2, 3, 4, 5].forEach(function (poz) {
+        ['zegar-odczyt', 'zegar-ustaw'].forEach(function (r) {
+          var poMinucie = 0;
+          wiele('zegar', poz, r).forEach(function (t) {
+            ok(t.h >= 1 && t.h <= 12, r + ' godzina ' + t.h);
+            ok(t.m >= 0 && t.m < 60, r + ' minuty ' + t.m);
+            if (dozw[poz]) ok(dozw[poz].indexOf(t.m) >= 0, r + ' poziom ' + poz + ': ' + t.m);
+            if (poz === 4) ok(t.m % 5 === 0, 'poziom 4: co 5 minut');
+            if (t.m % 5) poMinucie++;
+            rowne([t.pola[0].odp, t.pola[1].odp], [t.h, t.m]);
+            if (r === 'zegar-ustaw') ok(!(t.h === 12 && t.m === 0), 'ustaw 12:00');
+          });
+          if (poz === 5) ok(poMinucie > 10, 'poziom 5: dużo godzin „co minutę”');
+        });
+      });
+    });
+
+    test('odczyt: godzina z drugiej połowy doby też jest dobra (3:15 = 15:15), 12 = 0', function () {
+      var t = Z.GEN['zegar-odczyt']({ poziom: 3 });
+      rowne(t.pola[0].alt, t.h === 12 ? [0] : [t.h + 12]);
+      var s = Session.nowa('Test', ustTematu('zegar', { rodzaje: ['zegar-odczyt'], liczba: 6 }));
+      var t0 = s.zadania[0];
+      Session.ustawPole(s, 0, 0, t0.h === 12 ? 0 : t0.h + 12);
+      Session.ustawPole(s, 0, 1, t0.m);
+      for (var i = 1; i < s.zadania.length; i++) rozwiaz(s, i);
+      var w = Session.sprawdz(s);
+      ok(w.koniec, 'wszystko dobrze');
+      rowne(t0.punkty, 1);
+    });
+
+    test('zegar: upływ czasu – zawsze 2 albo 4 zadania i zawsze na końcu', function () {
+      [6, 8, 10].forEach(function (liczba) {
+        for (var i = 0; i < 15; i++) {
+          var l = T.generuj({ id: 'zegar', rodzaje: ['zegar-odczyt', 'zegar-ustaw', 'zegar-doba', 'zegar-uplyw'], poziom: 3, liczba: liczba });
+          rowne(l.length, liczba);
+          var k = l.filter(function (t) { return t.rodzaj === 'zegar-uplyw'; }).length;
+          ok(k === 2 || k === 4, 'upływ czasu: ' + k);
+          l.forEach(function (t, j) { ok((t.rodzaj === 'zegar-uplyw') === (j >= liczba - k), 'upływ czasu na końcu: ' + l.map(function (x) { return x.rodzaj; }).join(',')); });
+        }
+      });
+      var tylko = T.generuj({ id: 'zegar', rodzaje: ['zegar-uplyw'], poziom: 3, liczba: 8 });
+      rowne(tylko.length, 8, 'sam upływ czasu – tyle zadań, ile wybrano');
+    });
+
+    test('zegar 24-godzinny: po południu +12, z elektronicznego na tarczę −12', function () {
+      wiele('zegar', 3, 'zegar-doba', 60).forEach(function (t) {
+        if (t.wariant === 'na24') {
+          rowne(t.pola[0].odp, t.H);
+          ok((t.H >= 13 && t.H <= 21) || (t.H >= 6 && t.H <= 11), 'godzina ' + t.H);
+          rowne(t.h, t.H > 12 ? t.H - 12 : t.H);
+          ok(t.polecenie.indexOf(t.H < 12 ? 'rano' : t.H < 18 ? 'po południu' : 'wieczorem') >= 0, t.polecenie);
+        } else ok(false, 'bez zadań „zegar elektroniczny → tarcza” (usunięte 06.12.2026): ' + t.polecenie);
+      });
+    });
+
+    test('upływ czasu: trwanie i koniec się zgadzają, poziom 1 – pełne godziny, koniec do 21:00', function () {
+      [1, 2, 3, 4, 5].forEach(function (poz) {
+        wiele('zegar', poz, 'zegar-uplyw').forEach(function (t) {
+          rowne(t.E - t.S, t.d);
+          ok(t.d > 0 && t.d <= 180, 'trwanie ' + t.d);
+          ok(t.E <= 21 * 60, 'koniec ' + t.E);
+          if (poz === 1) ok(t.d % 60 === 0 && t.S % 60 === 0, 'poziom 1: pełne godziny');
+          if (t.wariant === 'ile') rowne([t.pola[0].odp, t.pola[1].odp], [Math.floor(t.d / 60), t.d % 60]);
+          else rowne([t.pola[0].odp, t.pola[1].odp], [Math.floor(t.E / 60), t.E % 60]);
+        });
+      });
+    });
+
+    test('wskazówki: długa przez 12 przesuwa krótką (7:55 → 8:00, 8:05 → 7:55, 12:55 → 1:00)', function () {
+      rowne(Z.przesun({}, 'm', 7, 0, 55), { h: 8, m: 0 });
+      rowne(Z.przesun({}, 'm', 8, 55, 5), { h: 7, m: 55 });
+      rowne(Z.przesun({}, 'm', 12, 0, 55), { h: 1, m: 0 });
+      rowne(Z.przesun({}, 'm', 1, 55, 0), { h: 12, m: 55 });
+      rowne(Z.przesun({}, 'm', 7, 35, 30), { h: 7, m: 35 });
+      rowne(Z.katH(7, 30), 225);
+      rowne(Z.katM(45), 270);
+    });
+
+    test('karta: odczyt ma 2 okienka, ustawianie – tarczę bez okienek i 4 przyciski', function () {
+      var s = Session.nowa('Test', ustTematu('zegar', { liczba: 10 }));
+      s.zadania.forEach(function (t, i) {
+        var k = Zagadki.karta(t, i);
+        ok(k.classList.contains('tm-karta'), 'klasa karty');
+        ok(k.querySelector('.btn-podp'), 'przycisk podpowiedzi');
+        if (t.rodzaj === 'zegar-ustaw') {
+          rowne(k.querySelectorAll('input.odp').length, 0);
+          ok(k.querySelector('svg.tm-tarcza-ustaw'), 'tarcza do przesuwania');
+          rowne(k.querySelectorAll('.tm-zm').length, 4);
+          ok(k.querySelector('.tm-tarcza-ustaw').classList.contains('tm-nieruszone'), 'wskazówki jeszcze nieruszone');
+        } else {
+          rowne(k.querySelectorAll('input.odp').length, 2);
+          rowne([].map.call(k.querySelectorAll('input.odp'), function (x) { return x.dataset.pole; }), ['0', '1']);
+        }
+      });
+    });
+
+    test('sesja zegara: punkty, złe pole na czerwono, wynik w historii bez tablicy', function () {
+      var s = Session.nowa('Test', ustTematu('zegar', { rodzaje: ['zegar-ustaw', 'zegar-odczyt'], liczba: 6 }));
+      rowne(s.temat, 'zegar');
+      rowne(s.zadania.length, 6);
+      ok(s.zadania.every(function (t) { return t.zagadka && t.temat === 'zegar'; }), 'zadania jak zagadki');
+      s.zadania.forEach(function (t, i) { rozwiaz(s, i); });
+      var t0 = s.zadania[0];
+      Session.ustawPole(s, 0, 1, (t0.pola[1].odp + 7) % 60);
+      var w = Session.sprawdz(s);
+      rowne(w.zle, [0]);
+      ok(t0.pola[1].zle && t0.pola[0].dobre, 'minuty złe, godzina dobra');
+      Session.ustawPole(s, 0, 1, t0.pola[1].odp);
+      w = Session.sprawdz(s);
+      ok(w.koniec, 'koniec po poprawce');
+      var wynik = Session.wynik(s);
+      rowne(wynik.temat, 'zegar');
+      rowne(wynik.tablica, null);
+      rowne(wynik.standard, false);
+      rowne(wynik.max, 6);
+      rowne(wynik.punkty, 5);
+      ok(/^Zegar: /.test(wynik.zakresy), wynik.zakresy);
+      ok(wynik.zadania.every(function (z) { return /^zegar-/.test(z.zg); }), 'rodzaj w historii');
+      var p = Postepy.podsumowanie(wynik, null, null);
+      ok(p.cwiczyc.length === 1 && /: /.test(p.cwiczyc[0]), 'co poćwiczyć: ' + JSON.stringify(p.cwiczyc));
+      var kopia = JSON.parse(JSON.stringify(s));
+      rowne(kopia.zadania[0].pola[0].odp, t0.pola[0].odp, 'stan przeżywa zapis JSON');
+    });
+
+    test('podpowiedzi zegara: kroki z rysunkiem dla każdego rodzaju i poziomu', function () {
+      [1, 3, 5].forEach(function (poz) {
+        var s = Session.nowa('Test', ustTematu('zegar', { poziom: poz, liczba: 10 }));
+        s.zadania.forEach(function (t, nr) {
+          var hp = Zagadki.podpowiedz(s, nr);
+          ok(hp.kroki.length >= 3, t.rodzaj + ': krótka podpowiedź');
+          ok(hp.metoda && hp.metoda.nazwa && hp.metoda.krotko, 'metoda');
+          rowne(hp.temat, 'zegar');
+          hp.kroki.forEach(function (k) {
+            ok(k.tekst && k.tekst.indexOf('undefined') < 0 && k.tekst.indexOf('NaN') < 0, t.rodzaj + ': ' + k.tekst);
+            if (k.rys) ok(PodpRysuj.svg(k.rys).indexOf('<svg') === 0, 'rysunek');
+          });
+        });
+      });
+    });
+
+    // ------------------------------------------------------------------
+    grupa('Tematy: 💰 pieniądze (js/pieniadze.js)');
+
+    test('zapis kwot i czytanie na głos', function () {
+      rowne(P.kw(340), '3 zł 40 gr');
+      rowne(P.kw(300), '3 zł');
+      rowne(P.kw(40), '40 gr');
+      rowne(P.kwMowa(340), '3 złote 40 groszy');
+      rowne(P.kwMowa(101), '1 złoty 1 grosz');
+      rowne(P.kwMowa(500), '5 złotych');
+      rowne(P.kwMowa(2202), '22 złote 2 grosze');
+      rowne(P.napis(20), '20 gr');
+      rowne(P.napis(5000), '50 zł');
+    });
+
+    test('rozkład kwoty i płacenie z portfela (najmniej monet)', function () {
+      rowne(P.rozklad(1885), [1000, 500, 200, 100, 50, 20, 10, 5]);
+      rowne(P.rozklad(3, [5, 2]), null);
+      var pf = [500, 200, 200, 100, 50, 20];
+      var w = P.zaplac(pf, 750);
+      rowne(w.map(function (i) { return pf[i]; }), [500, 200, 50]);
+      rowne(P.zaplac(pf, 1), null);
+    });
+
+    test('generator: kwoty w zakresie poziomu, bez groszy na poziomach 1–2', function () {
+      [1, 2, 3, 4].forEach(function (poz) {
+        var cfg = P.POZIOMY[poz];
+        Object.keys(T.def('pieniadze').rodzaje).forEach(function (r) {
+          wiele('pieniadze', poz, r, 30).forEach(function (t) {
+            t.pola.forEach(function (p) { ok(Number.isInteger(p.odp) && p.odp >= 0, r + ' odp ' + p.odp); });
+            if (r !== 'pien-placenie') t.pola.forEach(function (p) { ok(p.odp <= 999, r + ': odpowiedź mieści się w 3 cyfrach (' + p.odp + ')'); });
+            if (r === 'pien-policz') {
+              rowne(t.monety.reduce(function (a, v) { return a + v; }, 0), t.suma);
+              ok(t.suma <= cfg.max, 'suma ' + t.suma);
+              rowne(t.pola.length, cfg.gr ? 2 : 1);
+              if (!cfg.gr) ok(t.monety.every(function (v) { return v >= 100; }), 'bez groszy');
+              else ok(t.monety.some(function (v) { return v < 100; }) && t.monety.some(function (v) { return v >= 100; }), 'złote i grosze');
+              rowne(t.pola[0].odp * 100 + (t.pola[1] ? t.pola[1].odp : 0), t.suma);
+            }
+            if (r === 'pien-zamiana') {
+              if (t.wariant === 'na-gr') rowne(t.pola[0].odp, t.A);
+              else if (t.wariant === 'na-zl') rowne([t.pola[0].odp, t.pola[1].odp], [Math.floor(t.A / 100), t.A % 100]);
+              else { ok(!cfg.gr, 'rozmienianie bez groszy'); rowne(t.pola[0].odp * t.c, t.B); ok(t.pola[0].odp >= 2 && t.pola[0].odp <= 20, 'ile ' + t.pola[0].odp); }
+            }
+            if (r === 'pien-placenie') {
+              ok(t.rozw && t.rozw.length, 'da się zapłacić');
+              rowne(t.rozw.reduce(function (a, i) { return a + t.portfel[i]; }, 0), t.cena);
+              ok(t.portfel.length <= 9, 'portfel ' + t.portfel.length);
+              ok(t.portfel.reduce(function (a, v) { return a + v; }, 0) > t.cena, 'w portfelu jest więcej niż cena');
+              if (!cfg.gr) ok(t.cena % 100 === 0, 'bez groszy');
+            }
+            if (r === 'pien-reszta') {
+              ok(t.placi > t.cena, 'płaci więcej');
+              rowne(t.pola[0].odp * 100 + (t.pola[1] ? t.pola[1].odp : 0), t.placi - t.cena);
+              if (!cfg.gr) ok(t.cena % 100 === 0, 'bez groszy');
+            }
+            if (r === 'pien-zakupy') {
+              rowne(t.wyb.reduce(function (a, i) { return a + t.cennik[i][2]; }, 0), t.suma);
+              ok(t.suma <= cfg.max, 'suma ' + t.suma);
+              t.wyb.forEach(function (i) { ok(t.polecenie.indexOf(T.def('pieniadze') && P.PRODUKTY.filter(function (p) { return p[1] === t.cennik[i][1]; })[0][2]) >= 0, 'nazwa w poleceniu'); });
+            }
+          });
+        });
+      });
+    });
+
+    test('płacenie: wybrane monety → suma w polu; dobra suma = punkt', function () {
+      var s = Session.nowa('Test', ustTematu('pieniadze', { rodzaje: ['pien-placenie'], poziom: 3, liczba: 6 }));
+      s.zadania.forEach(function (t, nr) {
+        t.wybrane = t.rozw.slice();
+        Session.ustawPole(s, nr, 0, t.rozw.reduce(function (a, i) { return a + t.portfel[i]; }, 0));
+      });
+      var t0 = s.zadania[0];
+      Session.ustawPole(s, 0, 0, t0.cena + 10);
+      var w = Session.sprawdz(s);
+      rowne(w.zle, [0]);
+      ok(t0.pola[0].zle, 'zła suma');
+      Session.ustawPole(s, 0, 0, t0.cena);
+      ok(Session.sprawdz(s).koniec, 'koniec');
+      var k = Zagadki.karta(t0, 0);
+      rowne(k.querySelectorAll('.tm-portfel [data-idx]').length, t0.portfel.length);
+      rowne(k.querySelectorAll('.tm-portfel .wybrana').length, t0.rozw.length, 'w aplikacji widać wybrane monety');
+      var kont = document.createElement('div');
+      Druk.zbuduj(kont, Druk.zSesji(s), { klucz: false });
+      rowne(kont.querySelectorAll('.tm-portfel .wybrana').length, 0, 'wydruk z sesji: bez monet wybranych przez dziecko');
+    });
+
+    test('karty pieniędzy: okienka zł / gr, cennik, portfel', function () {
+      [1, 4].forEach(function (poz) {
+        var s = Session.nowa('Test', ustTematu('pieniadze', { poziom: poz, liczba: 10 }));
+        s.zadania.forEach(function (t, i) {
+          var k = Zagadki.karta(t, i);
+          var okienka = k.querySelectorAll('input.odp').length;
+          if (t.rodzaj === 'pien-placenie') rowne(okienka, 0);
+          else rowne(okienka, t.pola.length, t.rodzaj);
+          if (t.rodzaj === 'pien-zakupy') rowne(k.querySelectorAll('.tm-cennik-poz').length, 4);
+          if (t.rodzaj === 'pien-policz') rowne(k.querySelectorAll('.tm-pien').length, t.monety.length);
+        });
+      });
+    });
+
+    test('pieniądze: prawdziwe ceny; zakupy zaznaczone w cenniku, na poziomie trudnym nie', function () {
+      [1, 2, 3, 4, 5].forEach(function (poz) {
+        wiele('pieniadze', poz, 'pien-zakupy', 40).forEach(function (t) {
+          t.cennik.forEach(function (p) { var z = P.CENY[p[1]]; ok(p[2] >= z[0] && p[2] <= z[1], p[1] + ' za ' + P.kw(p[2])); });
+          ok(t.suma <= P.POZIOMY[Math.min(poz, 4)].max, 'suma ' + t.suma);
+        });
+        Session.nowa('Test', ustTematu('pieniadze', { rodzaje: ['pien-zakupy'], poziom: poz, liczba: 6 })).zadania.forEach(function (t, i) {
+          var k = Zagadki.karta(t, i);
+          rowne(k.querySelectorAll('.tm-cennik-poz').length, poz === 5 ? 5 : 4, 'poziom ' + poz);
+          rowne(k.querySelectorAll('.tm-cennik-kup').length, poz === 5 ? 0 : t.wyb.length, 'zaznaczone – poziom ' + poz);
+        });
+        wiele('pieniadze', poz, 'pien-reszta', 40).forEach(function (t) {
+          var z = P.CENY[t.produkt[1]]; ok(t.cena >= z[0] && t.cena <= z[1], t.produkt[1] + ' za ' + P.kw(t.cena));
+        });
+      });
+    });
+
+    test('podpowiedzi pieniędzy: kroki z rysunkiem, bez „undefined”', function () {
+      [1, 2, 3, 4].forEach(function (poz) {
+        var s = Session.nowa('Test', ustTematu('pieniadze', { poziom: poz, liczba: 10 }));
+        s.zadania.forEach(function (t, nr) {
+          var hp = Zagadki.podpowiedz(s, nr);
+          ok(hp.kroki.length >= 2, t.rodzaj);
+          hp.kroki.forEach(function (k) {
+            ok(k.tekst.indexOf('undefined') < 0 && k.tekst.indexOf('NaN') < 0, t.rodzaj + ': ' + k.tekst);
+            k.zapis.forEach(function (z) { ok(z.indexOf('undefined') < 0 && z.indexOf('NaN') < 0, z); });
+            if (k.rys) ok(PodpRysuj.svg(k.rys).indexOf('<svg') === 0, 'rysunek');
+          });
+        });
+      });
+    });
+
+    // ------------------------------------------------------------------ wspólne sprawdzenia dla kolejnych tematów
+    function bezBledow(s, co) { ok(String(s).indexOf('undefined') < 0 && String(s).indexOf('NaN') < 0, (co || '') + ': ' + s); }
+    function podpowiedziIKarty(id, poziomy) {
+      poziomy.forEach(function (poz) {
+        var s = Session.nowa('Test', ustTematu(id, { poziom: poz, liczba: 10 }));
+        rowne(s.zadania.length, 10, id + ' poziom ' + poz + ': 10 zadań');
+        s.zadania.forEach(function (t, nr) {
+          bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+          var k = Zagadki.karta(t, nr);
+          rowne(k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0), t.pola.length, t.rodzaj + ': okienka i opcje = pola');
+          bezBledow(k.textContent, t.rodzaj + ' karta');
+          bezBledow(T.odpowiedzTekst(t), t.rodzaj + ' odpowiedź');
+          var hp = Zagadki.podpowiedz(s, nr);
+          ok(hp.kroki.length >= 2, t.rodzaj + ': kroki');
+          ok(hp.kroki.some(function (x) { return x.rys; }), t.rodzaj + ': choć jeden rysunek');
+          hp.kroki.forEach(function (x) {
+            bezBledow(x.tekst, t.rodzaj);
+            x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+            if (x.rys) ok(PodpRysuj.svg(x.rys).indexOf('<svg') === 0, 'rysunek ' + x.rys.typ);
+          });
+        });
+        s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+        ok(Session.sprawdz(s).koniec, id + ': wszystko dobrze – koniec');
+        rowne(s.zadania.filter(function (t) { return t.punkty === 1; }).length, 10, id + ': punkt za każde zadanie');
+      });
+    }
+    function wszystkie(id, poziom, f) {
+      Object.keys(T.def(id).rodzaje).forEach(function (r) { wiele(id, poziom, r, 40).forEach(function (t) { f(t, r); }); });
+    }
+    function odpOk(t) { t.pola.forEach(function (p) { ok(p.odp === Math.round(p.odp) && p.odp >= 0 && p.odp <= 999, t.klucz + ': odpowiedź ' + p.odp); }); }
+
+    // ------------------------------------------------------------------
+    if (window.Miary) {
+      grupa('Tematy: 📏 miary (js/miary.js)');
+      var M = Miary;
+
+      test('miary: odpowiedzi zgadzają się z rysunkiem i mieszczą w okienku', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('miary', poz, function (t, r) {
+            odpOk(t);
+            if (r === 'miary-linijka') {
+              var mm = t.mmy ? t.pola[0].odp * 10 + t.pola[1].odp : t.pola[0].odp * 10;
+              rowne(mm, t.dl, 'długość');
+              ok(t.od + t.dl <= (t.mmy ? 140 : 150), 'mieści się na linijce');
+              ok(poz !== 2 || t.od > 0, 'poziom 2: nie od zera');
+              ok(poz !== 3 || t.dl % 10 > 0, 'poziom 3: z milimetrami');
+            }
+            if (r === 'miary-waga') {
+              rowne(t.odw.reduce(function (a, v) { return a + v; }, 0), t.g, 'odważniki = masa');
+              ok(t.odw.length <= 6, 'najwyżej 6 odważników');
+              var g = poz === 1 ? t.pola[0].odp * 1000 : poz === 2 ? t.pola[0].odp * 1000 + t.pola[1].odp * 10 : t.pola[0].odp * 10 + t.pola[1].odp;
+              rowne(g, t.g, 'odpowiedź = masa');
+            }
+            if (r === 'miary-pojemnosc' && t.wariant === 'razem') {
+              var L = { '2': 2, '1': 1, 'p': 0.5, 'c': 0.25 };
+              rowne(t.lista.reduce(function (a, v) { return a + L[v]; }, 0), t.pola[0].odp, 'litry razem');
+            }
+            if (r === 'miary-zamiana') {
+              if (t.wariant === 'na-male') rowne(t.pola[0].odp, t.a * t.mn + t.b);
+              if (t.wariant === 'na-duze') { rowne(t.pola[0].odp * t.mn + t.pola[1].odp, t.A); ok(t.pola[1].odp < t.mn, 'reszta mniejsza niż ' + t.mn); }
+              if (t.wariant === 'na-duze1') rowne(t.pola[0].odp * t.mn, t.A);
+            }
+          });
+        });
+      });
+
+      test('miary: formy słów i zapis jednostek', function () {
+        rowne(M.mowa(1, 'kg'), '1 kilogram');
+        rowne(M.mowa(3, 'cm'), '3 centymetry');
+        rowne(M.mowa(5, 'l'), '5 litrów');
+        rowne(M.dwie(3, 'm', 40, 'cm'), '3 m 40 cm');
+        rowne(M.dwie(0, 'm', 40, 'cm'), '40 cm');
+        rowne(M.napisMasy(2000), '2 kg');
+        rowne(M.napisMasy(500), '50 dag');
+        rowne(M.napisMasy(5), '5 g');
+      });
+
+      test('miary: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('miary', [1, 2, 3]); });
+
+      test('miary: co jest cięższe – waga przechylona w stronę cięższego, znak zgadza się z masami', function () {
+        var naMale = function (s, mn) {   // „1 kg 5 dag” → 105 (w mniejszej jednostce)
+          var c = s.split(' '), w = 0;
+          for (var j = 0; j < c.length; j += 2) w += +c[j] * (mn > 1 && (c[j + 1] === 'kg' || (mn === 10 && c[j + 1] === 'dag')) ? mn : 1);
+          return w;
+        };
+        var warianty = {};
+        [1, 2, 3].forEach(function (poz) {
+          wiele('miary', poz, 'miary-ciezsze', 60).forEach(function (t) {
+            warianty[t.wariant] = 1;
+            if (t.wariant === 'szalki') {
+              var l = t.lewa[2], p = t.prawa[2];
+              ok(Math.max(l, p) >= 2 * Math.min(l, p), 'wyraźna różnica mas');
+              rowne(t.przechyl, l > p ? -1 : 1, 'niżej jest cięższe');
+              rowne(t.pola[0].odp, (l > p) !== t.lzej ? 0 : 1, t.polecenie + ' ' + t.opcje.join('/'));
+            } else {
+              rowne(naMale(t.lewaT, t.mn), t.a, t.lewaT); rowne(naMale(t.prawaT, t.mn), t.b, t.prawaT);
+              rowne(t.pola[0].odp, t.a < t.b ? 0 : t.a === t.b ? 1 : 2, t.lewaT + ' ? ' + t.prawaT);
+            }
+          });
+          var s = Session.nowa('Test', ustTematu('miary', { rodzaje: ['miary-ciezsze'], poziom: poz, liczba: 10 }));
+          s.zadania.forEach(function (t, nr) {
+            var k = Zagadki.karta(t, nr);
+            rowne(k.querySelectorAll('.tm-opcja').length, t.wariant === 'szalki' ? 2 : 3, 'opcje');
+            bezBledow(k.textContent, 'karta'); bezBledow(T.odpowiedzTekst(t), 'odpowiedź');
+            Zagadki.podpowiedz(s, nr).kroki.forEach(function (x) { bezBledow(x.tekst, 'podpowiedź'); });
+          });
+        });
+        ok(warianty.szalki && warianty.znak, 'oba warianty');
+      });
+
+      test('miary: dzbanek większy od butelek, puste butelki przy napełnianiu', function () {
+        var r12 = M.naczynia({ lista: ['d:12', '2', '2'], puste: true }), r2 = M.naczynia({ lista: ['d:2', '2'] });
+        ok(r12.h > r2.h + 40, 'dzbanek 12 l wyraźnie wyższy');
+        rowne((r12.svg.match(/#7fb7ea/g) || []).length, 1, 'woda tylko w dzbanku');
+        ok(r12.svg.indexOf('#f2a33a') < 0, 'bez pomarańczowego soku');
+      });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Kalendarz) {
+      grupa('Tematy: 📅 kalendarz (js/kalendarz.js)');
+      var K = Kalendarz;
+
+      test('kalendarz: liczby rzymskie, dni tygodnia i długość miesięcy (2027)', function () {
+        rowne([1, 4, 5, 8, 9, 10, 12].map(K.rz), ['I', 'IV', 'V', 'VIII', 'IX', 'X', 'XII']);
+        rowne(K.rozklad(8), '5 + 1 + 1 + 1');
+        rowne(K.rozklad(9), '10 − 1');
+        rowne(K.rozklad(4), '5 − 1');
+        rowne(K.rozklad(12), '10 + 1 + 1');
+        rowne(K.dzienTyg(0, 1), 4, '1 stycznia 2027 to piątek');
+        rowne(K.dzienTyg(11, 24), 4, '24 grudnia 2027 to piątek');
+        rowne(K.dniMiesiaca(1), 28);
+        rowne(K.dniMiesiaca(3), 30);
+        rowne(K.dniMiesiaca(7), 31);
+      });
+
+      test('kalendarz: dobre odpowiedzi w generatorach, opcje bez powtórzeń', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('kalendarz', poz, function (t, r) {
+            odpOk(t);
+            if (t.opcje) {
+              ok(t.pola[0].odp < t.opcje.length, 'numer opcji');
+              rowne(t.opcje.filter(function (o, i) { return t.opcje.indexOf(o) === i; }).length, t.opcje.length, 'opcje bez powtórzeń');
+            }
+            if (r === 'kal-dni') {
+              rowne(t.pola[0].odp, ((t.start + t.n) % 7 + 7) % 7);
+              ok(Math.abs(t.n) <= { 1: 2, 2: 7, 3: 20 }[poz], 'zakres dni');
+            }
+            if (r === 'kal-rzymskie') {
+              if (t.wariant === 'na-arab') ok(t.n <= { 1: 5, 2: 10, 3: 12 }[poz], 'zakres liczb');
+              if (t.wariant === 'na-rzym') rowne(t.opcje[t.pola[0].odp], K.rz(t.n));
+              if (t.wariant === 'data') ok(t.data.indexOf(' ' + K.rz(t.m + 1) + ' ') > 0 && t.data.indexOf('.') < 0, t.data + ' – bez kropek przy rzymskim miesiącu');
+            }
+            if (r === 'kal-kartka') {
+              if (t.wariant === 'dzien') rowne(t.pola[0].odp, K.dzienTyg(t.m, t.d));
+              if (t.wariant === 'po') ok(t.pola[0].odp <= K.dniMiesiaca(t.m), 'data w tym miesiącu');
+              if (t.wariant === 'ile') ok(t.pola[0].odp === 4 || t.pola[0].odp === 5, 'ile dni tygodnia: 4 albo 5');
+            }
+          });
+        });
+      });
+
+      test('kalendarz: wybór opcji – zaznaczenie, zła odpowiedź, klucz i czysty wydruk', function () {
+        var s = Session.nowa('Test', ustTematu('kalendarz', { rodzaje: ['kal-dni'], poziom: 2, liczba: 6 }));
+        var t0 = s.zadania[0], dobra = t0.pola[0].odp, zla = (dobra + 1) % 7;
+        var k = Zagadki.karta(t0, 0);
+        rowne(k.querySelectorAll('.tm-opcja').length, 7);
+        rowne(k.querySelectorAll('button.tm-opcja').length, 0, 'opcje to nie <button> – zostają na wydruku');
+        Session.ustawPole(s, 0, 0, String(zla));
+        T.odswiez(k, t0);
+        rowne([].map.call(k.querySelectorAll('.tm-opcja.wybrana'), function (b) { return +b.dataset.wartosc; }), [zla]);
+        s.zadania.forEach(function (t, nr) { if (nr) rozwiaz(s, nr); });
+        var w = Session.sprawdz(s);
+        rowne(w.zle, [0]);
+        T.odswiez(k, t0);
+        ok(k.querySelector('.tm-opcja.tm-zla'), 'zła opcja na czerwono');
+        Session.ustawPole(s, 0, 0, String(dobra));
+        ok(Session.sprawdz(s).koniec, 'koniec');
+        T.odswiez(k, t0);
+        ok(k.querySelector('.tm-opcja.wybrana').dataset.wartosc === String(dobra) && k.querySelector('.tm-opcja.tm-zablokowana'), 'dobra zaznaczona i zablokowana');
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, Druk.zSesji(s), { klucz: true });
+        var kartki = kont.querySelectorAll('.kartka');
+        rowne(kartki[0].querySelectorAll('.tm-opcja.wybrana').length, 0, 'kartka ucznia bez zaznaczeń');
+        rowne(kartki[0].querySelectorAll('.tm-opcja').length, 6 * 7, 'opcje na kartce');
+        rowne(kont.querySelector('.kartka-klucz').querySelectorAll('.tm-karta .tm-opcja.wybrana').length, 6, 'klucz: po jednej zaznaczonej');
+      });
+
+      test('kalendarz: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('kalendarz', [1, 2, 3]); });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.DwaKroki) {
+      grupa('Tematy: 👣 zadania na dwa kroki (js/dwakroki.js)');
+
+      function policz(dz) {
+        var m = dz.split(' '), a = +m[0], b = +m[2];
+        return m[1] === '+' ? a + b : m[1] === '−' ? a - b : m[1] === '×' ? a * b : a / b;
+      }
+
+      test('dwa kroki: działania dają podane wyniki, liczby w zakresie, pomoc na poziomie 1', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var maks = { 1: 20, 2: 50, 3: 100 }[poz];
+          wszystkie('dwakroki', poz, function (t) {
+            odpOk(t);
+            rowne(policz(t.dz1), t.w1, t.dz1);
+            rowne(policz(t.dz2), t.odp, t.dz2);
+            ok(t.dz2.indexOf(String(t.w1)) >= 0, 'krok 2 korzysta z wyniku kroku 1: ' + t.dz1 + ' / ' + t.dz2);
+            ok(t.odp >= 0 && t.odp <= maks && t.w1 > 0 && t.w1 <= maks, 'zakres ' + maks + ': ' + t.dz1 + ', ' + t.dz2);
+            rowne(t.pola.length, poz === 1 ? 2 : 1);
+            if (poz === 1) rowne(t.pola[0].odp, t.w1);
+            rowne(t.pola[t.pola.length - 1].odp, t.odp);
+            bezBledow(t.polecenie + t.mowa + t.pyt1);
+            ok(!/ zł(\W|$)/.test(t.mowa), 'mowa bez skrótu zł: ' + t.mowa);
+          });
+        });
+      });
+
+      test('dwa kroki: odmiana w treści', function () {
+        var t = wiele('dwakroki', 2, 'dk-zmiana', 200).filter(function (x) { return x.ikona === '🚌'; })[0];
+        ok(t, 'jest zadanie z autobusem');
+        ok(/jechał[aoy] \d+ osób?|jechały \d+ osoby|jechała 1 osoba/.test(t.polecenie), t.polecenie);
+      });
+
+      test('dwa kroki: odpowiedź pełnym zdaniem, słowa odmieniane według liczby', function () {
+        [1, 2].forEach(function (poz) {
+          wszystkie('dwakroki', poz, function (t) {
+            t.temat = 'dwakroki';
+            var k = T.karta(t, 0), zd = k.querySelectorAll('.tm-dk-zdanie');
+            rowne(zd.length, t.pola.length, 'zdań = okienek');
+            Array.prototype.forEach.call(zd, function (z) { ok(z.querySelector('input.odp') && z.textContent.trim().length > 5, 'zdanie z okienkiem: ' + z.textContent); });
+            T.klucz(k, t);
+            Array.prototype.forEach.call(k.querySelectorAll('.tm-odm'), function (sp) {
+              var f = sp.dataset.f.split('|'), v = t.pola[+sp.dataset.pole].odp, fo = Odmiana.forma(v);
+              rowne(sp.textContent, f[fo === 1 ? 0 : fo === 2 ? 1 : 2], 'forma dla ' + v);
+            });
+          });
+        });
+        var t = DwaKroki.GEN['dk-porownaj'](T.ustawienia('dwakroki', { poziom: 2 }));
+        t.temat = 'dwakroki';
+        var k = T.karta(t, 0), sp = k.querySelector('.tm-odm');
+        t.pola[0].w = 3; DwaKroki.odmien(k, t, false); rowne(sp.textContent, sp.dataset.f.split('|')[1], '3 → forma 2');
+        t.pola[0].w = null; DwaKroki.odmien(k, t, false); rowne(sp.textContent, sp.dataset.f.split('|')[2], 'puste → forma 5');
+      });
+
+      test('dwa kroki: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('dwakroki', [1, 2, 3]); });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Tysiac) {
+      grupa('Tematy: 💯 liczby do 1000 (js/tysiac.js)');
+      var LT = Tysiac;
+
+      test('liczby do 1000: rozkład, opis słowny, zakresy poziomów', function () {
+        rowne([LT.S(347), LT.D(347), LT.J(347)], [3, 4, 7]);
+        rowne(LT.opis(305), '3 setki, 5 jedności');
+        rowne(LT.opis(450), '4 setki, 5 dziesiątek');
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('tysiac', poz, function (t, r) {
+            odpOk(t);
+            if (r === 't-klocki') { ok(t.wariant !== 'ile', 'bez zadań „Jaka to liczba?” z klockami (wyłączone 06.12.2026)'); ok(poz !== 1 || t.n % 100 === 0, 'poziom 1: pełne setki'); ok(poz !== 2 || t.n % 10 === 0, 'poziom 2: pełne dziesiątki'); }
+            if (r === 't-klocki' && t.wariant === 'rozloz') rowne(t.pola[0].odp * 100 + t.pola[1].odp * 10 + t.pola[2].odp, t.n);
+            if (r === 't-porownaj') rowne(['<', '=', '>'][t.pola[0].odp], t.a < t.b ? '<' : t.a === t.b ? '=' : '>', t.lewa + ' ? ' + t.prawa);
+            if (r === 't-os') { ok(t.cel > t.od && t.cel < t.od + 10 * t.krok, 'cel na osi'); rowne((t.cel - t.od) % t.krok, 0, 'cel na kresce'); }
+            if (r === 't-rachunki') rowne(t.pola[0].odp, t.z === '+' ? t.a + t.b : t.a - t.b);
+          });
+        });
+      });
+
+      test('liczby do 1000: znak w luce – wybrany, w kluczu, pusty na wydruku', function () {
+        var s = Session.nowa('Test', ustTematu('tysiac', { rodzaje: ['t-porownaj'], poziom: 3, liczba: 6 }));
+        var t0 = s.zadania[0], k = Zagadki.karta(t0, 0);
+        rowne(k.querySelector('.tm-ty-luka').textContent, '?');
+        Session.ustawPole(s, 0, 0, String(t0.pola[0].odp));
+        T.odswiez(k, t0);
+        rowne(k.querySelector('.tm-ty-luka').textContent, ['<', '=', '>'][t0.pola[0].odp]);
+        s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+        Session.sprawdz(s);
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, Druk.zSesji(s), { klucz: true });
+        ok([].every.call(kont.querySelector('.kartka').querySelectorAll('.tm-ty-luka'), function (l) { return l.textContent === '?'; }), 'kartka ucznia: same „?”');
+        ok([].every.call(kont.querySelector('.kartka-klucz').querySelectorAll('.tm-karta .tm-ty-luka'), function (l) { return /[<=>]/.test(l.textContent); }), 'klucz: znaki');
+      });
+
+      test('liczby do 1000: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('tysiac', [1, 2, 3]); });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Kolejnosc) {
+      grupa('Tematy: ✖️ kolejność działań (js/kolejnosc.js)');
+      var KO = Kolejnosc;
+      function wynik(tk) { var k = KO.kroki(tk); return k[k.length - 1].wynik; }
+
+      test('kolejność: nawiasy, potem × i :, potem + i − od lewej', function () {
+        rowne(wynik([2, '+', 3, '×', 4]), 14);
+        rowne(wynik(['(', 2, '+', 3, ')', '×', 4]), 20);
+        rowne(wynik([20, '−', 12, ':', 3]), 16);
+        rowne(wynik([10, '−', 4, '+', 3]), 9, 'od lewej');
+        rowne(wynik([4, '×', 5, '+', 3, '×', 2]), 26);
+        rowne(wynik(['(', 7, '−', 3, ')', '×', '(', 2, '+', 4, ')']), 24);
+        rowne(wynik([30, '−', '(', 2, '×', 5, '+', 4, ')']), 16, 'w nawiasie też kolejność');
+        rowne(KO.kroki(['(', 7, '−', 3, ')', '×', '(', 2, '+', 4, ')'])[0].dz, '7 − 3', 'najpierw lewy nawias');
+        rowne(KO.tekst(['(', 2, '+', 3, ')', '×', 4]), '(2 + 3) × 4');
+      });
+
+      test('kolejność: zadania w zakresie, tabliczka do 10, dzielenie bez reszty', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var maks = poz === 1 ? 50 : 100;
+          wszystkie('kolejnosc', poz, function (t, r) {
+            odpOk(t);
+            rowne(t.kroki.length, poz === 3 ? 3 : 2, 'liczba działań');
+            t.kroki.forEach(function (s) {
+              ok(s.wynik >= 0 && s.wynik <= maks && s.wynik === Math.floor(s.wynik), s.dz + ' = ' + s.wynik);
+              if (s.z === '×') ok(s.a <= 10 && s.b <= 10, 'tabliczka: ' + s.dz);
+            });
+            if (r === 'k-najpierw') {
+              ok(t.pola[0].odp >= 0, 'jest dobra opcja');
+              rowne(t.opcje.filter(function (o, i) { return t.opcje.indexOf(o) === i; }).length, t.opcje.length, 'opcje różne');
+            } else {
+              rowne(t.pola[t.pola.length - 1].odp, t.kroki[t.kroki.length - 1].wynik);
+              rowne(t.pola.length, poz === 1 ? 2 : 1);
+              if (poz === 1) rowne(t.pola[0].odp, t.kroki[0].wynik);
+            }
+            if (r === 'k-nawiasy') ok(t.wyr.indexOf('(') >= 0, 'jest nawias');
+            if (r === 'k-bez') ok(t.wyr.indexOf('(') < 0, 'bez nawiasu');
+          });
+        });
+      });
+
+      test('kolejność: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('kolejnosc', [1, 2, 3]); });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Reszta) {
+      grupa('Tematy: 🍪 dzielenie z resztą (js/reszta.js)');
+
+      test('dzielenie z resztą: n = d × q + r, reszta mniejsza niż dzielnik, zakresy', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var z = Reszta.ZAKRES[poz];
+          wszystkie('reszta', poz, function (t, r) {
+            odpOk(t);
+            rowne(t.d * t.q + t.r, t.n, t.klucz);
+            ok(t.r < t.d && t.d >= 2 && t.d <= z.d && t.n <= z.max && t.q <= 10, t.klucz);
+            if (r === 'r-oblicz' || (r === 'r-tresc' && t.wariant !== 'lodki')) rowne([t.pola[0].odp, t.pola[1].odp], [t.q, t.r]);
+            if (t.wariant === 'lodki') { rowne(t.pola[0].odp, t.q + 1); ok(t.r > 0, 'łódki: jest reszta'); }
+            if (r === 'r-brakuje') rowne(t.pola[0].odp, t.n);
+            if (r === 'r-tresc') ok(t.r > 0, 'zadanie z treścią ma resztę');
+            ok(poz !== 1 || t.r > 0, 'poziom 1: zawsze z resztą');
+          });
+        });
+      });
+
+      test('dzielenie z resztą: karty, podpowiedzi z rysunkiem, punkty w sesji', function () { podpowiedziIKarty('reszta', [1, 2, 3]); });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Wazenie) {
+      grupa('Tematy: ⚖️ ważenie (js/wazenie.js)');
+      var Wz = Wazenie;
+
+      test('ważenie: masy w zakresie poziomu, odważniki z kompletu wystarczą, kąt wagi', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wiele('wazenie', poz, 'waz-waga', 60).forEach(function (t) {
+            odpOk(t);
+            var maks = poz === 3 ? 100000 : 10000;
+            ok(t.masa > 0 && t.masa <= maks, 'masa ' + t.masa);
+            if (poz === 1) { ok(t.masa % 1000 === 0, 'pełne kg'); rowne(t.pola.length, 1); rowne(t.pola[0].odp * 1000, t.masa); }
+            else { ok(t.masa % 1000 > 0 || poz === 3, 'z gramami'); rowne(t.pola[0].odp * 1000 + t.pola[1].odp, t.masa); }
+            rowne(Wz.rozklad(t.masa, t.zest).reduce(function (a, v) { return a + v; }, 0), t.masa, 'da się zważyć');
+            bezBledow(t.polecenie, 'polecenie');
+          });
+        });
+        rowne(Wz.kat(5000, 5000), 0);
+        ok(Wz.kat(5000, 0) < 0 && Wz.kat(5000, 7000) > 0, 'cięższa strona w dół');
+        ok(Math.abs(Wz.kat(50000, 49999)) >= 3, 'mała różnica też widać');
+        ok(Math.abs(Wz.kat(5000, 0)) <= 14, 'najwyżej 14°');
+      });
+
+      test('ważenie: odważniki na szalkę i z powrotem, okienka czekają na równowagę, bez wydruku', function () {
+        var d = T.def('wazenie');
+        ok(d.bezDruku, 'bez wydruku');
+        rowne(T.ustawienia('wazenie', { liczba: 5 }).liczba, 5);
+        rowne(T.ustawienia('wazenie', { liczba: 8 }).liczba, 3, 'liczba spoza listy → domyślna');
+        var s = Session.nowa('Test', ustTematu('wazenie', { poziom: 2, liczba: 3 }));
+        rowne(s.zadania.length, 3);
+        var t = s.zadania[0], k = Zagadki.karta(t, 0);
+        ok(k.querySelectorAll('.wz-odw').length === t.zest.length, 'taca z odważnikami');
+        ok([].every.call(k.querySelectorAll('input.tm-pole'), function (i) { return i.disabled; }), 'okienka zablokowane');
+        (function () {
+          Wz.rozklad(t.masa, t.zest).forEach(function (g) { d.klik({ target: k.querySelector('.wz-odw[data-g="' + g + '"]') }, t, k); });
+          rowne(Wz.suma(t), t.masa);
+          d.klik({ target: k.querySelector('.wz-odw[data-g="' + t.zest[t.zest.length - 1] + '"]') }, t, k);
+          T.odswiez(k, t);
+          ok(k.querySelector('.wz-odw-szalka [data-usun]'), 'odważniki widać na szalce');
+          ok([].every.call(k.querySelectorAll('input.tm-pole'), function (i) { return i.disabled; }), 'za ciężko – dalej zablokowane');
+          d.klik({ target: k.querySelector('.wz-odw-szalka [data-usun="' + t.zest[t.zest.length - 1] + '"]') }, t, k);
+          T.odswiez(k, t);
+          rowne(Wz.suma(t), t.masa, 'zdjęty odważnik');
+          ok([].every.call(k.querySelectorAll('input.tm-pole'), function (i) { return !i.disabled; }), 'równowaga – okienka otwarte');
+          ok(k.classList.contains('wz-rownowaga'), 'klasa równowagi');
+        })();
+        var hp = Zagadki.podpowiedz(s, 0);
+        ok(hp.kroki.length >= 3 && hp.kroki.every(function (x) { return x.rys; }), 'podpowiedź z rysunkami');
+        hp.kroki.forEach(function (x) { bezBledow(x.tekst, 'podpowiedź'); x.zapis.forEach(function (z) { bezBledow(z, 'zapis'); }); });
+        bezBledow(T.odpowiedzTekst(t), 'odpowiedź');
+      });
+
+      test('ważenie: zadanie-żart WIEDZA – rzadko (0,1%), jedno, na końcu, szalka zawsze na dole, każda liczba dobra', function () {
+        var d = T.def('wazenie'), szansa = Wz.SZANSA_ZARTU;
+        rowne(szansa, 0.001, 'szansa 0,1%');
+        rowne(T.ustawienia('wazenie', { rodzaje: ['waz-waga', 'waz-wiedza'] }).rodzaje, ['waz-waga'], 'niespodzianki nie da się wybrać');
+        var f = document.createElement('form'); f.appendChild(document.createElement('div')).id = 'ostrzezenie-pula';
+        T.zbudujFormularz(f);
+        ok(!f.querySelector('input[value="waz-wiedza"]') && f.querySelector('input[value="waz-waga"]'), 'w formularzu tylko waga');
+        Wz.SZANSA_ZARTU = 0;
+        ok(Session.nowa('Test', ustTematu('wazenie', { liczba: 5 })).zadania.every(function (t) { return t.rodzaj === 'waz-waga'; }), 'bez losowania – same ważenia');
+        Wz.SZANSA_ZARTU = 1;
+        try {
+        [3, 5].forEach(function (n) {
+          var s = Session.nowa('Test', ustTematu('wazenie', { poziom: 1, liczba: n, rodzaje: ['waz-waga', 'waz-wiedza'] }));
+          rowne(s.zadania.length, n);
+          rowne(s.zadania.filter(function (t) { return t.rodzaj === 'waz-wiedza'; }).length, 1, 'jedna niespodzianka');
+          rowne(s.zadania[n - 1].rodzaj, 'waz-wiedza', 'na końcu');
+        });
+        var s = Session.nowa('Test', ustTematu('wazenie', { poziom: 1, liczba: 3, rodzaje: ['waz-waga', 'waz-wiedza'] }));
+        var t = s.zadania[2], k = Zagadki.karta(t, 2), kat0 = Wz.katZadania(t);
+        ok(k.querySelector('.wz-svg').innerHTML.indexOf('WIEDZA') >= 0, 'sześcian WIEDZA');
+        ok(!k.querySelector('input.tm-pole').disabled, 'okienko od razu otwarte');
+        for (var j = 0; j < 12; j++) d.klik({ target: k.querySelector('.wz-odw[data-g="5000"]') }, t, k);
+        rowne(Wz.katZadania(t), kat0, 'szalka ani drgnie');
+        ok(kat0 <= -14, 'najniżej, jak się da');
+        ok(k.querySelector('.wz-zart-info').hidden, 'wyjaśnienie dopiero po sprawdzeniu');
+        s.zadania.forEach(function (x, nr) { x.pola.forEach(function (p, pi) { Session.ustawPole(s, nr, pi, nr === 2 ? 123 : p.odp); }); });
+        var w = Session.sprawdz(s);
+        ok(w.koniec && t.rozwiazane, 'każda liczba dobra – ' + JSON.stringify(w));
+        T.odswiez(k, t);
+        ok(!k.querySelector('.wz-zart-info').hidden, 'wyjaśnienie widać');
+        ok(Wz.ZART.indexOf('Sokrates') > 0 && Wz.ZART.indexOf('nie można zważyć') > 0, 'tekst żartu');
+        Zagadki.podpowiedz(s, 2).kroki.forEach(function (x) { bezBledow(x.tekst, 'podpowiedź'); ok(x.rys, 'rysunek'); });
+        } finally { Wz.SZANSA_ZARTU = szansa; }
+      });
+    }
+
+    // ------------------------------------------------------------------
+    grupa('Tematy: formularz i wydruk');
+
+    test('formularz: karta każdego tematu, zapis i odczyt ustawień, błąd bez rodzaju', function () {
+      var f = document.createElement('form');
+      f.appendChild(Util.el('p', { id: 'ostrzezenie-pula' }));
+      T.zbudujFormularz(f);
+      rowne([].map.call(f.querySelectorAll('.karta-temat'), function (k) { return k.dataset.temat; }), Object.keys(T.defs));
+      ['zegar', 'pieniadze', 'miary', 'kalendarz', 'dwakroki', 'tysiac', 'kolejnosc', 'reszta'].forEach(function (id) { ok(T.jest(id), 'temat ' + id); });
+      T.wypelnijFormularz(f, 'zegar', { rodzaje: ['zegar-doba'], poziom: 4, liczba: 10 });
+      rowne(T.czytajFormularz(f, 'zegar'), { id: 'zegar', rodzaje: ['zegar-doba'], poziom: 4, liczba: 10 });
+      T.wypelnijFormularz(f, 'pieniadze', null);
+      var u = T.czytajFormularz(f, 'pieniadze');
+      rowne(u.rodzaje, T.def('pieniadze').domyslne.rodzaje);
+      u.rodzaje = [];
+      ok(T.bledy(u)['temat-pieniadze'], 'błąd bez rodzaju');
+      rowne(T.ustawienia('zegar', { rodzaje: ['xx', 'zegar-ustaw'], poziom: 9, liczba: 7 }), { rodzaje: ['zegar-ustaw'], poziom: 2, liczba: 8, id: 'zegar' });
+    });
+
+    test('wydruk: karta z zadaniami tematu, klucz z odpowiedziami (wskazówki, monety, opcje)', function () {
+      Object.keys(T.defs).filter(function (id) { return !T.defs[id].bezDruku; }).forEach(function (id) {
+        var ark = Druk.przygotuj(ustTematu(id, { liczba: 10, poziom: 3 }), { numer: 4321 });
+        var ark2 = Druk.przygotuj(ustTematu(id, { liczba: 10, poziom: 3 }), { numer: 4321 });
+        rowne(ark[0].zadania.map(function (t) { return t.klucz; }), ark2[0].zadania.map(function (t) { return t.klucz; }), 'ten sam numer – te same zadania');
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var kartki = kont.querySelectorAll('.kartka');
+        ok(kartki.length >= 2, 'kartka + klucz');
+        var uczen = kartki[0];
+        rowne(uczen.querySelectorAll('.tm-karta').length, 10);
+        ok(uczen.querySelector('.dr-zagadki.dr-temat-' + id), 'sekcja tematu');
+        ok(uczen.querySelector('.dr-sekcja').textContent.indexOf(T.def(id).nazwa) >= 0, 'nazwa sekcji');
+        rowne(uczen.querySelectorAll('.tm-karta button').length, 0, 'bez przycisków na kartce');
+        ok([].every.call(uczen.querySelectorAll('input'), function (x) { return x.value === ''; }), 'puste okienka');
+        var klucz = kont.querySelector('.kartka-klucz');
+        ark[0].zadania.forEach(function (t, i) {
+          var k = klucz.querySelectorAll('.tm-karta')[i];
+          ok(k, 'karta w kluczu ' + i);
+          if (t.rodzaj === 'zegar-ustaw') ok(k.querySelector('.tm-wsk-h').getAttribute('transform') === 'rotate(' + Z.katH(t.h, t.m) + ')', 'wskazówki w kluczu');
+          if (t.rodzaj === 'pien-placenie') rowne(k.querySelectorAll('.tm-pien.wybrana').length, t.rozw.length, 'monety w kluczu');
+          if (t.opcje) rowne(k.querySelectorAll('.tm-opcja.wybrana').length, 1, 'opcja w kluczu');
+          [].forEach.call(k.querySelectorAll('input'), function (inp) { ok(inp.value !== '', 'odpowiedź w kluczu'); });
+          ok(Druk.odpowiedz(t).indexOf('undefined') < 0, Druk.odpowiedz(t));
+        });
+        ok(Druk.opisUstawien(ark[0].ust).indexOf(T.def(id).nazwa) === 0, Druk.opisUstawien(ark[0].ust));
+        rowne(Druk.maxPunktow(ark[0]), 10);
+      });
+    });
+  };
+})();

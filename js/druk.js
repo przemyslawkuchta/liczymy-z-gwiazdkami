@@ -57,7 +57,7 @@
     for (var p in ark) k[p] = ark[p];
     k.zadania = ark.zadania.filter(function (t) {
       if (t.tekst) return opcje.tekstowe !== false;
-      if (t.zagadka) return opcje.zagadki !== false;
+      if (t.zagadka && !t.temat) return opcje.zagadki !== false;   // zadania tematów (zegar, pieniądze) zostają zawsze
       return true;
     });
     return k;
@@ -70,6 +70,8 @@
   // Odpowiedź do klucza (tekst).
   D.odpowiedz = function (t) {
     if (t.pisemne) return String(t.wynik);
+    if (t.temat && window.Tematy) return Tematy.odpowiedzTekst(t);
+    if (t.przestrzen && window.Przestrzen) return Przestrzen.odpowiedzTekst(t);
     if (t.zagadka) return t.pola.map(function (p) { return String(p.odp); }).join(', ');
     if (t.tekst) return String(t.wynik) + (t.jednostka ? ' ' + t.jednostka : '');
     return String(t.odpowiedz);
@@ -78,6 +80,8 @@
   // Krótki opis ustawień do nagłówka: „Dodawanie do 20 z przekroczeniem progu · Dzielenie przez 2, 3 · Poziom 2”.
   D.opisUstawien = function (u) {
     if (u.pisemne && window.Pisemne) return Pisemne.opisUstawien(u.pisemne);
+    if (u.temat && window.Tematy) return Tematy.opisUstawien(u.temat);
+    if (u.przestrzen && window.Przestrzen) return Przestrzen.opisUstawien(u.przestrzen);
     var cz = (u.dzialania || []).map(function (op) {
       if (op === 'mnozenie') return 'mnożenie ×' + u.mnozenie.kolumny.join(', ×');
       if (op === 'dzielenie') return 'dzielenie :' + Generator.ustDzielenia(u).dzielniki.join(', :');
@@ -133,6 +137,7 @@
 
   // Zagadka: ta sama karta co w aplikacji, bez przycisków; pola puste i tylko do odczytu.
   function zagadka(t, i) {
+    if (t.przestrzen && window.Przestrzen) return Przestrzen.kartaDruk(t, i, false);   // myślenie przestrzenne: własna karta do druku
     var k = Zagadki.karta(t, i);
     Array.prototype.slice.call(k.querySelectorAll('button, .zg-znaki, .btn-czytaj')).forEach(function (b) { b.remove(); });
     Array.prototype.slice.call(k.querySelectorAll('input')).forEach(function (inp) {
@@ -184,17 +189,19 @@
     }
     if (zagadki.length) {
       var t0 = zagadki[0][0];
-      var duza = !!t0.duza, pis = !!t0.pisemne;
-      var nazwa = pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Wyzwania: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
-      var instr = pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
+      var duza = !!t0.duza, pis = !!t0.pisemne, prz = !!t0.przestrzen;
+      var nazwa = prz ? 'Myślenie przestrzenne' : pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Wyzwania: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
+      var instr = prz ? Przestrzen.instrukcjaDruk(zagadki.map(function (x) { return x[0]; })) : pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
         : duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
+      var tm = !!(t0.temat && window.Tematy);   // tematy z klas 1–3 (tematy.js)
+      if (tm) { nazwa = Tematy.nazwa(t0); instr = Tematy.instrukcjaDruk(zagadki.map(function (x) { return x[0]; })); }
       wynik.push({
         tytul: function () {
           var w = [el('h2', { class: 'dr-sekcja', text: nazwa })];
           if (instr) w.push(el('p', { class: 'dr-instrukcja', text: instr }));
           return w;
         },
-        kontener: function () { return el('div', { class: 'dr-zagadki' + (duza ? ' dr-duza' : '') + (pis ? ' dr-pisemne' : '') }); },
+        kontener: function () { return el('div', { class: 'dr-zagadki' + (duza ? ' dr-duza' : '') + (pis ? ' dr-pisemne' : '') + (prz ? ' dr-przestrzen-lista' : '') + (tm ? ' dr-temat dr-temat-' + t0.temat : '') }); },
         elementy: zagadki.map(function (x) { return zagadka(x[0], x[1]); })
       });
     }
@@ -261,6 +268,7 @@
 
   // Wyzwanie w kluczu: ta sama karta co na kartce ucznia, ale z wpisanymi dobrymi odpowiedziami (prośba rodzica 06.12.2026).
   function zagadkaKlucz(t, i) {
+    if (t.przestrzen && window.Przestrzen) return Przestrzen.kartaDruk(t, i, true);
     var k = zagadka(t, i);
     Array.prototype.slice.call(k.querySelectorAll('input, .zg-znak-luka')).forEach(function (e) {
       var nr = e.dataset.pole !== undefined ? +e.dataset.pole : 0, p = t.pola[nr];
@@ -269,6 +277,7 @@
       e.classList.add('dr-odp-klucz');
     });
     k.classList.add('dr-klucz-karta');
+    if (t.temat && window.Tematy) Tematy.klucz(k, t);   // np. wskazówki zegara, monety do zapłaty
     return k;
   }
 
@@ -285,7 +294,7 @@
       ]);
     })) });
     if (zagadki.length) {
-      var t0 = zagadki[0][0], klasa = 'dr-zagadki' + (t0.duza ? ' dr-duza' : '') + (t0.pisemne ? ' dr-pisemne' : '');
+      var t0 = zagadki[0][0], klasa = 'dr-zagadki' + (t0.duza ? ' dr-duza' : '') + (t0.pisemne ? ' dr-pisemne' : '') + (t0.przestrzen ? ' dr-przestrzen-lista' : '') + (t0.temat ? ' dr-temat dr-temat-' + t0.temat : '');
       zagadki.forEach(function (x) { bloki.push({ karta: zagadkaKlucz(x[0], x[1]), klasa: klasa }); });
     }
     return bloki;

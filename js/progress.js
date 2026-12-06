@@ -36,6 +36,8 @@
     var zad = wpis.zadania || [];
     if (wpis.duza) return podsumowanieDuzej(wpis, poprzedni);
     if (wpis.pisemne) return podsumowaniePisemne(wpis, poprzedni);
+    if (wpis.temat && window.Tematy) return Tematy.podsumowanie(wpis, poprzedni);
+    if (wpis.przestrzen && window.Przestrzen) return Przestrzen.podsumowanie(wpis, poprzedni);
     var czyste = function (z) { return !z.p && !z.h; };
 
     // działania: ile za pierwszym razem

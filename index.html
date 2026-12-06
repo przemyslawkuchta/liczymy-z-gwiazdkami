@@ -34,14 +34,17 @@
 
     <div class="przyciski-dol">
       <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
+      <button id="btn-przestrzen" type="button" class="btn">🧊 Myślenie przestrzenne</button>
       <button id="btn-duza" type="button" class="btn">🧩 Wyzwania</button>
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
+      <button id="btn-lekcje" type="button" class="btn">🎓 Lekcje – jak liczyć?</button>
       <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
       <button id="btn-karta" type="button" class="btn">🖨 Karta pracy dla nauczyciela</button>
       <button id="btn-panel" type="button" class="btn">🔒 Panel rodzica</button>
     </div>
     <p id="status-zapisu" class="status-zapisu"></p>
     <p class="autor">Autor: Przemysław Kuchta</p>
+    <p class="wersja-app" data-wersja></p>
   </section>
 
   <!-- ================= FORMULARZ ================= -->
@@ -129,6 +132,29 @@
         <p class="drobny">Wynik wpisuje się cyfra po cyfrze, od prawej. Punkt za całe działanie (pół – z podpowiedzią). Przeniesienia i pożyczki są pomocą – nie są oceniane. Wynik i czas zapisują się w historii – bez tablicy wyników.</p>
       </div>
 
+      <div class="karta karta-przestrzen">
+        <h2>1. Jakie zadania?</h2>
+        <div class="poziomy pr-rodzaje">
+          <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="kierunki"><span><b>↔️ Lewo, prawo, nad, pod</b> co jest obok przedmiotu na regale?</span></label>
+          <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="droga"><span><b>🤖 Droga robota</b> strzałki „→ 3, ↑ 2” – gdzie stanie robot?</span></label>
+          <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="klocki"><span><b>🧊 Budowle z klocków</b> ile klocków, także schowanych?</span></label>
+        </div>
+        <h2>2. Jak trudne?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="pr-trudnosc" value="1"><span><b>Małe</b> regał w 1 rzędzie, 2 ruchy robota, do 9 klocków</span></label>
+          <label class="kafel"><input type="radio" name="pr-trudnosc" value="2"><span><b>Średnie</b> regał w 2 rzędach, 3 ruchy, niektóre klocki schowane</span></label>
+          <label class="kafel"><input type="radio" name="pr-trudnosc" value="3"><span><b>Duże</b> regał 3 × 3, 4 ruchy, do 24 klocków 💪</span></label>
+        </div>
+        <h2>3. Ile zadań?</h2>
+        <div class="poziomy">
+          <label class="kafel"><input type="radio" name="pr-liczba" value="6"><span><b>6</b> krótko</span></label>
+          <label class="kafel"><input type="radio" name="pr-liczba" value="9"><span><b>9</b> w sam raz</span></label>
+          <label class="kafel"><input type="radio" name="pr-liczba" value="12"><span><b>12</b> dla wytrwałych 💪</span></label>
+        </div>
+        <p class="blad" data-blad="przestrzen" hidden></p>
+        <p class="drobny">Punkt za każde zadanie (pół – z podpowiedzią). Każde pytanie można odsłuchać (🔈). Wynik i czas zapisują się w historii i na wykresie postępów – bez tablicy wyników.</p>
+      </div>
+
       <div class="karta karta-duza">
         <h2>2. Które wielkie wyzwanie?</h2>
         <div class="poziomy duze-typy" id="duze-typy"></div>
@@ -200,6 +226,7 @@
       <p id="ostrzezenie-pula" class="ostrzezenie" hidden></p>
       <button type="submit" id="btn-start" class="btn btn-glowny btn-start" disabled>Start! 🚀</button>
     </form>
+    <p class="wersja-app" data-wersja></p>
   </section>
 
   <!-- ================= ZADANIA ================= -->
@@ -341,6 +368,10 @@
 
     <div class="zakladka" data-zakl="dzieci" role="tabpanel">
       <div id="panel-dzieci"></div>
+      <div class="karta">
+        <h2>🎓 Lekcje – jak liczyć?</h2>
+        <div id="panel-lekcje"></div>
+      </div>
     </div>
 
     <div class="zakladka" data-zakl="tablice" role="tabpanel" hidden>
@@ -407,6 +438,7 @@
       <p id="dane-komunikat" class="komunikat" hidden></p>
     </div>
     </div>
+    <p class="wersja-app wersja-panel" data-wersja></p>
   </section>
 
   <!-- ================= GWIAZDKI (nakładka) ================= -->
@@ -487,6 +519,7 @@
   </aside>
 
   <!-- Zwykłe skrypty (bez modułów ES), w ustalonej kolejności – działa z file:// -->
+  <script src="js/wersja.js"></script>
   <script src="js/util.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/generator.js"></script>
@@ -506,11 +539,23 @@
   <script src="js/puzzles.js"></script>
   <script src="js/big-puzzles.js"></script>
   <script src="js/pisemne.js"></script>
+  <script src="js/tematy.js"></script>
+  <script src="js/zegar.js"></script>
+  <script src="js/pieniadze.js"></script>
+  <script src="js/miary.js"></script>
+  <script src="js/wazenie.js"></script>
+  <script src="js/kalendarz.js"></script>
+  <script src="js/dwakroki.js"></script>
+  <script src="js/tysiac.js"></script>
+  <script src="js/kolejnosc.js"></script>
+  <script src="js/reszta.js"></script>
+  <script src="js/przestrzen.js"></script>
   <script src="js/hint-player.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/druk.js"></script>
   <script src="js/app.js"></script>
   <script src="js/parent.js"></script>
+  <script src="js/lekcje.js"></script>
 </body>
 </html>

@@ -2864,6 +2864,197 @@
   });
 
   // ------------------------------------------------------------------
+  grupa('Numer wersji (js/wersja.js)');
+
+  test('WERSJA ma postać X.Y.Z, a data RRRR-MM-DD', function () {
+    ok(/^\d+\.\d+\.\d+$/.test(window.WERSJA), 'WERSJA = ' + window.WERSJA);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(window.WERSJA_DATA), 'WERSJA_DATA = ' + window.WERSJA_DATA);
+  });
+
+  test('numer wersji jest na dole ekranu startowego, formularza (każdy tryb) i panelu rodzica', function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'index.html', false);   // synchronicznie – testy są synchroniczne
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+    rowne(Wersja.wstaw(doc), 3, 'liczba miejsc z data-wersja');
+    ['ekran-start', 'ekran-formularz', 'ekran-panel'].forEach(function (id) {
+      var sekcja = doc.getElementById(id);
+      ok(sekcja, 'brak #' + id);
+      var w = sekcja.querySelector(':scope > [data-wersja]');
+      ok(w, '#' + id + ': numer wersji ma być bezpośrednio w sekcji (poza formularzem – widoczny w każdym trybie)');
+      rowne(sekcja.lastElementChild, w, '#' + id + ': numer wersji ma być ostatnim elementem (na dole)');
+      ok(w.textContent.indexOf(window.WERSJA) >= 0, '#' + id + ': tekst „' + w.textContent + '”');
+    });
+    ok(xhr.responseText.indexOf('<script src="js/wersja.js"></script>') >= 0, 'index.html dołącza js/wersja.js');
+  });
+
+  // ------------------------------------------------------------------
+  grupa('Myślenie przestrzenne (przestrzen.js)');
+
+  function prUst(o) { var u = { rodzaje: ['kierunki', 'droga', 'klocki'], trudnosc: 1, liczba: 9 }; for (var k in o) u[k] = o[k]; return u; }
+  function prSesja(o) { return Session.nowa('Testek', { dzialania: [], poziom: 1, liczba: 9, zagadki: 'brak', zegar: false, przestrzen: prUst(o) }); }
+
+  test('ustawienia: domyślne, poprawianie złych wartości, opis', function () {
+    rowne(Przestrzen.ustawienia(), { rodzaje: ['kierunki', 'droga', 'klocki'], trudnosc: 1, liczba: 6 });
+    rowne(Przestrzen.ustawienia({ rodzaje: ['droga', 'xyz'], trudnosc: 7, liczba: 5 }), { rodzaje: ['droga'], trudnosc: 1, liczba: 6 });
+    rowne(Przestrzen.opisUstawien({ rodzaje: ['kierunki', 'klocki'], trudnosc: 3 }), 'Myślenie przestrzenne: lewo, prawo, nad, pod, budowle z klocków · trudność duża');
+    rowne(Przestrzen.bledy({ rodzaje: [] }), { przestrzen: 'Zaznacz co najmniej jeden rodzaj zadań.' });
+    rowne(Przestrzen.bledy({ rodzaje: ['droga'] }), {});
+  });
+
+  test('kierunki: dobra odpowiedź naprawdę leży we wskazanym miejscu, jest wśród 3–4 różnych opcji', function () {
+    var D = { lewo: [0, -1], prawo: [0, 1], nad: [-1, 0], pod: [1, 0] }, PRZ = { lewo: 'prawo', prawo: 'lewo', nad: 'pod', pod: 'nad' };
+    [1, 2, 3].forEach(function (tr) {
+      var juz = {};
+      for (var i = 0; i < 40; i++) {
+        var t = Przestrzen.zadanie('kierunki', tr, juz);
+        ok(t, 'wygenerowane (trudność ' + tr + ')');
+        var x = t.x, c;
+        if (t.rel === 'miedzy') { rowne(t.y[0], x[0]); rowne(t.y[1], x[1] + 2); c = [x[0], x[1] + 1]; }
+        else if (t.rel === 'odwrotne') c = [x[0] + D[PRZ[t.wg]][0], x[1] + D[PRZ[t.wg]][1]];
+        else if (t.rel === 'dwa') c = [x[0] + D[t.kroki[0]][0] + D[t.kroki[1]][0], x[1] + D[t.kroki[0]][1] + D[t.kroki[1]][1]];
+        else c = [x[0] + D[t.rel][0], x[1] + D[t.rel][1]];
+        ok(c[0] >= 0 && c[0] < t.R && c[1] >= 0 && c[1] < t.C, 'cel w regale');
+        rowne(t.pola[0].odp, t.g[c[0]][c[1]], t.pytanie);
+        ok(t.opcje.indexOf(t.pola[0].odp) >= 0, 'dobra odpowiedź wśród opcji');
+        ok(t.opcje.length >= 3 && t.opcje.length <= 4, 'liczba opcji ' + t.opcje.length);
+        rowne(t.opcje.filter(function (v, j) { return t.opcje.indexOf(v) === j; }).length, t.opcje.length, 'opcje bez powtórzeń');
+        ok(t.opcje.indexOf(t.g[x[0]][x[1]]) < 0, 'przedmiot z pytania nie jest odpowiedzią do wyboru');
+        ok(t.mowa && !/[…→←↑↓]/.test(t.mowa), 'tekst do czytania bez symboli: ' + t.mowa);
+        if (tr === 1) ok(['lewo', 'prawo', 'miedzy'].indexOf(t.rel) >= 0, 'mała trudność: lewo, prawo, między');
+      }
+    });
+    var t1 = Przestrzen.zadanie('kierunki', 1, {});
+    rowne([t1.R, t1.C], [1, 5], 'mała trudność – jedna półka');
+  });
+
+  test('droga robota: robot nie wychodzi poza kratki, odpowiedź = kratka końcowa, inna niż start', function () {
+    [1, 2, 3].forEach(function (tr) {
+      var juz = {};
+      for (var i = 0; i < 40; i++) {
+        var t = Przestrzen.zadanie('droga', tr, juz);
+        ok(t, 'wygenerowane');
+        rowne(t.ruchy.length, tr + 1, 'liczba strzałek');
+        var trasa = Przestrzen.trasa(t.start, t.ruchy), kon = trasa[trasa.length - 1];
+        ok(trasa.every(function (p) { return p[0] >= 0 && p[0] < t.N && p[1] >= 0 && p[1] < t.N; }), 'trasa w kratkach');
+        rowne(t.pola[0].odp, kon[0] * t.N + kon[1]);
+        ok(t.pola[0].odp !== t.start[0] * t.N + t.start[1], 'koniec ≠ start');
+        ok(/w prawo|w lewo|w górę|w dół/.test(t.mowa) && !/[→←↑↓]/.test(t.mowa), 'czytanie słowami: ' + t.mowa);
+      }
+    });
+  });
+
+  test('klocki: wierzchy wież widoczne, odpowiedź = suma wież, rozmiary wg trudności', function () {
+    [1, 2, 3].forEach(function (tr) {
+      var juz = {};
+      for (var i = 0; i < 40; i++) {
+        var t = Przestrzen.zadanie('klocki', tr, juz);
+        ok(t, 'wygenerowane');
+        ok(Przestrzen.widoczne(t.h), 'widoczne ' + JSON.stringify(t.h));
+        rowne(t.pola[0].odp, Przestrzen.sumaKlockow(t.h));
+        if (tr === 1) { rowne(t.h.length, 1, 'jeden rząd'); rowne(Przestrzen.schowane(t.h), 0); ok(t.pola[0].odp <= 9); }
+        if (tr === 2) { rowne(t.h.length, 2); ok(Przestrzen.schowane(t.h) >= 1, 'są schowane klocki'); }
+        if (tr === 3) ok(t.pola[0].odp >= 10 && t.pola[0].odp <= 24);
+      }
+    });
+    ok(!Przestrzen.widoczne([[3, 1], [1, 1]]), 'wieża z tyłu niższa od przedniej – wierzch zasłonięty');
+    rowne(Przestrzen.schowane([[2, 2], [3, 3]]), 2, 'dwa klocki schowane całkiem (lewa tylna wieża pod wierzchem)');
+    rowne(Przestrzen.schowane([[1, 1], [2, 2]]), 1, 'jeden schowany');
+  });
+
+  test('sesja: podział na rodzaje, punkty jak w zagadkach, wynik bez tablicy', function () {
+    var s = prSesja({ liczba: 9, trudnosc: 2 });
+    rowne(s.zadania.length, 9);
+    ok(s.przestrzen, 'sesja oznaczona');
+    ['pr-kierunki', 'pr-droga', 'pr-klocki'].forEach(function (r) { rowne(s.zadania.filter(function (t) { return t.rodzaj === r; }).length, 3, r); });
+    ok(s.zadania.every(function (t) { return t.zagadka && t.przestrzen && t.pola.length === 1; }));
+    // pierwsze zadanie źle, reszta dobrze
+    s.zadania.forEach(function (t, i) { Session.ustawPole(s, i, 0, i === 0 ? t.pola[0].odp + 1 : t.pola[0].odp); });
+    var r = Session.sprawdz(s);
+    rowne(r.zle, [0]); rowne(r.dobre.length, 8);
+    ok(s.zadania[0].doPoprawy && Session.czerwone(s.zadania[0]), 'złe zadanie czerwone');
+    Session.ustawPole(s, 0, 0, s.zadania[0].pola[0].odp);
+    r = Session.sprawdz(s);
+    ok(r.koniec, 'koniec po poprawce');
+    var w = Session.wynik(s);
+    rowne(w.punkty, 8); rowne(w.max, 9);
+    ok(w.przestrzen && w.tablica === null && !w.standard, 'bez tablicy wyników');
+    rowne(w.procentRanking, w.procent, 'procent na wykresie = procent sesji');
+    ok(/^Myślenie przestrzenne: /.test(w.zakresy), w.zakresy);
+    rowne(w.zadania[0].zg, s.zadania[0].rodzaj);
+    var p = Postepy.podsumowanie(w, null, null);
+    ok(p.dobrze.length && p.cwiczyc.length === 1, JSON.stringify(p));
+  });
+
+  test('karta: przyciski odpowiedzi / kratki / pole; zła odpowiedź po sprawdzeniu robi się szara', function () {
+    var s = prSesja({ liczba: 6, trudnosc: 1 });
+    s.zadania.forEach(function (t, i) {
+      var k = Zagadki.karta(t, i);
+      ok(k.classList.contains('przestrzen'), 'karta z przestrzen.js');
+      ok(k.querySelector('.btn-podp'), 'jest podpowiedź');
+      ok(k.querySelector('svg') || t.rodzajPr === 'droga', 'jest rysunek');
+      if (t.rodzajPr === 'kierunki') rowne(k.querySelectorAll('.opcja[data-pole="0"]').length, t.opcje.length);
+      if (t.rodzajPr === 'droga') { rowne(k.querySelectorAll('.pr-kratka').length, t.N * t.N); ok(k.querySelector('.pr-start svg'), 'robot w kratce startowej'); }
+      if (t.rodzajPr === 'klocki') ok(k.querySelector('input.odp[data-pole="0"]'), 'pole na liczbę');
+    });
+    var i0 = s.zadania.findIndex(function (t) { return t.rodzajPr === 'kierunki'; }), t0 = s.zadania[i0];
+    var zla = t0.opcje.filter(function (v) { return v !== t0.pola[0].odp; })[0];
+    s.zadania.forEach(function (t, i) { Session.ustawPole(s, i, 0, i === i0 ? zla : t.pola[0].odp); });
+    Session.sprawdz(s);
+    var k0 = Zagadki.karta(t0, i0);
+    Przestrzen.odswiez(k0, t0);
+    rowne(t0.pola[0].wyk, [zla], 'zła odpowiedź zapamiętana');
+    ok(k0.querySelector('.opcja[data-wartosc="' + zla + '"]').disabled, 'złej nie da się wybrać drugi raz');
+    Session.ustawPole(s, i0, 0, t0.pola[0].odp);
+    Przestrzen.odswiez(k0, t0);
+    ok(k0.querySelector('.opcja[data-wartosc="' + t0.pola[0].odp + '"]').classList.contains('wybrana'), 'nowa odpowiedź zaznaczona');
+  });
+
+  test('podpowiedzi: kroki z rysunkiem, wynik nie jest pokazany wprost', function () {
+    [1, 2, 3].forEach(function (tr) {
+      var s = prSesja({ liczba: 12, trudnosc: tr });
+      s.zadania.forEach(function (t, i) {
+        var h = Podpowiedzi.dlaZadania(s, i);
+        ok(h.kroki.length >= 2, 'kroki ' + t.rodzaj);
+        h.kroki.forEach(function (k) {
+          ok(k.tekst && k.rys, 'tekst i rysunek');
+          var svg = PodpRysuj.svg(k.rys);
+          ok(/^<svg/.test(svg) && svg.indexOf('NaN') < 0 && svg.indexOf('undefined') < 0, 'poprawny SVG');
+          ok(!/[→←↑↓]/.test(Podpowiedzi.mowa(k.mowa || k.tekst)), 'czytanie bez strzałek');
+        });
+        if (t.rodzajPr === 'kierunki') h.kroki.forEach(function (k) { rowne(k.rys.pyt, t.cel, 'miejsce odpowiedzi zasłonięte znakiem zapytania'); });
+        if (t.rodzajPr === 'droga') h.kroki.forEach(function (k) { ok(k.rys.ile < t.ruchy.length, 'ostatniej strzałki dziecko liczy samo'); });
+        if (t.rodzajPr === 'klocki') {
+          var ost = h.kroki[h.kroki.length - 1];
+          ok(/= \?$/.test(ost.zapis[ost.zapis.length - 1]), 'sumę dziecko liczy samo');
+          h.kroki.forEach(function (k) { ok((k.tekst + k.zapis.join(' ')).indexOf('= ' + t.pola[0].odp) < 0, 'wynik niepokazany'); });
+        }
+      });
+    });
+    var u = Podpowiedzi.uzyj(prSesja({ liczba: 6 }), 0);
+    ok(u && u.przestrzen, 'uzyj działa');
+  });
+
+  test('wydruk: karta bez przycisków, klucz z dobrą odpowiedzią', function () {
+    var s = prSesja({ liczba: 6, trudnosc: 2 });
+    var ark = Druk.zSesji(s)[0];
+    rowne(Druk.opisUstawien(ark.ust), 'Myślenie przestrzenne: lewo, prawo, nad, pod, droga robota, budowle z klocków · trudność średnia');
+    ark.zadania.forEach(function (t, i) {
+      var k = Przestrzen.kartaDruk(t, i, false), kk = Przestrzen.kartaDruk(t, i, true);
+      rowne(k.querySelectorAll('button, input').length, 0, 'bez przycisków i pól');
+      ok(!k.querySelector('.dr-odp-klucz'), 'kartka ucznia bez odpowiedzi');
+      ok(kk.querySelector('.dr-odp-klucz') || /stroke="#2e9d5b"/.test(kk.innerHTML), 'klucz pokazuje odpowiedź');
+      ok(Druk.odpowiedz(t).length > 0, 'odpowiedź tekstem');
+    });
+    var tk = ark.zadania.filter(function (t) { return t.rodzajPr === 'klocki'; })[0];
+    rowne(Przestrzen.kartaDruk(tk, 0, true).querySelector('.dr-okienko').textContent, String(tk.pola[0].odp));
+  });
+
+  // tematy z klas 1–3: zegar, pieniądze – testy w js/tests-tematy.js
+  if (window.TestyTematow) window.TestyTematow({ grupa: grupa, test: test, ok: ok, rowne: rowne });
+  if (window.TestyLekcji) window.TestyLekcji({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-lekcje.js
+
+  // ------------------------------------------------------------------
   var p = document.getElementById('podsumowanie');
   if (niezaliczone) {
     p.textContent = 'NIEZALICZONE: ' + niezaliczone + ' z ' + (zaliczone + niezaliczone);

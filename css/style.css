@@ -95,6 +95,8 @@ body.liczydlo-otwarte .btn-klawiatura { right: 556px; }
 .dokoncz-wiersz { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
 .status-zapisu { text-align: center; color: var(--tekst-2); font-size: .9rem; }
 .autor { text-align: center; color: var(--tekst-2); font-size: .8rem; margin-top: 18px; opacity: .85; }
+/* numer wersji (js/wersja.js) – dyskretnie na dole; body ma 120px dołu, więc nie wchodzi pod ⌨️ 🔊 i liczydło */
+.wersja-app { text-align: center; color: var(--tekst-2); font-size: .72rem; margin: 14px 0 0; opacity: .7; }
 
 /* ---------- nagłówki ---------- */
 .naglowek { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding-right: 70px; }
@@ -792,3 +794,393 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 /* uwaga nad krzyżówką: działanie spoza ustawień (żeby zmieścić się w zakresie) */
 .dz-uwaga { margin: 0 auto .8rem; max-width: 40rem; padding: .5rem .8rem; border-radius: 10px; background: #fff6d6; border: 1px solid #f0d27a; color: #6b5310; font-size: .95rem; text-align: center; }
 .kartka .dz-uwaga { background: #fff; border-color: #999; color: #333; }
+
+/* ================= Lekcje „Jak liczyć?” (js/lekcje.js) ================= */
+#ekran-lekcje { max-width: 1080px; padding-bottom: 90px; }   /* miejsce na przyciski w rogu (⌨️ 🔊 liczydło) */
+.lk-spis-gora { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.lk-wstep { margin: 0; flex: 1; min-width: 220px; }
+.lk-zeszyt-tytul { margin: 0; flex: 1; }
+.lk-wznow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff8dd; border: 2px solid #f3dd8c; }
+.lk-wznow .btn { margin-left: auto; }
+.lk-dzial h2, .lk-zeszyt h2 { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.lk-licznik { margin-left: auto; font-size: .9rem; font-weight: 700; color: var(--tekst-2); background: #eef3fb; border-radius: 999px; padding: 3px 12px; }
+.lk-siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.lk-lekcja {
+  display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; cursor: pointer;
+  padding: 10px 14px; border: 2px solid var(--szary); border-radius: 14px; background: #fff; color: var(--tekst); min-height: 64px;
+}
+.lk-lekcja:hover { border-color: var(--glowny); background: #f5f9ff; }
+.lk-lekcja:focus-visible, .lk-regula:focus-visible, .lk-opcja:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+.lk-lekcja.zrobiona { border-color: var(--ok-ramka); background: #f3fbf4; }
+.lk-nr { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--glowny); }
+.lk-lekcja.zrobiona .lk-nr { background: var(--ok-ramka); }
+.lk-opis { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.lk-krotko { font-size: .85rem; color: var(--tekst-2); }
+.lk-znak { flex: none; font-size: 1.15rem; white-space: nowrap; }
+
+/* okno lekcji – kartka z zeszytu jak okno podpowiedzi */
+.lk-okno {
+  position: relative; border-radius: 22px; box-shadow: var(--cien); padding: 14px 22px 16px 74px; margin-bottom: 18px;
+  background-color: #fdfdf8;
+  background-image:
+    linear-gradient(90deg, transparent 52px, rgba(214,72,96,.55) 52px, rgba(214,72,96,.55) 54px, transparent 54px),
+    linear-gradient(var(--kratka) 1px, transparent 1px),
+    linear-gradient(90deg, var(--kratka) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px, 22px 22px;
+}
+.lk-gora { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lk-etap { display: inline-block; font-weight: 800; font-size: .95rem; padding: 3px 12px; border-radius: 999px; background: #e7effc; color: var(--glowny-ciemny); }
+.lk-etap[data-etap="zrob"] { background: #fff1c2; color: #8a6200; }
+.lk-etap[data-etap="sam"] { background: #ffe0cc; color: #b14d00; }
+.lk-etap[data-etap="zapamietaj"] { background: #dcf3e1; color: #1f7a38; }
+.lk-tytul { font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: 1.3rem; color: #2a62b5; margin-top: 4px; }
+.lk-scena .pr-svg { max-height: 42vh; }
+.lk-pytanie { text-align: center; margin: 8px 0; }
+.lk-wybor-tytul { font-weight: 700; color: var(--tekst-2); margin-bottom: 6px; }
+.lk-wybor { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+.lk-opcja { min-width: 92px; font-size: 1.8rem; font-weight: 800; }
+.lk-opcja.dobra { background: var(--ok); border-color: var(--ok-ramka); color: #2e7d32; opacity: 1; }
+.lk-opcja.zla { background: var(--zle); border-color: var(--zle-ramka); color: #c62828; text-decoration: line-through; }
+.lk-proba { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 2.4rem; font-weight: 700; margin: 10px 0; }
+.lk-proba .odp { font-size: 2.4rem; }
+.lk-proba .odp.zle { border-style: solid; border-color: var(--zle-ramka); }
+.lk-proba .odp.dobrze { border-style: solid; border-color: var(--ok-ramka); color: #2e7d32; background: #fff; }
+.lk-proba .odp.pokazane { border-style: solid; border-color: #e0a800; color: #9a6b00; background: #fff8dd; }
+.lk-sprawdz { font-size: 1.2rem; }
+.lk-odpowiedz { text-align: center; font-size: 1.25rem; font-weight: 700; margin: 6px 0; padding: 8px 12px; border-radius: 12px; }
+.lk-odpowiedz.dobrze { background: var(--ok); color: #2e7d32; }
+.lk-odpowiedz.zle { background: var(--zle); color: #c62828; }
+.lk-odpowiedz.pokazane { background: #fff8dd; color: #8a6200; }
+.lk-odpowiedz.koniec { background: #dcf3e1; color: #1f7a38; font-size: 1.3rem; }
+.lk-narracja p { margin: 0; flex: 1; font-size: 1.35rem; line-height: 1.45; }
+.lk-narracja b { color: #2a62b5; }
+.lk-mowa { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.lk-auto { font-size: .85rem; color: var(--tekst-2); display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+.lk-kropki { flex-wrap: wrap; }
+.lk-kropki .lk-kr-pyt { border-radius: 4px; }
+.lk-przyciski .btn { font-size: 1.2rem; min-width: 150px; }
+.lk-dalej.ostatni { background: var(--ok-ramka); border-color: var(--ok-ramka); }
+
+/* zeszyt reguł i panel rodzica */
+.lk-regula {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: var(--tekst);
+  padding: 10px 14px; margin-bottom: 8px; border: 2px solid #f3dd8c; border-radius: 14px; background: #fffbe6; cursor: pointer;
+}
+.lk-regula span { display: flex; flex-direction: column; gap: 2px; }
+.lk-regula.zakryta { border-style: dashed; border-color: var(--szary); background: #f7f9fc; color: var(--tekst-2); cursor: default; }
+.lk-regula-rys { flex: none; width: 190px; }
+.lk-regula-rys .pr-svg { max-height: 90px; }
+.lk-panel-lista { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; }
+
+@media (max-width: 700px) {
+  /* na wąskim ekranie bez drugiego marginesu (strona ma już swój) – więcej miejsca na rysunek */
+  .lk-okno { padding: 10px 8px 12px; background-size: 22px 22px, 22px 22px;
+    background-image: linear-gradient(var(--kratka) 1px, transparent 1px), linear-gradient(90deg, var(--kratka) 1px, transparent 1px); }
+  .lk-tytul { font-size: 1.1rem; }
+  .lk-zapis { font-size: 1.3rem; }
+  .lk-narracja { flex-direction: column; align-items: stretch; }
+  .lk-mowa { flex-direction: row; justify-content: center; gap: 12px; }
+  .lk-narracja p { font-size: 1.1rem; }
+  .lk-przyciski .btn { min-width: 0; flex: 1; padding-left: 8px; padding-right: 8px; }
+  .lk-proba, .lk-proba .odp { font-size: 1.9rem; }
+  .lk-opcja { min-width: 72px; font-size: 1.5rem; }
+  .lk-regula { flex-direction: column; align-items: stretch; }
+  .lk-regula-rys { width: 100%; }
+  .lk-siatka { grid-template-columns: 1fr; }
+}
+@media print { #ekran-lekcje { display: none !important; } }
+
+/* ---------- myślenie przestrzenne (przestrzen.js) ---------- */
+.formularz:not(.tryb-przestrzen) .karta-przestrzen { display: none; }
+.formularz.tryb-przestrzen .karta-dzialania, .formularz.tryb-przestrzen .karta-poziom, .formularz.tryb-przestrzen .karta-liczba,
+.formularz.tryb-przestrzen .blok-zagadki, .formularz.tryb-przestrzen .karta-duza, .formularz.tryb-przestrzen .karta-pisemne { display: none; }
+.karta-przestrzen h2 { margin-top: 18px; }
+.karta-przestrzen h2:first-child { margin-top: 0; }
+.lista-zadan.lista-przestrzen { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.zadanie.przestrzen { display: flex; flex-direction: column; gap: 10px; }
+.zadanie.przestrzen .pr-pytanie { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.4; flex: 1; padding-right: 36px; }
+.zadanie.przestrzen .pr-pytanie-wiersz { flex-direction: row; align-items: flex-start; }
+.pr-rysunek { display: flex; justify-content: center; }
+.pr-rysunek .pr-svg { width: 100%; max-width: 380px; height: auto; }
+.pr-rysunek-klocki .pr-svg { max-width: 300px; }
+.pr-opcje { grid-template-columns: repeat(2, 1fr); }
+.opcja.pr-opcja { display: flex; align-items: center; gap: 8px; justify-content: flex-start; font-size: 1.05rem; padding: 4px 10px; min-height: 52px; text-align: left; }
+.opcja.pr-opcja .pr-ikona { flex: none; background: #fff; border-radius: 8px; }
+.opcja.pr-zla, .opcja.pr-zla.wybrana { background: #fde7e7; border-color: var(--zle-ramka, #e57373); color: #b71c1c; text-decoration: line-through; }
+.pr-program { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; }
+.pr-program-et { font-weight: 700; color: #5a6680; }
+.pr-ruch { font-size: 1.35rem; font-weight: 800; padding: 2px 10px; border: 2px solid #8fa0bf; border-radius: 10px; background: #fff; white-space: nowrap; }
+.pr-siatka { --n: 5; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 2.9rem)); gap: 0; justify-content: center;
+  border: 2px solid #8fa0bf; border-radius: 6px; overflow: hidden; align-self: center; background: #fffef8; }
+.opcja.pr-kratka { min-height: 0; aspect-ratio: 1; padding: 0; border: 1px solid #c9d3e6; border-radius: 0; background: transparent;
+  display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+.opcja.pr-kratka:hover:not(:disabled) { background: #eef4ff; border-color: #c9d3e6; }
+.opcja.pr-kratka.wybrana { background: #c8ecc9; border-color: #2e9d5b; box-shadow: inset 0 0 0 3px #2e9d5b; }
+.opcja.pr-kratka.wybrana::after { content: "★"; color: #e0a800; font-size: 1.4rem; }
+.opcja.pr-kratka.pr-start.wybrana::after { content: none; }
+.opcja.pr-kratka.wykluczona { background: repeating-linear-gradient(45deg, #eceff3 0 5px, #e0e4ea 5px 10px); text-decoration: none; }
+.opcja.pr-kratka.pr-zla { background: #fde7e7; box-shadow: inset 0 0 0 3px var(--zle-ramka, #e57373); }
+.opcja.pr-kratka .pr-robot { width: 2.4rem; height: 2.4rem; max-width: 96%; max-height: 96%; }
+.zadanie.ok .opcja.pr-kratka:not(.wybrana) { opacity: 1; }
+.zadanie.ok .opcja.pr-kratka.wybrana { background: #c8ecc9; }
+@media (max-width: 520px) {
+  .pr-opcje { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .opcja.pr-opcja { font-size: .95rem; gap: 5px; padding: 4px 6px; }
+  .pr-siatka { grid-template-columns: repeat(var(--n), minmax(0, 2.5rem)); }
+}
+/* wydruk */
+.kartka .dr-zagadki.dr-przestrzen-lista { grid-template-columns: repeat(2, 1fr); }
+.kartka .dr-przestrzen { display: flex; flex-direction: column; gap: 2mm; }
+.kartka .dr-przestrzen .pr-pytanie { font-size: 1.15rem; padding-right: 0; }
+.kartka .dr-przestrzen .pr-ruch { border-color: #666; }
+.kartka .dr-przestrzen .dr-opcje { display: flex; flex-wrap: wrap; gap: 2mm 5mm; font-size: 1.1rem; }
+.kartka .dr-przestrzen .dr-opcja { display: inline-flex; align-items: center; }
+.kartka .dr-przestrzen .dr-opcja.dr-odp-klucz { color: #0b4fb3; font-weight: 800; outline: 2px solid #0b4fb3; border-radius: 6px; padding: 0 1mm; }
+.kartka .dr-przestrzen .dr-okienko { width: 2.4em; height: 1.6em; font-size: 1.4rem; text-align: center; }
+.kartka .dr-przestrzen .dr-okienko.dr-odp-klucz { color: #0b4fb3; font-weight: 800; border-color: #0b4fb3; }
+
+/* ==================== Tematy z klas 1–3: 🕐 zegar, 🪙 pieniądze (tematy.js, zegar.js, pieniadze.js) ==================== */
+.karta-temat { display: none; }
+.formularz.tryb-temat[data-temat="zegar"] .karta-temat[data-temat="zegar"],
+.formularz.tryb-temat[data-temat="pieniadze"] .karta-temat[data-temat="pieniadze"] { display: block; }
+.formularz.tryb-temat .karta-dzialania, .formularz.tryb-temat .karta-poziom, .formularz.tryb-temat .karta-liczba,
+.formularz.tryb-temat .blok-zagadki, .formularz.tryb-temat .karta-duza, .formularz.tryb-temat .karta-pisemne,
+.formularz.tryb-temat .karta-przestrzen { display: none; }
+.karta-temat h2 { margin-top: 18px; }
+.karta-temat h2:first-child { margin-top: 0; }
+.tm-wybor-rodzaje { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+.tm-rodzaj { align-items: flex-start; background: #f8fbff; border: 2px solid var(--szary); border-radius: 12px; padding: 8px 10px; }
+.tm-rodzaj > span { display: flex; flex-direction: column; gap: 2px; }
+.tm-rodzaj small { font-size: .85rem; font-weight: 400; color: var(--tekst-2); }
+.tm-poziomy { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tm-btn-druk { margin-top: 6px; }
+
+.lista-zadan.lista-temat { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
+.tm-karta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tm-polecenie-wiersz { display: flex; align-items: flex-start; justify-content: center; gap: 8px; width: 100%; padding: 0 18px; }
+.tm-polecenie { margin: 0; font-size: 1.2rem; font-weight: 600; text-align: center; line-height: 1.35; }
+.tm-polecenie-wiersz .btn-czytaj { flex: none; padding: 2px 8px; }
+.tm-druk { display: none; }
+.tm-karta .odp.tm-pole { width: 2.1em; height: 1.5em; font-size: 1.9rem; }
+.tm-jedn { font-size: 1.3rem; font-weight: 700; color: var(--tekst-2); }
+.tm-odp-wiersz { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.tm-odp-czas { display: flex; align-items: flex-start; justify-content: center; gap: 6px; }
+.tm-okno { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tm-okno small { font-size: .78rem; color: var(--tekst-2); }
+.tm-dwukropek { font-size: 2rem; font-weight: 700; line-height: 1.4; }
+.tm-odp-trwanie, .tm-odp-kwota { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+
+/* zegar */
+.tm-tarcza-wiersz { display: flex; justify-content: center; }
+.tm-tarcza { display: block; width: 190px; height: 190px; }
+.tm-tarcza-ustaw { width: 220px; height: 220px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.tm-tarcza-ustaw.tm-ciagnie { cursor: grabbing; }
+.tm-tarcza-ustaw.tm-nieruszone .tm-wsk { opacity: .35; }
+.tm-tarcza-ustaw.tm-zle-h .tm-wsk-h line:last-child, .tm-tarcza-ustaw.tm-zle-m .tm-wsk-m line:last-child { stroke: #e53935; }
+.zadanie.ok .tm-tarcza-ustaw { cursor: default; }
+.tm-sterowanie { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.tm-ster { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.tm-ster-h > span { color: #2b59c3; }
+.tm-ster-m > span { color: #c25e00; }
+.tm-zm { min-width: 2.6rem; font-size: 1.25rem; font-weight: 700; }
+.tm-led-wiersz { display: flex; justify-content: center; }
+.tm-led { font-family: Consolas, "Courier New", monospace; font-size: 2.4rem; font-weight: 700; letter-spacing: 2px; background: #16202e; color: #7dffa0; padding: 6px 18px; border-radius: 10px; }
+.tm-male { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tm-mala { display: flex; flex-direction: column; align-items: center; font-weight: 600; }
+.tm-tarcza-mala { width: 116px; height: 116px; }
+.tm-trwa { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1.15rem; background: #fff6d6; border: 1px solid #f0d27a; border-radius: 12px; padding: 10px 14px; }
+
+/* pieniądze */
+.tm-pieniadze { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.tm-pien { display: inline-flex; line-height: 0; }
+.tm-pien svg { display: block; }
+.tm-portfel { background: #fbf6ec; border: 2px dashed #d9c49a; border-radius: 14px; padding: 8px; }
+.tm-portfel .tm-pien { cursor: pointer; border: 3px solid transparent; border-radius: 12px; padding: 3px; transition: transform .15s, background .15s; }
+.tm-portfel .tm-pien:hover { transform: translateY(-2px); }
+.tm-portfel .tm-pien.wybrana { border-color: #2e9d5b; background: #dff3e3; transform: translateY(-4px); }
+.tm-portfel .tm-pien:focus-visible { outline: 3px solid var(--glowny); outline-offset: 1px; }
+.tm-zablokowany .tm-portfel .tm-pien { cursor: default; transform: none; }
+.tm-etykieta-portfel, .tm-placisz { margin: 0; font-size: .95rem; color: var(--tekst-2); text-align: center; }
+.tm-placisz:empty { display: none; }
+.tm-metka { display: inline-block; background: #fff6d6; border: 2px solid #f0d27a; border-radius: 10px; padding: 4px 12px; font-size: 1.4rem; font-weight: 700; }
+.tm-rownanie { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 1.6rem; font-weight: 700; }
+.tm-rownanie .znak { color: var(--glowny-ciemny); }
+.tm-kwota { font-size: 1.7rem; }
+.tm-przypomnienie { margin: 0; font-size: .9rem; color: var(--tekst-2); }
+.tm-sklep { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.tm-produkt, .tm-placi { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; }
+.tm-ikona-produktu { font-size: 3rem; line-height: 1; }
+.tm-cennik { background: #fff; border: 2px solid var(--szary); border-radius: 12px; padding: 8px 12px; min-width: min(240px, 100%); }
+.tm-cennik-tytul { font-weight: 700; margin-bottom: 4px; }
+.tm-cennik-poz { display: grid; grid-template-columns: 2rem 1fr auto; gap: 6px; align-items: center; padding: 2px 0; font-size: 1.1rem; border-bottom: 1px dotted var(--szary); }
+.tm-cennik-poz:last-child { border-bottom: 0; }
+.tm-cennik-ikona { font-size: 1.4rem; }
+.tm-cennik-poz.tm-cennik-kup { background: #fff3c4; border-radius: 6px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tm-cennik-znak { color: #2e9d5b; font-weight: 800; }
+
+@media (max-width: 520px) {
+  .tm-tarcza-ustaw { width: 200px; height: 200px; }
+  .tm-karta .odp.tm-pole { font-size: 1.7rem; }
+  .tm-polecenie { font-size: 1.1rem; }
+}
+
+/* wydruk (karta pracy) */
+.kartka .tm-druk { display: inline; }
+.kartka .tm-ekran { display: none !important; }
+.kartka .dr-zagadki.dr-temat { grid-template-columns: repeat(3, 1fr); }
+.kartka .dr-zagadki.dr-temat-pieniadze { grid-template-columns: repeat(2, 1fr); }
+.kartka .dr-zagadka.tm-karta { gap: 6px; }
+.kartka .tm-r-zegar-ustaw:not(.dr-klucz-karta) .tm-wsk { display: none; }
+.kartka .tm-sterowanie { display: none; }
+.kartka .tm-tarcza-ustaw.tm-nieruszone .tm-wsk { opacity: 1; }
+.kartka .tm-led { background: #fff; color: #111; border: 2px solid #333; }
+.kartka .tm-portfel { background: #fff; border-color: #bbb; }
+.kartka .tm-portfel .tm-pien.wybrana { border-color: #0b4fb3; background: #eef4ff; transform: none; }
+.kartka .tm-metka, .kartka .tm-trwa { background: #fff; border-color: #999; }
+.kartka .dr-przestrzen .pr-svg { max-width: 300px; }
+.kartka .dr-przestrzen .pr-rysunek-klocki .pr-svg { max-width: 230px; }
+.kartka .dr-przestrzen .pr-rysunek-siatka .pr-svg { max-width: 250px; }
+.kartka .dr-przestrzen.dr-klucz-karta .pr-pytanie { font-size: 1rem; }
+
+/* ---------- Tematy z klas 1–3, część 2: 📏 Miary, 📅 Kalendarz, 👣 Zadania na dwa kroki (js/miary.js, js/kalendarz.js, js/dwakroki.js) ---------- */
+.formularz.tryb-temat[data-temat="miary"] .karta-temat[data-temat="miary"],
+.formularz.tryb-temat[data-temat="kalendarz"] .karta-temat[data-temat="kalendarz"],
+.formularz.tryb-temat[data-temat="dwakroki"] .karta-temat[data-temat="dwakroki"] { display: block; }
+
+/* wybór z opcji (tematy.js: T.opcje) */
+.tm-opcje { margin-top: 4px; }
+.opcja.tm-opcja { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 1.1rem; padding: 4px 6px; user-select: none; }
+.opcja.tm-opcja.tm-zla { background: #fde7e7; border-color: var(--zle-ramka, #e57373); color: #b71c1c; }
+.opcja.tm-opcja.tm-zablokowana { cursor: default; pointer-events: none; }
+.tm-opcje-dni { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }   /* po 2 dni w rzędzie – nie wychodzą poza kartę (uwaga rodzica 06.12) */
+.tm-opcje-mies { grid-template-columns: repeat(3, 1fr); }
+.tm-opcje-mies .opcja.tm-opcja { font-size: .95rem; min-height: 44px; padding: 2px; }
+.tm-opcje-rzym .opcja.tm-opcja { font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; letter-spacing: 1px; }
+
+/* miary */
+.tm-miara-rys, .tm-kal-rys { display: flex; justify-content: center; }
+.tm-miara-svg, .tm-kal-svg { max-width: 100%; height: auto; }
+.tm-linijka .tm-miara-svg { width: 480px; }
+.tm-waga .tm-miara-svg { width: 400px; }
+.tm-naczynia .tm-miara-svg { max-height: 190px; width: auto; }
+
+/* kalendarz */
+.tm-kal-dzis { align-self: center; display: flex; align-items: baseline; gap: 10px; padding: 6px 16px; border: 2px solid #d83a3a; border-radius: 12px; background: #fff; font-size: 1.4rem; }
+.tm-kal-dzis-et { font-size: .9rem; font-weight: 700; color: #d83a3a; text-transform: uppercase; }
+.tm-kal-data { align-self: center; font-size: 1.7rem; padding: 4px 14px; border: 2px dashed #8a93a3; border-radius: 10px; background: #fff; }
+.tm-rzym { font-family: Georgia, 'Times New Roman', serif; font-size: 2.2rem; letter-spacing: 2px; }
+.tm-kal-svg { width: 340px; }
+
+/* zadania na dwa kroki */
+.tm-r-dk-zakupy .tm-polecenie, .tm-r-dk-zmiana .tm-polecenie, .tm-r-dk-porownaj .tm-polecenie { font-size: 1.15rem; line-height: 1.45; text-align: left; }
+.tm-dk-odp { display: flex; flex-direction: column; gap: 8px; }
+.lista-zadan .tm-karta.tm-dwakroki { grid-column: 1 / -1; }   /* całe zdania – karta na całą szerokość */
+.tm-dwakroki .tm-polecenie-wiersz { justify-content: space-between; }
+.tm-dwakroki .tm-dk-odp { align-items: flex-start; align-self: stretch; }
+.tm-dk-krok { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.tm-dwakroki .tm-dk-odp.tm-dk-dwa { flex-direction: row; flex-wrap: wrap; column-gap: 28px; align-items: flex-start; }
+.tm-dk-dwa .tm-dk-krok { flex: 1 1 300px; }
+.tm-dk-pyt { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem; color: var(--tekst-2); }
+.tm-dk-zdanie { margin: 0 0 0 2.4rem; font-size: 1.3rem; line-height: 2.4; }
+.tm-dk-zdanie .odp.tm-pole { font-size: 1.6rem; vertical-align: middle; margin: 0 4px; }
+.tm-dk-nr { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--glowny); color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+@media (max-width: 520px) {
+  .tm-dk-zdanie { margin-left: 0; font-size: 1.15rem; }
+  .tm-opcje-mies { grid-template-columns: repeat(3, 1fr); }
+  .opcja.tm-opcja { font-size: 1rem; }
+}
+
+/* wydruk */
+.kartka .dr-zagadki.dr-temat-miary, .kartka .dr-zagadki.dr-temat-kalendarz { grid-template-columns: repeat(2, 1fr); }
+.kartka .dr-zagadki.dr-temat-dwakroki { grid-template-columns: 1fr; }
+.kartka .tm-dk-zdanie { font-size: 1.15rem; line-height: 2.1; margin-left: 2rem; }
+.kartka .tm-dk-pyt { font-size: 1.05rem; color: #111; }
+.kartka .opcja.tm-opcja { min-height: 0; padding: 1mm 1.5mm; font-size: .95rem; border: 1px solid #999; background: #fff; color: #111; }
+.kartka .opcja.tm-opcja.wybrana { color: #0b4fb3; font-weight: 800; border: 2px solid #0b4fb3; background: #eef4ff; }
+.kartka .tm-opcje { gap: 1.5mm; }
+.kartka .tm-kal-svg { width: 100%; max-width: 280px; }
+.kartka .tm-linijka .tm-miara-svg { width: 100%; }
+.kartka .tm-waga .tm-miara-svg { width: 100%; max-width: 320px; }
+.kartka .tm-naczynia .tm-miara-svg { max-height: 130px; }
+.kartka .tm-kal-dzis, .kartka .tm-kal-data { border-color: #666; }
+.kartka .tm-dk-miejsce.tm-druk { display: block; margin: 2mm 0 0; color: #777; font-size: .9rem; }
+.kartka .tm-dk-nr { background: #fff; color: #111; border: 1.5px solid #333; }
+.kartka .tm-dk-dwa .tm-dk-krok { flex-basis: 40%; }
+
+/* zegar: większe tarcze – upływ czasu i „co minutę” (karty .tm-duza), na szerokim ekranie 2 takie zadania w rzędzie */
+@media (min-width: 900px) {
+  .lista-zadan.lista-temat-zegar { grid-template-columns: repeat(6, 1fr); }
+  .lista-zadan.lista-temat-zegar > .zadanie { grid-column: span 2; }
+  .lista-zadan.lista-temat-zegar > .zadanie.tm-duza { grid-column: span 3; }
+  .lista-zadan.lista-temat-zegar > .zadanie:not(.tm-duza) + .zadanie.tm-duza { grid-column: 1 / span 3; }   /* duża po zwykłej – od nowego rzędu */
+}
+.tm-duza .tm-tarcza, .tm-duza .tm-tarcza-ustaw { width: 260px; height: 260px; }
+/* zegar: tarcze tej samej wielkości i na tej samej wysokości w rzędzie – polecenie ma stałą wysokość (3 wiersze, w dużej karcie 2) */
+.lista-temat-zegar .zadanie:not(.tm-duza) .tm-tarcza, .lista-temat-zegar .zadanie:not(.tm-duza) .tm-tarcza-ustaw { width: 210px; height: 210px; }
+@media (min-width: 600px) {
+  .lista-temat-zegar .tm-polecenie-wiersz { min-height: 4.9rem; align-items: center; }
+  .lista-temat-zegar .tm-duza .tm-polecenie-wiersz { min-height: 3.3rem; }
+}
+.tm-duza .tm-tarcza-mala { width: 170px; height: 170px; }
+.tm-duza .tm-male { gap: 24px; }
+@media (max-width: 520px) {
+  .tm-duza .tm-tarcza, .tm-duza .tm-tarcza-ustaw { width: 240px; height: 240px; }
+  .tm-duza .tm-tarcza-mala { width: 128px; height: 128px; }
+  .tm-duza .tm-male { gap: 10px; }
+}
+
+/* ---------- Tematy z klas 1–3, część 3: 💯 Liczby do 1000, ✖️ Kolejność działań, 🍪 Dzielenie z resztą (js/tysiac.js, js/kolejnosc.js, js/reszta.js) ---------- */
+.formularz.tryb-temat[data-temat="tysiac"] .karta-temat[data-temat="tysiac"],
+.formularz.tryb-temat[data-temat="kolejnosc"] .karta-temat[data-temat="kolejnosc"],
+.formularz.tryb-temat[data-temat="reszta"] .karta-temat[data-temat="reszta"] { display: block; }
+
+.tm-ty-rys { display: flex; justify-content: center; }
+.tm-ty-svg { max-width: 100%; height: auto; width: 460px; }
+.tm-ty-rozklad { display: flex; align-items: flex-end; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.tm-ty-kol { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tm-ty-kol .tm-jedn { font-size: .9rem; }
+.tm-ty-kol-S .tm-jedn { color: #2b59c3; } .tm-ty-kol-D .tm-jedn { color: #c25e00; } .tm-ty-kol-J .tm-jedn { color: #2e7d32; }
+.tm-ty-por .tm-ty-opis { font-size: 1.15rem; max-width: 12em; }
+.tm-ty-luka { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6em; padding: 0 .2em; border: 2px dashed #aab4c5; border-radius: 10px; color: var(--glowny-ciemny); }
+.tm-opcje-znak { grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 280px; margin-left: auto; margin-right: auto; }
+.tm-opcje-znak .opcja.tm-opcja { font-size: 1.8rem; }
+.tm-ko-wyr { font-family: Consolas, 'Courier New', monospace; letter-spacing: .5px; }
+.tm-opcje-ko { grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
+.tm-opcje-ko .opcja.tm-opcja { font-family: Consolas, 'Courier New', monospace; font-size: 1.15rem; }
+
+.kartka .dr-zagadki.dr-temat-tysiac, .kartka .dr-zagadki.dr-temat-reszta { grid-template-columns: repeat(2, 1fr); }
+.kartka .dr-zagadki.dr-temat-kolejnosc { grid-template-columns: repeat(2, 1fr); }
+.kartka .tm-ty-svg { width: 100%; max-width: 300px; }
+.kartka .tm-ty-luka { border-color: #888; }
+.kartka .tm-opcje-znak .opcja.tm-opcja { font-size: 1.3rem; }
+.tm-r-r-tresc .tm-polecenie { font-size: 1.15rem; line-height: 1.45; text-align: left; }
+
+/* Miary – „Co jest cięższe?” (wybór jednej z dwóch rzeczy z wagi) */
+.tm-opcje-rzecz { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 320px; margin-left: auto; margin-right: auto; }
+.tm-opcje-rzecz .opcja.tm-opcja { font-size: 1.2rem; min-height: 48px; }
+
+/* ⚖️ Ważenie (js/wazenie.js) – duża waga na całą szerokość, ruchome części płynnie się przesuwają */
+.formularz.tryb-temat[data-temat="wazenie"] .karta-temat[data-temat="wazenie"] { display: block; }
+#dialog-tekst { white-space: pre-line; }   /* akapity w dłuższych komunikatach (np. żart z WIEDZĄ) */
+.wz-zart-info { margin: 8px auto 0; max-width: 640px; padding: 10px 14px; background: #fff8dc; border: 2px solid #e0a800; border-radius: 12px; white-space: pre-line; text-align: left; }
+.lista-zadan.lista-temat-wazenie { grid-template-columns: 1fr; }
+.lista-zadan .tm-karta.tm-wazenie { grid-column: 1 / -1; }
+.wz-uklad { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; width: 100%; }
+.wz-rys { flex: 1 1 520px; max-width: 760px; }
+.wz-svg { width: 100%; height: auto; display: block; }
+.wz-belka { transform-box: view-box; transform-origin: 380px 74px; transition: transform .7s ease; }
+.wz-lewa, .wz-prawa { transition: transform .7s ease; }
+.wz-na-szalce { cursor: pointer; }
+.wz-na-szalce:hover path, .wz-na-szalce:focus path { filter: brightness(1.25); }
+.wz-taca { flex: 0 1 260px; background: #fff; border: 2px solid var(--szary); border-radius: 14px; padding: 8px 10px; }
+.wz-taca-tytul { margin: 0 0 6px; font-weight: 700; font-size: .95rem; text-align: center; }
+.wz-taca-siatka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.wz-odw { display: flex; align-items: center; justify-content: center; padding: 4px; background: #f4f6fa; border: 2px solid #d5dbe6; border-radius: 10px; cursor: pointer; min-height: 64px; }
+.wz-odw:hover:not(:disabled) { background: #e8eefb; border-color: var(--glowny, #3a7bd5); }
+.wz-odw:disabled { opacity: .5; cursor: default; }
+.wz-stan { min-height: 1.6em; margin: 4px 0; font-weight: 700; text-align: center; color: #5c6677; }
+.wz-rownowaga .wz-stan { color: #2e9d5b; }
+.wz-karta input.tm-pole:disabled { background: #eef0f4; border-style: dotted; }
+@media (max-width: 520px) { .wz-taca-siatka { grid-template-columns: repeat(4, 1fr); } .wz-taca { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .wz-belka, .wz-lewa, .wz-prawa { transition: none; } }

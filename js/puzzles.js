@@ -625,6 +625,8 @@
   Z.karta = function (t, i) {
     if (t.duza && window.Duze) return window.Duze.karta(t, i);   // duża zagadka (big-puzzles.js)
     if (t.pisemne && window.Pisemne) return window.Pisemne.karta(t, i);   // działanie pisemne (pisemne.js)
+    if (t.temat && window.Tematy) return window.Tematy.karta(t, i);   // tematy z klas 1–3: zegar, pieniądze (tematy.js)
+    if (t.przestrzen && window.Przestrzen) return window.Przestrzen.karta(t, i);   // myślenie przestrzenne (przestrzen.js)
     var k = el('div', { class: 'zadanie zagadka zg-' + t.rodzaj });
     k.dataset.nr = i;
     k.appendChild(el('span', { class: 'nr', text: (i + 1) + '.' }));
@@ -958,6 +960,8 @@
   Z.podpowiedz = function (s, nr) {
     if (s.zadania[nr].duza && window.Duze) return window.Duze.podpowiedz(s, nr);
     if (s.zadania[nr].pisemne && window.Pisemne) return window.Pisemne.podpowiedz(s, nr);
+    if (s.zadania[nr].temat && window.Tematy) return window.Tematy.podpowiedz(s, nr);
+    if (s.zadania[nr].przestrzen && window.Przestrzen) return window.Przestrzen.podpowiedz(s, nr);
     var t = s.zadania[nr], h = PODP[t.rodzaj](s, nr, t);
     h.zagadka = true;
     h.rodzaj = t.rodzaj;
