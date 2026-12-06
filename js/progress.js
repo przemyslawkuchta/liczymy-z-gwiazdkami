@@ -109,7 +109,8 @@
     grupa(zle.filter(function (z) { return z.typ === 'odejmowanie' && z.zero; }), 'Pożyczanie przez zero – zero zamienia się w 9, np. ');
     grupa(zle.filter(function (z) { return z.typ === 'odejmowanie' && z.prz && !z.zero; }), 'Odejmowanie z pożyczką – po pożyczce cyfra z lewej jest mniejsza o 1, np. ');
     grupa(zle.filter(function (z) { return z.typ === 'mnozenie' && z.prz; }), 'Mnożenie z przeniesieniem – najpierw pomnóż, potem dodaj cyfrę z kratki, np. ');
-    grupa(zle.filter(function (z) { return !z.prz; }), 'Licz spokojnie kolumna po kolumnie, np. ');
+    grupa(zle.filter(function (z) { return z.typ === 'dzielenie'; }), 'Dzielenie pisemne – ile razy się mieści, mnożę, odejmuję, spisuję kolejną cyfrę, np. ');
+    grupa(zle.filter(function (z) { return z.typ !== 'dzielenie' && !z.prz; }), 'Licz spokojnie kolumna po kolumnie, np. ');
     if (!dobrze.length) dobrze.push('Wszystkie działania policzone – to już sukces! 🙂');
     return { dobrze: dobrze, cwiczyc: cwiczyc };
   }

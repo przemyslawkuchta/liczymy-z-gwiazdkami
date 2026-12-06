@@ -186,7 +186,7 @@
       var t0 = zagadki[0][0];
       var duza = !!t0.duza, pis = !!t0.pisemne;
       var nazwa = pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Wyzwania: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
-      var instr = pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
+      var instr = pis ? Pisemne.instrukcjaDruku(zagadki.map(function (x) { return x[0]; }))
         : duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
       wynik.push({
         tytul: function () {

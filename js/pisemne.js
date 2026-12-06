@@ -11,10 +11,10 @@
 
   var P = {};
   var MI = '−';
-  P.ZNAK = { dodawanie: '+', odejmowanie: MI, mnozenie: '×' };
-  P.RODZAJ = { dodawanie: 'p-dod', odejmowanie: 'p-odj', mnozenie: 'p-mn1' };
-  P.NAZWY = { 'p-dod': 'Dodawanie pisemne', 'p-odj': 'Odejmowanie pisemne', 'p-mn1': 'Mnożenie pisemne' };
-  P.SLOWO = { dodawanie: 'dodawanie', odejmowanie: 'odejmowanie', mnozenie: 'mnożenie' };
+  P.ZNAK = { dodawanie: '+', odejmowanie: MI, mnozenie: '×', dzielenie: ':' };
+  P.RODZAJ = { dodawanie: 'p-dod', odejmowanie: 'p-odj', mnozenie: 'p-mn1', dzielenie: 'p-dz' };
+  P.NAZWY = { 'p-dod': 'Dodawanie pisemne', 'p-odj': 'Odejmowanie pisemne', 'p-mn1': 'Mnożenie pisemne', 'p-dz': 'Dzielenie pisemne' };
+  P.SLOWO = { dodawanie: 'dodawanie', odejmowanie: 'odejmowanie', mnozenie: 'mnożenie', dzielenie: 'dzielenie' };
   P.LICZBY = [4, 6, 8];
   P.DOMYSLNE = { dzialania: ['dodawanie'], zakres: 100, przeniesienie: true, przezZero: false, liczba: 6 };
   // Etap 2: mnożenie (i dzielenie) mają własny układ siatki (P.uklad) – pola to nie tylko cyfry wyniku.
@@ -73,9 +73,23 @@
   // Przeniesienia „do zapamiętania” (nad kolejną cyfrą) – bez ostatniej kolumny, której wynik piszemy w całości.
   function przenMn(a, b) { return P.analizaMn(a, b).filter(function (k) { return !k.tylkoPrzen && !k.ost && k.cout; }).length; }
 
+  // Dzielenie przez liczbę jednocyfrową (od lewej): kroki { p (ostatnia cyfra liczby P od lewej), P, q, m = q·b, r = P − m, ost, spis }.
+  P.analizaDz = function (a, b) {
+    var D = String(a).split('').map(Number), p = 0, cur = D[0], w = [];
+    while (cur < b && p < D.length - 1) { p++; cur = cur * 10 + D[p]; }
+    for (;;) {
+      var q = Math.floor(cur / b), m = q * b, ost = p === D.length - 1;
+      w.push({ p: p, P: cur, q: q, m: m, r: cur - m, ost: ost, spis: ost ? null : D[p + 1] });
+      if (ost) break;
+      p++; cur = (cur - m) * 10 + D[p];
+    }
+    return w;
+  };
+
   P.analiza = function (t) { return t.typ === 'dodawanie' ? P.analizaDod(t.a, t.b) : P.analizaOdj(t.a, t.b); };
   P.ilePrzeniesien = function (typ, a, b) {
     if (typ === 'mnozenie') return przenMn(a, b);
+    if (typ === 'dzielenie') return P.analizaDz(a, b).filter(function (k) { return k.r > 0; }).length;   // „reszta w kroku”
     return typ === 'dodawanie' ? P.analizaDod(a, b).filter(function (k) { return k.cout; }).length
       : P.analizaOdj(a, b).filter(function (k) { return k.pozycz; }).length;
   };
@@ -108,10 +122,19 @@
   function losujMn(z) {
     return [z <= 100 ? li(12, 99) : li(102, 999), li(2, 9)];
   }
+  // Dzielenie bez reszty: do 100 – dzielna dwucyfrowa, do 1000 – trzycyfrowa; wynik co najmniej 10, bez zer
+  // w środku wyniku (każdy krok to prawdziwe „ile razy się mieści”).
+  function losujDz(z) {
+    var b = li(2, 9), od = z <= 100 ? 10 : Math.max(12, Math.ceil(100 / b)), doq = Math.floor((z <= 100 ? 99 : 999) / b);
+    if (doq < od) return null;
+    var q = li(od, doq);
+    return String(q).indexOf('0') >= 0 ? null : [q * b, b];
+  }
   var LOSUJ = {
     dodawanie: function (u) { return losujDod(u.zakres); },
     odejmowanie: function (u) { return losujOdj(u.zakres, u.przezZero); },
-    mnozenie: function (u) { return losujMn(u.zakres); }
+    mnozenie: function (u) { return losujMn(u.zakres); },
+    dzielenie: function (u) { return losujDz(u.zakres); }
   };
   function wynikDz(op, a, b) { return op === 'dodawanie' ? a + b : op === 'odejmowanie' ? a - b : op === 'mnozenie' ? a * b : a / b; }
   function kluczDz(op, a, b) { return ({ dodawanie: 'pd:', odejmowanie: 'po:', mnozenie: 'pm:', dzielenie: 'pz:' })[op] + a + ':' + b; }
@@ -199,7 +222,7 @@
 
   P.opisUstawien = function (u) {
     u = P.ustawienia(u);
-    var dz = u.dzialania.map(function (op) { return P.SLOWO[op] + (op === 'mnozenie' ? ' przez liczbę jednocyfrową' : ''); });
+    var dz = u.dzialania.map(function (op) { return P.SLOWO[op] + (op === 'mnozenie' || op === 'dzielenie' ? ' przez liczbę jednocyfrową' : ''); });
     dz = dz.length > 1 ? dz.slice(0, -1).join(', ') + ' i ' + dz[dz.length - 1] : dz.join('');
     return 'Pisemnie: ' + dz + ' do ' + u.zakres + (u.przeniesienie ? ', z przeniesieniem' + (u.dzialania.indexOf('odejmowanie') >= 0 ? ' / pożyczką' : '') : ', bez przeniesień') +
       (u.przezZero ? ', pożyczanie przez zero' : '');
@@ -209,11 +232,21 @@
     var odj = (lista || []).some(function (t) { return t.typ === 'odejmowanie'; });
     var dod = (lista || []).some(function (t) { return t.typ === 'dodawanie'; });
     var mn = (lista || []).some(function (t) { return t.typ === 'mnozenie'; });
+    var dz = (lista || []).some(function (t) { return t.typ === 'dzielenie'; });
+    if (dz && !dod && !odj && !mn) return 'Dziel od lewej strony: ile razy dzielnik mieści się w liczbie – ta cyfra idzie nad kreskę. Potem mnożę, odejmuję i spisuję w dół kolejną cyfrę. Wpisuj cyfry w kratki po kolei.';
     return 'Licz od prawej strony: najpierw jedności, potem dziesiątki' + ((lista || []).some(function (t) { return t.ncol > 2; }) ? ' i setki' : '') +
       '. Wpisuj wynik cyfra po cyfrze pod kreską.' +
       (dod ? ' Przy dodawaniu dotknij kratki nad kolumną, żeby zapisać przeniesioną jedynkę.' : '') +
       (odj ? ' Przy odejmowaniu dotknij górnej cyfry, od której pożyczasz – skreślisz ją.' : '') +
-      (mn ? ' Przy mnożeniu przeniesioną cyfrę możesz wpisać w małą kratkę nad kolumną.' : '');
+      (mn ? ' Przy mnożeniu przeniesioną cyfrę możesz wpisać w małą kratkę nad kolumną.' : '') +
+      (dz ? ' Przy dzieleniu idź od lewej: ile razy się mieści (nad kreską), mnożę, odejmuję, spisuję kolejną cyfrę.' : '');
+  };
+
+  // Polecenie na wydruku (karta ucznia).
+  P.instrukcjaDruku = function (lista) {
+    var dz = (lista || []).some(function (t) { return t.typ === 'dzielenie'; });
+    return dz ? 'Policz pisemnie. Dodawanie, odejmowanie i mnożenie – od prawej strony, dzielenie – od lewej (wynik nad kreską). Przeniesienia zapisuj nad cyframi.'
+      : 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.';
   };
 
   // ------------------------------------------------------------------ pomoc: przeniesienia i pożyczki
@@ -453,11 +486,37 @@
     return { N: N, R: 4, kom: kom, kr: kr, pola: pola, rzPrzen: 1, col: col };
   }
 
+  // Dzielenie „kreską nad liczbą”: wynik nad kreską, pod dzielną kolejne kroki (iloczyn, różnica i spisana cyfra).
+  // Kolumna 1 – miejsce na minus, potem cyfry dzielnej, dwukropek i dzielnik.
+  function ukladDz(a, b) {
+    var D = String(a).split('').map(Number), L = D.length, N = L + 3;
+    var col = function (p) { return p + 2; };            // p – pozycja cyfry dzielnej od lewej
+    var kom = [], kr = [], pola = [], kroki = P.analizaDz(a, b);
+    D.forEach(function (d, p) { kom.push({ r: 2, col: col(p), rodz: 'c', t: String(d) }); });
+    kom.push({ r: 2, col: L + 2, rodz: 'znak', t: ':' });
+    kom.push({ r: 2, col: L + 3, rodz: 'c', t: String(b) });
+    kr.push({ r: 2, c1: col(0), c2: col(L - 1) });          // kreska nad dzielną – nad nią wynik
+    kroki.forEach(function (k, i) {
+      var rm = 3 + 2 * i, rr = 4 + 2 * i, M = String(k.m), st = k.p - M.length + 1, lenP = String(k.P).length;
+      pola.push({ odp: k.q, r: 1, col: col(k.p), c: L - 1 - k.p, f: 'q', k: i });
+      kom.push({ r: rm, col: col(st) - 1, rodz: 'znak', t: MI });
+      M.split('').forEach(function (d, j) { pola.push({ odp: +d, r: rm, col: col(st + j), c: L - 1 - (st + j), f: 'm', k: i }); });
+      kr.push({ r: rr, c1: col(Math.min(st, k.p - lenP + 1)), c2: col(k.p) });
+      if (k.r > 0 || k.ost) {
+        var Rs = String(k.r);
+        Rs.split('').forEach(function (d, j) { var pp = k.p - Rs.length + 1 + j; pola.push({ odp: +d, r: rr, col: col(pp), c: L - 1 - pp, f: 'r', k: i }); });
+      }
+      if (!k.ost) pola.push({ odp: k.spis, r: rr, col: col(k.p + 1), c: L - 2 - k.p, f: 's', k: i });
+    });
+    return { N: N, R: 2 + 2 * kroki.length, kom: kom, kr: kr, pola: pola, rzPrzen: null, col: col };
+  }
+
   P.uklad = function (t) {
-    return ukladMn(t.a, t.b);
+    return t.typ === 'dzielenie' ? ukladDz(t.a, t.b) : ukladMn(t.a, t.b);
   };
 
   function opisPola(t, p) {
+    if (t.typ === 'dzielenie') return ({ q: 'cyfra wyniku nad kreską', m: 'cyfra iloczynu', r: 'cyfra różnicy', s: 'spisana cyfra' })[p.f] + ', krok ' + (p.k + 1);
     return 'cyfra ' + MIEJSCE[p.c] + ' wyniku';
   }
 
@@ -571,9 +630,50 @@
     return { kroki: kroki, nazwa: 'cyfra ' + KOLUMNA[Math.min(i, KOLUMNA.length - 1)], krotko: 'Od prawej: cyfra razy cyfra, potem dodaję przeniesienie.', id: 'pis-mn' };
   }
 
+  // Dzielenie: cały bieżący krok (ile razy się mieści → mnożę → odejmuję → spisuję), pole j wskazuje krok.
+  function podpDz(t, j) {
+    var p = t.pola[j], kr = P.analizaDz(t.a, t.b), i = p.k, k = kr[i], D = String(t.a).split('').map(Number), b = t.b, u = P.uklad(t);
+    var FAZY = ['q', 'm', 'r', 's'], wKroku = [], poprz = [], kroki = [];
+    t.pola.forEach(function (q, x) {
+      if (q.k === i) wKroku.push(x);
+      if (q.k === i - 1 && (q.f === 'r' || q.f === 's')) poprz.push(x);
+    });
+    var lenP = String(k.P).length, zazn = [{ r: 2, col: u.N }];
+    for (var c = k.p - lenP + 1; c <= k.p; c++) zazn.push({ r: i === 0 ? 2 : 2 + 2 * i, col: u.col(c) });
+    function sc(ile) {     // ile faz kroku pokazać: 0 – nic, 1 – wynik nad kreską, 2 – iloczyn, 3 – różnica, 4 – spisana cyfra
+      var pok = baza(t), pyt = [], zz = zazn.slice();
+      poprz.forEach(function (x) { pok[x] = t.pola[x].odp; });          // liczba, którą teraz dzielimy
+      wKroku.forEach(function (x) {
+        var n = FAZY.indexOf(t.pola[x].f);
+        if (n < ile) pok[x] = t.pola[x].odp;
+        else if (n === ile && pok[x] == null) pyt.push(x);
+        if (n <= ile) zz.push({ r: t.pola[x].r, col: t.pola[x].col });
+      });
+      return scenaU(t, { pokaz: pok, pyt: pyt, zazn: zz });
+    }
+    var wstep = i > 0 ? 'Teraz dzielę liczbę ' + k.P + ' – to, co zostało, razem ze spisaną cyfrą.'
+      : lenP > 1 ? 'Dzielimy pisemnie od lewej strony. Pierwsza cyfra (' + D[0] + ') jest mniejsza od ' + b + ', więc bierzemy ' + (lenP === 2 ? 'dwie pierwsze cyfry' : 'więcej cyfr') + ': ' + k.P + '.'
+      : 'Dzielimy pisemnie od lewej strony. Zaczynam od pierwszej cyfry: ' + k.P + '.';
+    kroki.push(krok(wstep + ' Ile razy ' + b + ' mieści się w ' + k.P + '?', sc(0), [k.P + ' : ' + b + ' = ?']));
+    var dalej = (k.q + 1) * b;
+    kroki.push(krok(k.q + ' · ' + b + ' = ' + k.m + (k.m < k.P ? ', a ' + (k.q + 1) + ' · ' + b + ' = ' + dalej + ' – to już więcej niż ' + k.P + '.' : ' – mieści się dokładnie.') +
+      ' Piszę ' + k.q + ' nad kreską, nad ostatnią cyfrą liczby ' + k.P + '.', sc(1),
+      [k.q + ' · ' + b + ' = ' + k.m].concat(k.m < k.P ? [(k.q + 1) + ' · ' + b + ' = ' + dalej + ' – za dużo'] : [])));
+    kroki.push(krok('Mnożę: ' + k.q + ' · ' + b + ' = ' + k.m + '. Piszę ' + k.m + ' pod liczbą ' + k.P + ', cyfra pod cyfrą, a z lewej minus.', sc(2), [k.q + ' · ' + b + ' = ' + k.m]));
+    kroki.push(krok('Odejmuję: ' + k.P + ' − ' + k.m + ' = ' + k.r + '. ' +
+      (k.r || k.ost ? 'Piszę ' + k.r + ' pod kreską.' : 'Wyszło 0 – zera na początku liczby nie piszę, kratka zostaje pusta.'), sc(3), [k.P + ' − ' + k.m + ' = ' + k.r]));
+    if (!k.ost) {
+      var nowa = k.r * 10 + k.spis;
+      kroki.push(krok('Spisuję w dół następną cyfrę: ' + k.spis + '. Teraz mam liczbę ' + nowa + ' i dzielę dalej tak samo.', sc(4), ['spisuję ' + k.spis + ' → ' + nowa]));
+    }
+    kroki.push(krok(k.ost ? 'Zostało 0 i nie ma już cyfr do spisania – dzielenie skończone. Wpisz cyfry i sprawdź wynik.' : 'Wpisz cyfry tego kroku i licz dalej.',
+      sc(4), kroki[kroki.length - 1].zapis));
+    return { kroki: kroki, nazwa: 'krok ' + (i + 1), krotko: 'Ile razy się mieści → mnożę → odejmuję → spisuję kolejną cyfrę.', id: 'pis-dz' };
+  }
+
   function podpNowa(t) {
     var j = P.biezacaKolumna(t), p = t.pola[j];
-    var h = podpMn(t, j);
+    var h = t.typ === 'dzielenie' ? podpDz(t, j) : podpMn(t, j);
     return {
       metoda: { id: h.id, nazwa: P.NAZWY[t.rodzaj] + ' – ' + h.nazwa, krotko: h.krotko },
       kroki: h.kroki,

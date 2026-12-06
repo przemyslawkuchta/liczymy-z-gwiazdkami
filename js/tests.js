@@ -2775,6 +2775,79 @@
     });
   });
 
+  // ---- etap 2: dzielenie pisemne przez liczbę jednocyfrową
+  test('dzielenie pisemne: kroki (ile razy się mieści, iloczyn, różnica, spisana cyfra) i generator bez reszty', function () {
+    for (var n = 0; n < 300; n++) {
+      var b = 2 + Math.floor(Math.random() * 8), q = 1 + Math.floor(Math.random() * 300), kr = Pisemne.analizaDz(q * b, b);
+      rowne(+kr.map(function (k) { return k.q; }).join(''), q, (q * b) + ' : ' + b);
+      kr.forEach(function (k) { ok(k.r >= 0 && k.r < b && k.m === k.q * b, (q * b) + ' : ' + b); });
+      rowne(kr[kr.length - 1].r, 0, 'bez reszty');
+    }
+    rowne(Pisemne.analizaDz(156, 4).map(function (k) { return [k.P, k.q, k.m, k.r]; }), [[15, 3, 12, 3], [36, 9, 36, 0]]);
+    rowne(Pisemne.uklad(Pisemne.zadanie('dzielenie', 156, 4)).pola.map(function (p) { return p.f + p.odp; }).join(' '), 'q3 m1 m2 r3 s6 q9 m3 m6 r0', 'kolejność kratek');
+    rowne(Pisemne.zadanie('dzielenie', 84, 4).pola.map(function (p) { return p.f; }).join(''), 'qmsqmr', '84 : 4 – zera na początku nie piszemy');
+    var zPrzen = 0, wsz = 0;
+    for (var r = 0; r < 20; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], zakres: z, liczba: 8 }));
+        rowne(lista.length, 8);
+        lista.forEach(function (t) {
+          ok(t.rodzaj === 'p-dz' && t.b >= 2 && t.b <= 9 && t.a % t.b === 0, t.klucz);
+          ok(z === 100 ? t.a >= 10 && t.a <= 99 : t.a >= 100 && t.a <= 999, t.klucz);
+          ok(t.wynik >= 10 && String(t.wynik).indexOf('0') < 0, 'wynik ' + t.wynik);
+          rowne(+t.pola.filter(function (p) { return p.f === 'q'; }).map(function (p) { return p.odp; }).join(''), t.wynik, 'nad kreską cały wynik');
+          wsz++; if (t.przekroczenie) zPrzen++;
+        });
+      });
+      ok(Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], przeniesienie: false, zakres: 100 })).every(function (t) { return !t.przekroczenie; }), 'bez reszty w krokach');
+    }
+    ok(zPrzen / wsz > 0.6 && zPrzen / wsz < 0.9, 'udział kroków z resztą ' + (zPrzen / wsz).toFixed(2));
+    ok(/dzielenie przez liczbę jednocyfrową/.test(Pisemne.opisUstawien(ustPis({ dzialania: ['dzielenie'] }))));
+    ok(/od lewej/.test(Pisemne.instrukcja(Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], liczba: 4 })))));
+  });
+
+  test('dzielenie pisemne: karta (wynik nad kreską, kratki po kolei), podpowiedź tylko bieżącego kroku', function () {
+    var t = Pisemne.zadanie('dzielenie', 735, 5);   // 147: 7→1, 23→4, 35→7
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(pola.length, t.pola.length);
+    rowne(Array.prototype.map.call(pola, function (p) { return +p.dataset.pole; }), t.pola.map(function (p, i) { return i; }), 'kolejność w DOM = kolejność liczenia');
+    var q = t.pola.filter(function (p) { return p.f === 'q'; });
+    rowne(q.map(function (p) { return p.r; }), [1, 1, 1], 'wynik w pierwszym wierszu (nad kreską)');
+    rowne(q.map(function (p) { return p.col; }), [2, 3, 4], 'cyfry wyniku nad cyframi dzielnej');
+    ok(!k.querySelector('input.pis-przen'), 'bez kratek przeniesień');
+    var s = { zadania: [t] };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var h = Zagadki.podpowiedz(s, 0), zap = function (hh) { return hh.kroki.map(function (x) { return x.zapis.join(' | '); }).join(' | '); };
+    rowne(h.pole, 0);
+    ok(/1 · 5 = 5/.test(zap(h)) && /2 · 5 = 10 – za dużo/.test(zap(h)) && /7 − 5 = 2/.test(zap(h)) && /spisuję 3 → 23/.test(zap(h)), zap(h));
+    var bez = function (hh) { return !hh.kroki.some(function (x) { return (x.zapis.join(' ') + x.tekst + PodpRysuj.tekstyRysunku(x.rys).join('')).indexOf('147') >= 0; }); };
+    ok(bez(h), 'bez całego wyniku');
+    ok(!/4 · 5/.test(zap(h)), 'bez następnego kroku');
+    for (var i = 0; i < 4; i++) { t.pola[i].w = t.pola[i].odp; t.pola[i].dobre = true; }
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 4);
+    ok(/23 : 5 = \?/.test(zap(h)) && /4 · 5 = 20/.test(zap(h)) && /23 − 20 = 3/.test(zap(h)) && /spisuję 5 → 35/.test(zap(h)), zap(h));
+    ok(bez(h), 'bez całego wyniku (krok 2)');
+    ok(h.kroki.every(function (x) { return x.tekst && Podpowiedzi.mowa(x.tekst); }));
+    var h84 = Zagadki.podpowiedz({ zadania: [Pisemne.zadanie('dzielenie', 84, 4)] }, 0);
+    ok(h84.kroki.some(function (x) { return /zera na początku/.test(x.tekst); }), '8 − 8 = 0 – zera nie piszemy');
+    // sesja i wydruk
+    var sp = sesjaPis({ dzialania: ['dzielenie'], liczba: 4 });
+    sp.zadania.forEach(function (x, nr) { x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    Session.ustawPole(sp, 2, 1, String((sp.zadania[2].pola[1].odp + 1) % 10));
+    rowne(Session.sprawdz(sp).zle, [2]);
+    ok(sp.zadania[2].pola[1].zle && sp.zadania[2].pola[0].dobre);
+    var ark = Druk.zSesji(sp), kd = document.createElement('div');
+    Druk.zbuduj(kd, ark, { klucz: true });
+    rowne(kd.querySelectorAll('.kartka:not(.kartka-klucz) .pis-slupek').length, 4);
+    ok(/od lewej/.test(kd.textContent), 'polecenie na karcie mówi o dzieleniu od lewej');
+    Array.prototype.forEach.call(kd.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      rowne(Array.prototype.map.call(kk.querySelectorAll('input.pis-cyfra'), function (e) { return e.value; }).join(''),
+        sp.zadania[j].pola.map(function (p) { return p.odp; }).join(''), 'klucz: wszystkie kratki wypełnione');
+    });
+  });
+
   // ------------------------------------------------------------------
   grupa('Karta pracy do wydruku');
 
