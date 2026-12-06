@@ -388,6 +388,8 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .pis-wybor { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .pis-zero { margin-top: 12px; }
 .pis-zero.wylaczone { opacity: .4; }
+.pis-mnoznik { margin-top: 12px; }
+.pis-mnoznik.wylaczone { opacity: .4; }
 .lista-zadan.lista-pisemne { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .zadanie.pisemne { --kr: 2.6rem; }
 .pis-slupek {

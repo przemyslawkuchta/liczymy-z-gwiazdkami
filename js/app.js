@@ -284,6 +284,7 @@
       $$('input[name=pis-prog]', formularz).forEach(function (r) { r.checked = (r.value === 'z') === !!pu.przeniesienie; });
       formularz['pis-zero'].checked = !!pu.przezZero;
       $$('input[name=pis-liczba]', formularz).forEach(function (r) { r.checked = +r.value === pu.liczba; });
+      $$('input[name=pis-mnoznik]', formularz).forEach(function (r) { r.checked = +r.value === pu.mnoznik; });
     }
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
     $$('input[name=wielkosc]', formularz).forEach(function (r) { r.checked = +r.value === (u.duzaWielkosc || 2); });
@@ -325,7 +326,8 @@
         zakres: Number(zaznaczone('pis-zakres')) || 100,
         przeniesienie: zaznaczone('pis-prog') !== 'bez',
         przezZero: zaznaczone('pis-prog') !== 'bez' && formularz['pis-zero'].checked,
-        liczba: Number(zaznaczone('pis-liczba')) || 6
+        liczba: Number(zaznaczone('pis-liczba')) || 6,
+        mnoznik: Number(zaznaczone('pis-mnoznik')) === 2 ? 2 : 1
       } : undefined
     };
   }
@@ -363,6 +365,9 @@
       var bezPrzen = !!$('input[name=pis-prog][value=bez]:checked', formularz), zOdj = !!$('input[name=pis-op][value=odejmowanie]:checked', formularz);
       pisZero.disabled = bezPrzen || !zOdj;
       pisZero.closest('label').classList.toggle('wylaczone', pisZero.disabled);
+      var bezMn = !$('input[name=pis-op][value=mnozenie]:checked', formularz);
+      $$('input[name=pis-mnoznik]', formularz).forEach(function (r) { r.disabled = bezMn; });
+      $('.pis-mnoznik', formularz).classList.toggle('wylaczone', bezMn);
     }
     $$('.dzialanie', formularz).forEach(function (d) {
       d.classList.toggle('wylaczone', u.dzialania.indexOf(d.dataset.op) < 0);

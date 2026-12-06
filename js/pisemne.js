@@ -13,18 +13,18 @@
   var MI = '−';
   P.ZNAK = { dodawanie: '+', odejmowanie: MI, mnozenie: '×', dzielenie: ':' };
   P.RODZAJ = { dodawanie: 'p-dod', odejmowanie: 'p-odj', mnozenie: 'p-mn1', dzielenie: 'p-dz' };
-  P.NAZWY = { 'p-dod': 'Dodawanie pisemne', 'p-odj': 'Odejmowanie pisemne', 'p-mn1': 'Mnożenie pisemne', 'p-dz': 'Dzielenie pisemne' };
+  P.NAZWY = { 'p-dod': 'Dodawanie pisemne', 'p-odj': 'Odejmowanie pisemne', 'p-mn1': 'Mnożenie pisemne', 'p-mn2': 'Mnożenie przez liczbę dwucyfrową', 'p-dz': 'Dzielenie pisemne' };
   P.SLOWO = { dodawanie: 'dodawanie', odejmowanie: 'odejmowanie', mnozenie: 'mnożenie', dzielenie: 'dzielenie' };
   P.LICZBY = [4, 6, 8];
-  P.DOMYSLNE = { dzialania: ['dodawanie'], zakres: 100, przeniesienie: true, przezZero: false, liczba: 6 };
+  P.DOMYSLNE = { dzialania: ['dodawanie'], zakres: 100, przeniesienie: true, przezZero: false, liczba: 6, mnoznik: 1 };   // mnoznik: 1 / 2 cyfry
   // Etap 2: mnożenie (i dzielenie) mają własny układ siatki (P.uklad) – pola to nie tylko cyfry wyniku.
   P.nowy = function (t) { return t.typ === 'mnozenie' || t.typ === 'dzielenie'; };
   P.UDZIAL_PRZENIESIEN = 0.75;     // przy „z przeniesieniem”: tyle działań ma co najmniej jedno przeniesienie / pożyczkę
   P.UDZIAL_PRZEZ_ZERO = 0.35;      // przy „pożyczanie przez zero”: tyle odejmowań pożycza przez zero
 
   // kolumny: 0 jedności, 1 dziesiątki, 2 setki, 3 tysiące
-  var KOLUMNA = ['jedności', 'dziesiątek', 'setek', 'tysięcy'];        // „kolumna …” (dopełniacz)
-  var MIEJSCE = ['jedności', 'dziesiątki', 'setki', 'tysiące'];
+  var KOLUMNA = ['jedności', 'dziesiątek', 'setek', 'tysięcy', 'dziesiątek tysięcy'];        // „kolumna …” (dopełniacz)
+  var MIEJSCE = ['jedności', 'dziesiątki', 'setki', 'tysiące', 'dziesiątki tysięcy'];
 
   if (window.Zagadki) Object.keys(P.NAZWY).forEach(function (r) { Zagadki.NAZWY[r] = P.NAZWY[r]; });
 
@@ -71,7 +71,12 @@
     return w;
   };
   // Przeniesienia „do zapamiętania” (nad kolejną cyfrą) – bez ostatniej kolumny, której wynik piszemy w całości.
-  function przenMn(a, b) { return P.analizaMn(a, b).filter(function (k) { return !k.tylkoPrzen && !k.ost && k.cout; }).length; }
+  function przenMn(a, b) {
+    if (b >= 10) {   // przez dwucyfrową: przeniesienia w obu iloczynach i w ich dodawaniu
+      var B = cyfry(b);
+      return przenMn(a, B[0]) + przenMn(a, B[1]) + P.analizaDod(a * B[0], a * B[1] * 10).filter(function (k) { return k.cout; }).length;
+    }
+    return P.analizaMn(a, b).filter(function (k) { return !k.tylkoPrzen && !k.ost && k.cout; }).length; }
 
   // Dzielenie przez liczbę jednocyfrową (od lewej): kroki { p (ostatnia cyfra liczby P od lewej), P, q, m = q·b, r = P − m, ost, spis }.
   P.analizaDz = function (a, b) {
@@ -118,9 +123,11 @@
     return B < A ? [A, B] : null;
   }
 
-  // Mnożenie: do 100 – liczba dwucyfrowa, do 1000 – trzycyfrowa; razy 2…9.
-  function losujMn(z) {
-    return [z <= 100 ? li(12, 99) : li(102, 999), li(2, 9)];
+  // Mnożenie: do 100 – liczba dwucyfrowa, do 1000 – trzycyfrowa; razy 2…9 albo (dw) razy 12…99 bez zera na końcu.
+  function losujMn(z, dw) {
+    var b = dw ? li(12, 99) : li(2, 9);
+    if (dw && b % 10 === 0) return null;
+    return [z <= 100 ? li(12, 99) : li(102, 999), b];
   }
   // Dzielenie bez reszty: do 100 – dzielna dwucyfrowa, do 1000 – trzycyfrowa; wynik co najmniej 10, bez zer
   // w środku wyniku (każdy krok to prawdziwe „ile razy się mieści”).
@@ -133,7 +140,7 @@
   var LOSUJ = {
     dodawanie: function (u) { return losujDod(u.zakres); },
     odejmowanie: function (u) { return losujOdj(u.zakres, u.przezZero); },
-    mnozenie: function (u) { return losujMn(u.zakres); },
+    mnozenie: function (u) { return losujMn(u.zakres, u.mnoznik === 2); },
     dzielenie: function (u) { return losujDz(u.zakres); }
   };
   function wynikDz(op, a, b) { return op === 'dodawanie' ? a + b : op === 'odejmowanie' ? a - b : op === 'mnozenie' ? a * b : a / b; }
@@ -176,6 +183,7 @@
       pomoc: [],
       pola: cw.map(function (c) { return { odp: c, w: null, zle: false, dobre: false, wyk: [] }; })
     };
+    if (op === 'mnozenie' && b >= 10) t.rodzaj = 'p-mn2';
     if (P.nowy(t)) {
       // pola z układu: cyfra, wiersz i kolumna siatki, faza (f) i krok (k) – do podpowiedzi
       t.pola = P.uklad(t).pola.map(function (p) {
@@ -194,6 +202,7 @@
     if (!w.przeniesienie) w.przezZero = false;
     if (P.LICZBY.indexOf(w.liczba) < 0) w.liczba = P.DOMYSLNE.liczba;
     if (w.dzialania.indexOf('odejmowanie') < 0) w.przezZero = false;
+    w.mnoznik = w.mnoznik === 2 ? 2 : 1;
     return w;
   };
 
@@ -222,7 +231,9 @@
 
   P.opisUstawien = function (u) {
     u = P.ustawienia(u);
-    var dz = u.dzialania.map(function (op) { return P.SLOWO[op] + (op === 'mnozenie' || op === 'dzielenie' ? ' przez liczbę jednocyfrową' : ''); });
+    var dz = u.dzialania.map(function (op) {
+      return P.SLOWO[op] + (op === 'mnozenie' && u.mnoznik === 2 ? ' przez liczbę dwucyfrową' : op === 'mnozenie' || op === 'dzielenie' ? ' przez liczbę jednocyfrową' : '');
+    });
     dz = dz.length > 1 ? dz.slice(0, -1).join(', ') + ' i ' + dz[dz.length - 1] : dz.join('');
     return 'Pisemnie: ' + dz + ' do ' + u.zakres + (u.przeniesienie ? ', z przeniesieniem' + (u.dzialania.indexOf('odejmowanie') >= 0 ? ' / pożyczką' : '') : ', bez przeniesień') +
       (u.przezZero ? ', pożyczanie przez zero' : '');
@@ -239,6 +250,7 @@
       (dod ? ' Przy dodawaniu dotknij kratki nad kolumną, żeby zapisać przeniesioną jedynkę.' : '') +
       (odj ? ' Przy odejmowaniu dotknij górnej cyfry, od której pożyczasz – skreślisz ją.' : '') +
       (mn ? ' Przy mnożeniu przeniesioną cyfrę możesz wpisać w małą kratkę nad kolumną.' : '') +
+      ((lista || []).some(function (t) { return t.rodzaj === 'p-mn2'; }) ? ' Przez liczbę dwucyfrową: najpierw razy jedności, potem razy dziesiątki – o kratkę w lewo, na końcu dodaj oba wiersze.' : '') +
       (dz ? ' Przy dzieleniu idź od lewej: ile razy się mieści (nad kreską), mnożę, odejmuję, spisuję kolejną cyfrę.' : '');
   };
 
@@ -482,8 +494,17 @@
     function wiersz(r, liczba, przes, f) {
       cyfry(liczba).forEach(function (d, i) { pola.push({ odp: d, r: r, col: col(i + przes), c: i + przes, f: f, k: 0 }); });
     }
-    wiersz(4, a * b, 0, 'w');
-    return { N: N, R: 4, kom: kom, kr: kr, pola: pola, rzPrzen: 1, col: col };
+    if (b < 10) {
+      wiersz(4, a * b, 0, 'w');
+      return { N: N, R: 4, kom: kom, kr: kr, pola: pola, rzPrzen: 1, col: col };
+    }
+    // przez dwucyfrową: iloczyn przez jedności, pod nim przez dziesiątki (o kratkę w lewo), kreska i suma
+    wiersz(4, a * B[0], 0, 'w0');
+    kom.push({ r: 5, col: 1, rodz: 'znak', t: '+' });
+    wiersz(5, a * B[1], 1, 'w1');
+    kr.push({ r: 6, c1: 1, c2: N });
+    wiersz(6, a * b, 0, 's');
+    return { N: N, R: 6, kom: kom, kr: kr, pola: pola, rzPrzen: 1, col: col };
   }
 
   // Dzielenie „kreską nad liczbą”: wynik nad kreską, pod dzielną kolejne kroki (iloczyn, różnica i spisana cyfra).
@@ -517,6 +538,7 @@
 
   function opisPola(t, p) {
     if (t.typ === 'dzielenie') return ({ q: 'cyfra wyniku nad kreską', m: 'cyfra iloczynu', r: 'cyfra różnicy', s: 'spisana cyfra' })[p.f] + ', krok ' + (p.k + 1);
+    if (p.f === 'w0' || p.f === 'w1') return 'cyfra ' + MIEJSCE[p.c] + (p.f === 'w0' ? ' pierwszego' : ' drugiego') + ' iloczynu';
     return 'cyfra ' + MIEJSCE[p.c] + ' wyniku';
   }
 
@@ -582,7 +604,7 @@
   // Mnożenie: jedna cyfra górnej liczby razy mnożnik (wiersz f), pole j.
   function podpMn(t, j) {
     var p = t.pola[j], u = P.uklad(t), A = cyfry(t.a), kroki = [];
-    var przes = p.f === 'w1' ? 1 : 0, b = t.b;
+    var dw = t.rodzaj === 'p-mn2', przes = p.f === 'w1' ? 1 : 0, b = dw ? cyfry(t.b)[przes] : t.b;
     var an = P.analizaMn(t.a, b), i = p.c - przes, k = an[i];
     var wiersz = [];
     t.pola.forEach(function (q, x) { if (q.f === p.f) wiersz[q.c - przes] = x; });
@@ -600,7 +622,11 @@
       return scenaU(t, { pokaz: pok, pyt: pyt, zazn: zazn, przen: przen });
     }
     var koniecWiersza = wiersz[i + 1] == null || (k.ost && k.s >= 10);
-    kroki.push(krok('Mnożymy pisemnie od prawej strony: każdą cyfrę górnej liczby mnożę przez ' + b + '.' +
+    var wstepDw = !dw ? '' : przes === 0
+      ? 'Najpierw mnożę górną liczbę przez cyfrę jedności dolnej liczby: ' + b + '. Wynik piszę w pierwszym wierszu pod kreską. '
+      : 'Teraz mnożę górną liczbę przez cyfrę dziesiątek dolnej liczby: ' + b + '. To dziesiątki, więc ten wiersz piszę o jedną kratkę w lewo – kratka jedności zostaje pusta.' +
+        (i === 0 && przenMn(t.a, cyfry(t.b)[0]) ? ' Przeniesienia z pierwszego mnożenia już nie są potrzebne – możesz je wymazać.' : '') + ' ';
+    kroki.push(krok(wstepDw + 'Mnożymy pisemnie od prawej strony: każdą cyfrę górnej liczby mnożę przez ' + b + '.' +
       (k.tylkoPrzen ? '' : ' Teraz cyfra ' + KOLUMNA[i] + ': ' + k.g + '.') + ' Miejsce jest zaznaczone na żółto.', sc(), []));
     if (k.tylkoPrzen) {
       var pop = an[i - 1], dzp = pop.g + ' · ' + b + (pop.cin ? ' + ' + pop.cin : '') + ' = ' + pop.s;
@@ -625,7 +651,10 @@
       }
       kroki.push(krok(tx, sc({ cyfra: true, przen: true }), zap));
     }
-    kroki.push(krok(koniecWiersza ? 'Wpisz cyfry i sprawdź cały wynik.' : 'Wpisz tę cyfrę i licz dalej – następna cyfra w lewo.',
+    var naKoniec = !koniecWiersza ? 'Wpisz tę cyfrę i licz dalej – następna cyfra w lewo.'
+      : p.f === 'w0' ? 'To koniec pierwszego iloczynu. Wpisz cyfry, a potem pomnóż przez cyfrę dziesiątek – o kratkę w lewo.'
+      : p.f === 'w1' ? 'To koniec drugiego iloczynu. Wpisz cyfry, a na końcu dodaj oba wiersze.' : 'Wpisz cyfry i sprawdź cały wynik.';
+    kroki.push(krok(naKoniec,
       sc({ cyfra: true, przen: true }), kroki[kroki.length - 1].zapis));
     return { kroki: kroki, nazwa: 'cyfra ' + KOLUMNA[Math.min(i, KOLUMNA.length - 1)], krotko: 'Od prawej: cyfra razy cyfra, potem dodaję przeniesienie.', id: 'pis-mn' };
   }
@@ -671,9 +700,45 @@
     return { kroki: kroki, nazwa: 'krok ' + (i + 1), krotko: 'Ile razy się mieści → mnożę → odejmuję → spisuję kolejną cyfrę.', id: 'pis-dz' };
   }
 
+  // Mnożenie przez dwucyfrową, na końcu: dodawanie obu iloczynów (drugi przesunięty o kratkę), kolumna c.
+  function podpSuma(t, j) {
+    var p = t.pola[j], B = cyfry(t.b), P0 = t.a * B[0], P1 = t.a * B[1], c = p.c, kroki = [];
+    var an = P.analizaDod(P0, P1 * 10), k = an[c], A0 = cyfry(P0), A1 = cyfry(P1);
+    var czesci = [], zazn = [{ r: p.r, col: p.col }], ostatnie = j === t.pola.length - 1;
+    t.pola.forEach(function (q, x) {
+      if (q.f === 's') return;
+      czesci.push(x);
+      if (q.col === p.col) zazn.push({ r: q.r, col: q.col });
+    });
+    function sc(cyfra) {
+      var pok = baza(t);
+      czesci.forEach(function (x) { pok[x] = t.pola[x].odp; });     // oba iloczyny – policzone wcześniej
+      if (cyfra) pok[j] = p.odp;
+      return scenaU(t, { pokaz: pok, pyt: cyfra ? [] : [j], zazn: zazn });
+    }
+    kroki.push(krok('Na końcu dodaję oba iloczyny – tak jak w dodawaniu pisemnym, od prawej strony. Teraz kolumna ' + KOLUMNA[c] + ' – jest zaznaczona na żółto.', sc(false), []));
+    var g = c < A0.length ? A0[c] : null, d = c >= 1 && c - 1 < A1.length ? A1[c - 1] : null;
+    var skl = [g, d].filter(function (v) { return v !== null; }).concat(k.cin ? [1] : []), zap, tx;
+    if (k.tylkoPrzen) {
+      tx = 'W tej kolumnie nie ma już cyfr – jest tylko przeniesiona jedynka. Piszę 1.';
+      zap = ['piszę 1'];
+    } else if (skl.length === 1) {
+      tx = (c === 0 ? 'W drugim wierszu kratka jedności jest pusta (ten wiersz jest przesunięty o kratkę), ' : 'W tej kolumnie jest tylko jedna cyfra, ') + 'więc przepisuję ' + skl[0] + ' w dół.';
+      zap = ['piszę ' + k.cyfra];
+    } else {
+      var dz = skl.join(' + ') + ' = ' + k.s;
+      tx = 'Dodaję: ' + dz + (k.cin ? ' (z przeniesioną jedynką)' : '') + '. ' +
+        (k.s >= 10 ? 'Piszę ' + k.cyfra + ', a 1 zapamiętuję do następnej kolumny.' : 'Piszę ' + k.cyfra + '.');
+      zap = [dz, k.s >= 10 ? 'piszę ' + k.cyfra + ', 1 dalej' : 'piszę ' + k.cyfra];
+    }
+    kroki.push(krok(tx, sc(true), zap));
+    kroki.push(krok(ostatnie ? 'To ostatnia kolumna. Wpisz cyfrę i sprawdź cały wynik.' : 'Wpisz tę cyfrę i dodawaj dalej – następna kolumna w lewo.', sc(true), zap));
+    return { kroki: kroki, nazwa: 'dodawanie iloczynów, kolumna ' + KOLUMNA[c], krotko: 'Najpierw razy jedności, potem razy dziesiątki (o kratkę w lewo), na końcu dodaję.', id: 'pis-mn' };
+  }
+
   function podpNowa(t) {
     var j = P.biezacaKolumna(t), p = t.pola[j];
-    var h = t.typ === 'dzielenie' ? podpDz(t, j) : podpMn(t, j);
+    var h = t.typ === 'dzielenie' ? podpDz(t, j) : p.f === 's' ? podpSuma(t, j) : podpMn(t, j);
     return {
       metoda: { id: h.id, nazwa: P.NAZWY[t.rodzaj] + ' – ' + h.nazwa, krotko: h.krotko },
       kroki: h.kroki,
