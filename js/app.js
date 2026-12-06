@@ -308,6 +308,7 @@
       $$('input[name=pis-prog]', formularz).forEach(function (r) { r.checked = (r.value === 'z') === !!pu.przeniesienie; });
       formularz['pis-zero'].checked = !!pu.przezZero;
       $$('input[name=pis-liczba]', formularz).forEach(function (r) { r.checked = +r.value === pu.liczba; });
+      $$('input[name=pis-mnoznik]', formularz).forEach(function (r) { r.checked = +r.value === pu.mnoznik; });
     }
     $$('input[name=duza]', formularz).forEach(function (r) { r.checked = r.value === (u.duzaTyp || 'piramida'); });
     $$('input[name=wielkosc]', formularz).forEach(function (r) { r.checked = +r.value === (u.duzaWielkosc || 2); });
@@ -349,7 +350,8 @@
         zakres: Number(zaznaczone('pis-zakres')) || 100,
         przeniesienie: zaznaczone('pis-prog') !== 'bez',
         przezZero: zaznaczone('pis-prog') !== 'bez' && formularz['pis-zero'].checked,
-        liczba: Number(zaznaczone('pis-liczba')) || 6
+        liczba: Number(zaznaczone('pis-liczba')) || 6,
+        mnoznik: Number(zaznaczone('pis-mnoznik')) === 2 ? 2 : 1
       } : undefined,
       // tryb „myślenie przestrzenne”
       przestrzen: trybPrzestrzen() ? Przestrzen.czytajFormularz(formularz) : undefined,
@@ -364,7 +366,7 @@
     if (u.przestrzen !== undefined) return Przestrzen.bledy(u.przestrzen);
     if (u.temat !== undefined) return Tematy.bledy(u.temat);
     if (u.pisemne !== undefined) {
-      if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz dodawanie, odejmowanie albo oba.';
+      if (!u.pisemne.dzialania.length) b.pisemne = 'Zaznacz co najmniej jedno działanie.';
       return b;
     }
     if (!u.dzialania.length) b.dzialania = 'Zaznacz co najmniej jedno działanie.';
@@ -393,6 +395,9 @@
       var bezPrzen = !!$('input[name=pis-prog][value=bez]:checked', formularz), zOdj = !!$('input[name=pis-op][value=odejmowanie]:checked', formularz);
       pisZero.disabled = bezPrzen || !zOdj;
       pisZero.closest('label').classList.toggle('wylaczone', pisZero.disabled);
+      var bezMn = !$('input[name=pis-op][value=mnozenie]:checked', formularz);
+      $$('input[name=pis-mnoznik]', formularz).forEach(function (r) { r.disabled = bezMn; });
+      $('.pis-mnoznik', formularz).classList.toggle('wylaczone', bezMn);
     }
     $$('.dzialanie', formularz).forEach(function (d) {
       d.classList.toggle('wylaczone', u.dzialania.indexOf(d.dataset.op) < 0);
@@ -856,6 +861,15 @@
     if (e.target.matches('input.brudnopis-pole')) {
       var tz = App.sesja.zadania[+e.target.dataset.nr];
       if (tz) { tz.brudnopis = e.target.value.slice(0, 40); Zapis.zapiszSesjeWToku(App.sesja); }
+      return;
+    }
+    if (e.target.matches('input.pis-przen')) {
+      // mnożenie pisemne: przeniesienie w małej kratce – pomoc bez oceny; potem kursor wraca do wyniku
+      var tp = App.sesja.zadania[+e.target.dataset.nr], vp = e.target.value.replace(/\D/g, '').slice(-1);
+      if (vp !== e.target.value) e.target.value = vp;
+      if (tp) { Pisemne.ustawPrzen(tp, +e.target.dataset.kol, vp); Zapis.zapiszSesjeWToku(App.sesja); }
+      var cel = tp && vp !== '' && e.target.closest('.zadanie').querySelector('input.pis-cyfra[data-pole="' + Pisemne.biezacaKolumna(tp) + '"]:not([disabled])');
+      if (cel) cel.focus({ preventScroll: true });
       return;
     }
     if (!e.target.matches('input.odp')) return;

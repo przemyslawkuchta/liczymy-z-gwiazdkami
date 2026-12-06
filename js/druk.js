@@ -191,7 +191,7 @@
       var t0 = zagadki[0][0];
       var duza = !!t0.duza, pis = !!t0.pisemne, prz = !!t0.przestrzen;
       var nazwa = prz ? 'Myślenie przestrzenne' : pis ? 'Działania pisemne' : duza ? Duze.NAZWY[t0.duza] : 'Wyzwania: ' + Zagadki.NAZWY[t0.rodzaj].toLowerCase();
-      var instr = prz ? Przestrzen.instrukcjaDruk(zagadki.map(function (x) { return x[0]; })) : pis ? 'Policz w słupku, od prawej strony. Przeniesienia i pożyczki zapisuj nad cyframi.'
+      var instr = prz ? Przestrzen.instrukcjaDruk(zagadki.map(function (x) { return x[0]; })) : pis ? Pisemne.instrukcjaDruku(zagadki.map(function (x) { return x[0]; }))
         : duza ? Duze.instrukcja(t0.duza, t0) : Zagadki.instrukcja(t0.rodzaj, zagadki.map(function (x) { return x[0]; }));
       var tm = !!(t0.temat && window.Tematy);   // tematy z klas 1–3 (tematy.js)
       if (tm) { nazwa = Tematy.nazwa(t0); instr = Tematy.instrukcjaDruk(zagadki.map(function (x) { return x[0]; })); }
@@ -270,7 +270,7 @@
   function zagadkaKlucz(t, i) {
     if (t.przestrzen && window.Przestrzen) return Przestrzen.kartaDruk(t, i, true);
     var k = zagadka(t, i);
-    Array.prototype.slice.call(k.querySelectorAll('input, .zg-znak-luka')).forEach(function (e) {
+    Array.prototype.slice.call(k.querySelectorAll('input:not(.pis-przen), .zg-znak-luka')).forEach(function (e) {
       var nr = e.dataset.pole !== undefined ? +e.dataset.pole : 0, p = t.pola[nr];
       if (!p) return;
       if (e.tagName === 'INPUT') e.value = String(p.odp); else e.textContent = String(p.odp);

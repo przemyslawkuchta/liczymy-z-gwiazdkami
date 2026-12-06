@@ -2685,6 +2685,245 @@
     ok(/Pisemnie:/.test(k.textContent), 'opis ustawień');
   });
 
+  // ---- etap 2: mnożenie przez liczbę jednocyfrową
+  function wartoscPol(t, f) {
+    var w = 0;
+    t.pola.forEach(function (p) { if (p.f === f) w += p.odp * Math.pow(10, p.c); });
+    return w;
+  }
+
+  test('mnożenie pisemne (×1 cyfra): analiza kolumn i generator – zakres, przeniesienia, pola od jedności', function () {
+    for (var n = 0; n < 300; n++) {
+      var a = 10 + Math.floor(Math.random() * 990), b = 2 + Math.floor(Math.random() * 8), w = 0;
+      Pisemne.analizaMn(a, b).forEach(function (k, i) { w += k.cyfra * Math.pow(10, i); });
+      rowne(w, a * b, a + ' × ' + b);
+    }
+    rowne(Pisemne.analizaMn(47, 6).map(function (k) { return k.cyfra; }), [2, 8, 2], '47 × 6 = 282');
+    rowne(Pisemne.ilePrzeniesien('mnozenie', 47, 6), 1, 'przeniesienie 4 nad dziesiątkami');
+    rowne(Pisemne.ilePrzeniesien('mnozenie', 32, 4), 0, '32 × 4: 12 z ostatniej kolumny piszemy w całości');
+    var zPrzen = 0, wsz = 0;
+    for (var r = 0; r < 20; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], zakres: z, liczba: 8 }));
+        rowne(lista.length, 8);
+        lista.forEach(function (t) {
+          ok(t.typ === 'mnozenie' && t.rodzaj === 'p-mn1' && t.b >= 2 && t.b <= 9, t.klucz);
+          ok(z === 100 ? t.a >= 10 && t.a <= 99 : t.a >= 100 && t.a <= 999, t.klucz);
+          rowne(t.wynik, t.a * t.b);
+          rowne(wartoscPol(t, 'w'), t.wynik, 'pola = cyfry wyniku');
+          rowne(t.pola.map(function (p) { return p.c; }), t.pola.map(function (p, i) { return i; }), 'od jedności w lewo');
+          wsz++; if (t.przekroczenie) zPrzen++;
+        });
+      });
+      ok(Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], przeniesienie: false })).every(function (t) { return !t.przekroczenie; }), 'bez przeniesień');
+    }
+    ok(zPrzen / wsz > 0.6 && zPrzen / wsz < 0.9, 'udział przeniesień ' + (zPrzen / wsz).toFixed(2));
+    var mix = Pisemne.generuj(ustPis({ dzialania: ['dodawanie', 'mnozenie'], liczba: 6 }));
+    rowne(mix.filter(function (t) { return t.typ === 'mnozenie'; }).length, 3);
+    ok(/mnożenie przez liczbę jednocyfrową/.test(Pisemne.opisUstawien(ustPis({ dzialania: ['mnozenie'] }))));
+  });
+
+  test('mnożenie pisemne: karta (kratki wyniku od jedności, kratki przeniesień bez oceny), podpowiedź tylko bieżącej cyfry', function () {
+    var t = Pisemne.zadanie('mnozenie', 47, 6);   // 282: 7·6=42 → 2, 4 dalej; 4·6+4=28 → piszę 28
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(Array.prototype.map.call(pola, function (p) { return p.dataset.pole; }), ['0', '1', '2']);
+    ok(+pola[0].style.gridColumnStart > +pola[2].style.gridColumnStart, 'jedności najbardziej w prawo');
+    rowne(k.querySelectorAll('input.pis-przen').length, 1, 'kratka przeniesienia nad dziesiątkami');
+    Pisemne.ustawPrzen(t, 1, '4');
+    Pisemne.odswiezPomoc(k, t);
+    rowne(k.querySelector('input.pis-przen').value, '4');
+    ok(!Session.wypelnione(t), 'przeniesienie nie wypełnia wyniku');
+    var s = { zadania: [t] };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 0);
+    ok(h.kroki.some(function (x) { return /7 · 6 = 42/.test(x.zapis.join(' ')) && /piszę 2, 4 dalej/.test(x.zapis.join(' ')); }), 'jedności: 7 · 6 = 42');
+    var bezWyniku = function (hh) { return !hh.kroki.some(function (x) { return x.zapis.join(' ').indexOf('282') >= 0 || x.tekst.indexOf('282') >= 0 || PodpRysuj.tekstyRysunku(x.rys).join('').indexOf('282') >= 0; }); };
+    ok(bezWyniku(h), 'bez całego wyniku');
+    ok(PodpRysuj.svg(h.kroki[1].rys).indexOf('<svg') >= 0, 'rysunek siatki');
+    t.pola[0].w = 2; t.pola[0].dobre = true;
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 1);
+    ok(h.kroki.some(function (x) { return /24 \+ 4 = 28/.test(x.zapis.join(' ')) && /piszę 28/.test(x.zapis.join(' ')); }), 'dziesiątki z przeniesieniem, ostatnia cyfra – całe 28');
+    ok(h.kroki.every(function (x) { return x.tekst && Podpowiedzi.mowa(x.tekst); }));
+    // sesja: punkt za całe działanie, ocena cyfra po cyfrze
+    var sp = sesjaPis({ dzialania: ['mnozenie'], liczba: 4 });
+    ok(sp.zadania.every(function (x) { return x.typ === 'mnozenie'; }));
+    sp.zadania.forEach(function (x, nr) { x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    Session.ustawPole(sp, 0, 1, String((sp.zadania[0].pola[1].odp + 1) % 10));
+    var r = Session.sprawdz(sp);
+    rowne(r.zle, [0]);
+    ok(sp.zadania[0].pola[1].zle && sp.zadania[0].pola[0].dobre, 'zła tylko jedna cyfra');
+    sp.zadania.forEach(function (x, nr) { if (!x.rozwiazane) x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    ok(Session.sprawdz(sp).koniec);
+    var pods = Postepy.podsumowanie(Session.wynik(sp), null, null);
+    ok(pods.cwiczyc.join(' ').indexOf(sp.zadania[0].a + ' × ' + sp.zadania[0].b) >= 0, 'co poćwiczyć: ' + pods.cwiczyc.join(' '));
+  });
+
+  test('wydruk mnożenia pisemnego: słupki z pustymi kratkami, w kluczu cały wynik, przeniesienia puste', function () {
+    var s = sesjaPis({ dzialania: ['mnozenie'], liczba: 4 });
+    var ark = Druk.zSesji(s), k = document.createElement('div');
+    Druk.zbuduj(k, ark, { klucz: true });
+    rowne(k.querySelectorAll('.kartka:not(.kartka-klucz) .pis-slupek').length, 4);
+    ok(!k.querySelector('.kartka:not(.kartka-klucz) input.pis-cyfra.dr-odp-klucz'), 'karta ucznia bez odpowiedzi');
+    Array.prototype.forEach.call(k.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      var w = 0;
+      Array.prototype.forEach.call(kk.querySelectorAll('input.pis-cyfra.dr-odp-klucz'), function (e) { w += +e.value * Math.pow(10, s.zadania[j].pola[+e.dataset.pole].c); });
+      rowne(w, s.zadania[j].wynik, 'w kluczu cały wynik');
+      ok(Array.prototype.every.call(kk.querySelectorAll('input.pis-przen'), function (e) { return e.value === ''; }), 'przeniesienia w kluczu puste');
+    });
+  });
+
+  // ---- etap 2: dzielenie pisemne przez liczbę jednocyfrową
+  test('dzielenie pisemne: kroki (ile razy się mieści, iloczyn, różnica, spisana cyfra) i generator bez reszty', function () {
+    for (var n = 0; n < 300; n++) {
+      var b = 2 + Math.floor(Math.random() * 8), q = 1 + Math.floor(Math.random() * 300), kr = Pisemne.analizaDz(q * b, b);
+      rowne(+kr.map(function (k) { return k.q; }).join(''), q, (q * b) + ' : ' + b);
+      kr.forEach(function (k) { ok(k.r >= 0 && k.r < b && k.m === k.q * b, (q * b) + ' : ' + b); });
+      rowne(kr[kr.length - 1].r, 0, 'bez reszty');
+    }
+    rowne(Pisemne.analizaDz(156, 4).map(function (k) { return [k.P, k.q, k.m, k.r]; }), [[15, 3, 12, 3], [36, 9, 36, 0]]);
+    rowne(Pisemne.uklad(Pisemne.zadanie('dzielenie', 156, 4)).pola.map(function (p) { return p.f + p.odp; }).join(' '), 'q3 m1 m2 r3 s6 q9 m3 m6 r0', 'kolejność kratek');
+    rowne(Pisemne.zadanie('dzielenie', 84, 4).pola.map(function (p) { return p.f; }).join(''), 'qmsqmr', '84 : 4 – zera na początku nie piszemy');
+    var zPrzen = 0, wsz = 0;
+    for (var r = 0; r < 20; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], zakres: z, liczba: 8 }));
+        rowne(lista.length, 8);
+        lista.forEach(function (t) {
+          ok(t.rodzaj === 'p-dz' && t.b >= 2 && t.b <= 9 && t.a % t.b === 0, t.klucz);
+          ok(z === 100 ? t.a >= 10 && t.a <= 99 : t.a >= 100 && t.a <= 999, t.klucz);
+          ok(t.wynik >= 10 && String(t.wynik).indexOf('0') < 0, 'wynik ' + t.wynik);
+          rowne(+t.pola.filter(function (p) { return p.f === 'q'; }).map(function (p) { return p.odp; }).join(''), t.wynik, 'nad kreską cały wynik');
+          wsz++; if (t.przekroczenie) zPrzen++;
+        });
+      });
+      ok(Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], przeniesienie: false, zakres: 100 })).every(function (t) { return !t.przekroczenie; }), 'bez reszty w krokach');
+    }
+    ok(zPrzen / wsz > 0.6 && zPrzen / wsz < 0.9, 'udział kroków z resztą ' + (zPrzen / wsz).toFixed(2));
+    ok(/dzielenie przez liczbę jednocyfrową/.test(Pisemne.opisUstawien(ustPis({ dzialania: ['dzielenie'] }))));
+    ok(/od lewej/.test(Pisemne.instrukcja(Pisemne.generuj(ustPis({ dzialania: ['dzielenie'], liczba: 4 })))));
+  });
+
+  test('dzielenie pisemne: karta (wynik nad kreską, kratki po kolei), podpowiedź tylko bieżącego kroku', function () {
+    var t = Pisemne.zadanie('dzielenie', 735, 5);   // 147: 7→1, 23→4, 35→7
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(pola.length, t.pola.length);
+    rowne(Array.prototype.map.call(pola, function (p) { return +p.dataset.pole; }), t.pola.map(function (p, i) { return i; }), 'kolejność w DOM = kolejność liczenia');
+    var q = t.pola.filter(function (p) { return p.f === 'q'; });
+    rowne(q.map(function (p) { return p.r; }), [1, 1, 1], 'wynik w pierwszym wierszu (nad kreską)');
+    rowne(q.map(function (p) { return p.col; }), [2, 3, 4], 'cyfry wyniku nad cyframi dzielnej');
+    ok(!k.querySelector('input.pis-przen'), 'bez kratek przeniesień');
+    var s = { zadania: [t] };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var h = Zagadki.podpowiedz(s, 0), zap = function (hh) { return hh.kroki.map(function (x) { return x.zapis.join(' | '); }).join(' | '); };
+    rowne(h.pole, 0);
+    ok(/1 · 5 = 5/.test(zap(h)) && /2 · 5 = 10 – za dużo/.test(zap(h)) && /7 − 5 = 2/.test(zap(h)) && /spisuję 3 → 23/.test(zap(h)), zap(h));
+    var bez = function (hh) { return !hh.kroki.some(function (x) { return (x.zapis.join(' ') + x.tekst + PodpRysuj.tekstyRysunku(x.rys).join('')).indexOf('147') >= 0; }); };
+    ok(bez(h), 'bez całego wyniku');
+    ok(!/4 · 5/.test(zap(h)), 'bez następnego kroku');
+    for (var i = 0; i < 4; i++) { t.pola[i].w = t.pola[i].odp; t.pola[i].dobre = true; }
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 4);
+    ok(/23 : 5 = \?/.test(zap(h)) && /4 · 5 = 20/.test(zap(h)) && /23 − 20 = 3/.test(zap(h)) && /spisuję 5 → 35/.test(zap(h)), zap(h));
+    ok(bez(h), 'bez całego wyniku (krok 2)');
+    ok(h.kroki.every(function (x) { return x.tekst && Podpowiedzi.mowa(x.tekst); }));
+    var h84 = Zagadki.podpowiedz({ zadania: [Pisemne.zadanie('dzielenie', 84, 4)] }, 0);
+    ok(h84.kroki.some(function (x) { return /zera na początku/.test(x.tekst); }), '8 − 8 = 0 – zera nie piszemy');
+    // sesja i wydruk
+    var sp = sesjaPis({ dzialania: ['dzielenie'], liczba: 4 });
+    sp.zadania.forEach(function (x, nr) { x.pola.forEach(function (p, i) { Session.ustawPole(sp, nr, i, String(p.odp)); }); });
+    Session.ustawPole(sp, 2, 1, String((sp.zadania[2].pola[1].odp + 1) % 10));
+    rowne(Session.sprawdz(sp).zle, [2]);
+    ok(sp.zadania[2].pola[1].zle && sp.zadania[2].pola[0].dobre);
+    var ark = Druk.zSesji(sp), kd = document.createElement('div');
+    Druk.zbuduj(kd, ark, { klucz: true });
+    rowne(kd.querySelectorAll('.kartka:not(.kartka-klucz) .pis-slupek').length, 4);
+    ok(/od lewej/.test(kd.textContent), 'polecenie na karcie mówi o dzieleniu od lewej');
+    Array.prototype.forEach.call(kd.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      rowne(Array.prototype.map.call(kk.querySelectorAll('input.pis-cyfra'), function (e) { return e.value; }).join(''),
+        sp.zadania[j].pola.map(function (p) { return p.odp; }).join(''), 'klucz: wszystkie kratki wypełnione');
+    });
+  });
+
+  // ---- etap 2: mnożenie przez liczbę dwucyfrową
+  test('mnożenie przez dwucyfrową: dwa iloczyny (drugi o kratkę w lewo) i suma, generator', function () {
+    var u = Pisemne.uklad(Pisemne.zadanie('mnozenie', 23, 14));
+    rowne(u.pola.map(function (p) { return p.f + ':' + p.odp; }).join(' '), 'w0:2 w0:9 w1:3 w1:2 s:2 s:2 s:3', '92, potem 23 przesunięte, potem 322');
+    rowne(u.pola.filter(function (p) { return p.f === 'w1'; }).map(function (p) { return p.c; }), [1, 2], 'drugi iloczyn zaczyna się pod dziesiątkami');
+    rowne(Pisemne.ilePrzeniesien('mnozenie', 12, 13), 0, '12 × 13 bez przeniesień');
+    ok(Pisemne.ilePrzeniesien('mnozenie', 23, 14) > 0, '23 × 14 z przeniesieniem');
+    var zPrzen = 0, wsz = 0;
+    for (var r = 0; r < 15; r++) {
+      [100, 1000].forEach(function (z) {
+        var lista = Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], mnoznik: 2, zakres: z, liczba: 6 }));
+        rowne(lista.length, 6);
+        lista.forEach(function (t) {
+          var B = Pisemne.cyfry(t.b);
+          ok(t.rodzaj === 'p-mn2' && t.b >= 12 && t.b <= 99 && t.b % 10 !== 0, t.klucz);
+          ok(z === 100 ? t.a <= 99 : t.a >= 100 && t.a <= 999, t.klucz);
+          rowne(wartoscPol(t, 'w0'), t.a * B[0], 'pierwszy iloczyn');
+          rowne(wartoscPol(t, 'w1'), t.a * B[1] * 10, 'drugi iloczyn przesunięty');
+          rowne(wartoscPol(t, 's'), t.a * t.b, 'suma = wynik');
+          wsz++; if (t.przekroczenie) zPrzen++;
+        });
+      });
+    }
+    ok(zPrzen / wsz > 0.6, 'udział przeniesień ' + (zPrzen / wsz).toFixed(2));
+    ok(Pisemne.generuj(ustPis({ dzialania: ['mnozenie'], mnoznik: 2, przeniesienie: false })).every(function (t) { return !t.przekroczenie; }), 'bez przeniesień');
+    ok(/mnożenie przez liczbę dwucyfrową/.test(Pisemne.opisUstawien(ustPis({ dzialania: ['mnozenie'], mnoznik: 2 }))));
+    rowne(Pisemne.ustawienia({ mnoznik: 7 }).mnoznik, 1);
+  });
+
+  test('mnożenie przez dwucyfrową: karta i podpowiedź dla każdego kroku (iloczyny, przesunięcie, dodawanie)', function () {
+    var t = Pisemne.zadanie('mnozenie', 23, 14);
+    var k = Pisemne.karta(t, 0);
+    var pola = k.querySelectorAll('input.pis-cyfra');
+    rowne(pola.length, 7);
+    rowne(Array.prototype.map.call(pola, function (p) { return +p.dataset.pole; }), [0, 1, 2, 3, 4, 5, 6]);
+    rowne(+pola[2].style.gridColumnStart, +pola[1].style.gridColumnStart, 'drugi iloczyn: pierwsza cyfra pod dziesiątkami');
+    ok(Array.prototype.some.call(k.querySelectorAll('.pis-znak'), function (e) { return e.textContent === '+'; }), 'znak + przed drugim iloczynem');
+    rowne(k.querySelectorAll('.pis-kreska').length, 2, 'dwie kreski');
+    var s = { zadania: [t] }, zap = function (hh) { return hh.kroki.map(function (x) { return x.zapis.join(' | ') + ' | ' + x.tekst; }).join(' | '); };
+    t.proby = 0; t.podpowiedz = false; t.rozwiazane = false;
+    var dobre = function (n) { for (var i = 0; i < n; i++) { t.pola[i].w = t.pola[i].odp; t.pola[i].dobre = true; } };
+    var sumaWidoczna = function (hh) {   // ile cyfr sumy pokazuje rysunek (najwięcej)
+      return Math.max.apply(null, hh.kroki.map(function (x) { return x.rys.pola.filter(function (p, j) { return t.pola[j].f === 's' && p.v != null; }).length; }));
+    };
+    var h = Zagadki.podpowiedz(s, 0);
+    ok(/3 · 4 = 12/.test(zap(h)) && /piszę 2, 1 dalej/.test(zap(h)) && /cyfrę jedności dolnej liczby: 4/.test(zap(h)), zap(h));
+    rowne(sumaWidoczna(h), 0, 'bez wyniku');
+    dobre(2);
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 2);
+    ok(/3 · 1 = 3/.test(zap(h)) && /o jedną kratkę w lewo/.test(zap(h)), zap(h));
+    rowne(sumaWidoczna(h), 0, 'bez wyniku (drugi iloczyn)');
+    dobre(4);
+    h = Zagadki.podpowiedz(s, 0);
+    rowne(h.pole, 4);
+    ok(/przepisuję 2/.test(zap(h)), zap(h));
+    rowne(sumaWidoczna(h), 1, 'tylko bieżąca cyfra sumy');
+    dobre(5);
+    h = Zagadki.podpowiedz(s, 0);
+    ok(/9 \+ 3 = 12/.test(zap(h)) && /piszę 2, 1 dalej/.test(zap(h)), zap(h));
+    rowne(sumaWidoczna(h), 2);
+    dobre(6);
+    h = Zagadki.podpowiedz(s, 0);
+    ok(/2 \+ 1 = 3/.test(zap(h)) && /sprawdź cały wynik/.test(zap(h)), zap(h));
+    ok(h.kroki.every(function (x) { return x.tekst && Podpowiedzi.mowa(x.tekst) && PodpRysuj.svg(x.rys).indexOf('<svg') >= 0; }));
+    // wydruk: klucz z wszystkimi kratkami
+    var sp = sesjaPis({ dzialania: ['mnozenie'], mnoznik: 2, liczba: 4 });
+    ok(sp.zadania.every(function (x) { return x.rodzaj === 'p-mn2'; }));
+    var kd = document.createElement('div');
+    Druk.zbuduj(kd, Druk.zSesji(sp), { klucz: true });
+    Array.prototype.forEach.call(kd.querySelectorAll('.kartka-klucz .dr-klucz-karta'), function (kk, j) {
+      rowne(Array.prototype.map.call(kk.querySelectorAll('input.pis-cyfra'), function (e) { return e.value; }).join(''),
+        sp.zadania[j].pola.map(function (p) { return p.odp; }).join(''), 'klucz: iloczyny i suma');
+    });
+  });
+
   // ------------------------------------------------------------------
   grupa('Karta pracy do wydruku');
 

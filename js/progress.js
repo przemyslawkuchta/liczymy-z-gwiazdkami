@@ -104,13 +104,15 @@
       if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
       if (poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
-    var znak = function (z) { return z.typ === 'dodawanie' ? ' + ' : ' − '; };
+    var znak = function (z) { return ' ' + ({ dodawanie: '+', odejmowanie: '−', mnozenie: '×', dzielenie: ':' }[z.typ] || '−') + ' '; };
     var zle = zad.filter(function (z) { return !czyste(z); });
     var grupa = function (lista, tekst) { if (lista.length) cwiczyc.push(tekst + lista.slice(0, 3).map(function (z) { return z.a + znak(z) + z.b; }).join(', ') + '.'); };
     grupa(zle.filter(function (z) { return z.typ === 'dodawanie' && z.prz; }), 'Dodawanie z przeniesieniem – pamiętaj o jedynce nad następną kolumną, np. ');
     grupa(zle.filter(function (z) { return z.typ === 'odejmowanie' && z.zero; }), 'Pożyczanie przez zero – zero zamienia się w 9, np. ');
     grupa(zle.filter(function (z) { return z.typ === 'odejmowanie' && z.prz && !z.zero; }), 'Odejmowanie z pożyczką – po pożyczce cyfra z lewej jest mniejsza o 1, np. ');
-    grupa(zle.filter(function (z) { return !z.prz; }), 'Licz spokojnie kolumna po kolumnie, np. ');
+    grupa(zle.filter(function (z) { return z.typ === 'mnozenie' && z.prz; }), 'Mnożenie z przeniesieniem – najpierw pomnóż, potem dodaj cyfrę z kratki, np. ');
+    grupa(zle.filter(function (z) { return z.typ === 'dzielenie'; }), 'Dzielenie pisemne – ile razy się mieści, mnożę, odejmuję, spisuję kolejną cyfrę, np. ');
+    grupa(zle.filter(function (z) { return z.typ !== 'dzielenie' && !z.prz; }), 'Licz spokojnie kolumna po kolumnie, np. ');
     if (!dobrze.length) dobrze.push('Wszystkie działania policzone – to już sukces! 🙂');
     return { dobrze: dobrze, cwiczyc: cwiczyc };
   }
