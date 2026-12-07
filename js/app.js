@@ -950,6 +950,9 @@
   }
   App.otworzPodpowiedz = otworzPodpowiedz;
 
+  // strona „O autorze” (z ekranu startowego i z panelu rodzica)
+  ['#btn-autor', '#btn-autor-gora', '#btn-autor-panel'].forEach(function (s) { if ($(s)) $(s).addEventListener('click', function () { pokazEkran('autor'); }); });
+
   $('#btn-galeria').addEventListener('click', function () {
     PodpOkno.renderGaleria($('#galeria-tresc'));
     pokazEkran('galeria');

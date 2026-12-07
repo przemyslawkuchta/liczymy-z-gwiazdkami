@@ -3127,6 +3127,34 @@
     ok(xhr.responseText.indexOf('<script src="js/wersja.js"></script>') >= 0, 'index.html dołącza js/wersja.js');
   });
 
+  test('zgłoszenia, „Postaw mi kawę” i strona „O autorze”: dobre linki w nowej karcie, kawa ukryta na Androidzie', function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'index.html', false);
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+    var start = doc.getElementById('ekran-start'), autor = doc.getElementById('ekran-autor'), panel = doc.getElementById('ekran-panel');
+    ok(autor && autor.querySelector('[data-wroc="start"]'), 'ekran „O autorze” z przyciskiem Wróć');
+    ok(start.querySelector('#btn-autor') && panel.querySelector('#btn-autor-panel'), 'wejście z ekranu startowego i panelu');
+    [[start, '.btn-zglos'], [start, '.btn-kawa'], [autor, '.btn-zglos'], [autor, '.btn-kawa'], [panel, '.btn-zglos']].forEach(function (x) {
+      var a = x[0].querySelector(x[1]);
+      ok(a, x[0].id + ' ' + x[1]);
+      rowne(a.getAttribute('href'), x[1] === '.btn-kawa' ? 'https://buycoffee.to/przemyslaw-kuchta' : 'https://forms.gle/cXAb6bCdg52W6LBq8');
+      rowne(a.getAttribute('target'), '_blank'); rowne(a.getAttribute('rel'), 'noopener');
+    });
+    ok(!doc.querySelector('#ekran-zadania .btn-kawa, #ekran-podsumowanie .btn-kawa, #ekran-zadania .btn-zglos'), 'nie przy zadaniach dziecka');
+    ['https://makerworld.com/pl/@Emashi/', 'https://www.instagram.com/studioscorpiondesigns', 'https://www.tiktok.com/@gumis112211'].forEach(function (u) { var l = autor.querySelector('a[href="' + u + '"]'); ok(l && l.target === '_blank' && l.rel === 'noopener', 'profil ' + u); });
+    ok(/modele 3D/i.test(autor.textContent) && /łupku/.test(autor.textContent) && /szkle/.test(autor.textContent) && /dziecku/.test(autor.textContent), 'treść o autorze');
+    ok(/^Nazywam się Przemek\./.test(autor.querySelector('.o-autorze p').textContent.trim()), 'zaczyna się od „Nazywam się Przemek”');
+    var rog = start.querySelector('.start-rog');
+    ok(rog && rog.querySelector('.btn-kawa') && rog.querySelector('.btn-zglos') && rog.querySelector('#btn-autor-gora'), 'kawa, zgłoszenie i „O autorze” w lewym górnym rogu');
+    rowne(start.firstElementChild, rog, 'róg na samej górze ekranu');
+    ok(!start.querySelector('.stopka-start .btn-kawa, .stopka-start .btn-zglos'), 'na dole już bez kawy i zgłoszeń');
+    ['instagram', 'tiktok'].forEach(function (n) { var l = autor.querySelector('a[href*="' + n + '"]'); ok(l.querySelector('svg'), n + ': ikonka serwisu'); ok(!/studioscorpion|gumis/.test(l.textContent), n + ': bez nazwy konta'); });
+    ok(!/[🧩🔥📸⭐👋]/u.test(autor.textContent), 'bez ozdobnych ikonek w treści');
+    var css = new XMLHttpRequest(); css.open('GET', 'css/style.css', false); css.send();
+    ok(/html\.android \.btn-kawa/.test(css.responseText), 'kawa ukryta w APK');
+  });
+
   // ------------------------------------------------------------------
   grupa('Myślenie przestrzenne (przestrzen.js)');
 

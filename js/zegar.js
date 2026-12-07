@@ -428,7 +428,7 @@
   T.rejestruj({
     id: 'zegar', nazwa: 'Zegar', krotko: 'zadań z zegarem', ikona: '🕐',
     pytanieRodzaje: 'Jakie zadania z zegarem?', pytaniePoziom: 'Jak dokładnie odczytujemy godziny?',
-    drobny: 'Krótka wskazówka – godziny, długa – minuty. Punkt za każde zadanie (pół – z podpowiedzią). Wynik i czas zapisują się w historii – bez tablicy wyników.',
+    drobny: 'Krótka wskazówka – godziny, długa – minuty. Z upływem czasu dochodzą 2 zadania więcej. Punkt za każde zadanie (pół – z podpowiedzią). Wynik i czas zapisują się w historii – bez tablicy wyników.',
     rodzaje: {
       'zegar-odczyt': { ikona: '🕐', nazwa: 'Która godzina?', opis: 'Odczytaj godzinę z tarczy.', opisFormularz: 'odczytaj godzinę z tarczy ze wskazówkami' },
       'zegar-ustaw': { ikona: '👆', nazwa: 'Ustaw wskazówki', opis: 'Najpierw długa wskazówka (minuty), potem krótka (godziny).', opisFormularz: 'przesuń wskazówki na tarczy: „wpół do ósmej”, 7:30' },
@@ -442,13 +442,16 @@
       4: { nazwa: 'Co 5 minut', opis: 'np. 7:25' },
       5: { nazwa: 'Co minutę', opis: 'np. 7:23' }
     },
-    domyslne: { rodzaje: ['zegar-odczyt', 'zegar-ustaw'], poziom: 2, liczba: 8 },
-    // upływ czasu (większe karty, 2 w rzędzie): zawsze 2 albo 4 zadania i zawsze na końcu – żeby nie rozbijały rzędów (prośba rodzica 06.12.2026)
+    // 6 / 9 / 12 – pełne rzędy po 3 tarcze (prośba rodzica 07.12.2026)
+    liczby: [6, 9, 12],
+    domyslne: { rodzaje: ['zegar-odczyt', 'zegar-ustaw'], poziom: 2, liczba: 9 },
+    // upływ czasu (większe karty, 2 w rzędzie): z innymi rodzajami zawsze 2 zadania NAD wybraną liczbę i zawsze na końcu –
+    // tarcze wypełniają pełne rzędy, a upływ czasu jeden pełny rząd (prośba rodzica 07.12.2026)
     podzial: function (u, rodzaje) {
       if (rodzaje.indexOf('zegar-uplyw') < 0 || rodzaje.length === 1) return Generator.podzial(u.liczba, rodzaje);
-      var k = Math.min(Util.random() < 0.5 ? 2 : 4, u.liczba - 2), inne = rodzaje.filter(function (r) { return r !== 'zegar-uplyw'; });
-      var p = Generator.podzial(u.liczba - k, inne);
-      p['zegar-uplyw'] = k;
+      var inne = rodzaje.filter(function (r) { return r !== 'zegar-uplyw'; });
+      var p = Generator.podzial(u.liczba, inne);
+      p['zegar-uplyw'] = 2;
       return p;
     },
     naKoniec: ['zegar-uplyw'],

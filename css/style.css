@@ -1193,3 +1193,26 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .wz-karta input.tm-pole:disabled { background: #eef0f4; border-style: dotted; }
 @media (max-width: 520px) { .wz-taca-siatka { grid-template-columns: repeat(4, 1fr); } .wz-taca { flex-basis: 100%; } }
 @media (prefers-reduced-motion: reduce) { .wz-belka, .wz-lewa, .wz-prawa { transition: none; } }
+
+/* stopka ekranu startowego, „O autorze”, zgłoszenia i wsparcie */
+.stopka-start { text-align: center; margin-top: 18px; padding-bottom: 70px; }
+.stopka-start .autor { margin-top: 0; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--glowny-ciemny); text-decoration: underline; cursor: pointer; }
+.start-rog .btn, .panel-kontakt .btn, .o-autorze .btn { text-decoration: none; }
+.o-autorze { max-width: 44rem; margin: 0 auto; line-height: 1.55; }
+.o-autorze .przyciski-rzad { margin: 0 0 1em; }
+.panel-kontakt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; }
+html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida (zasady Google Play) */
+@media print { .stopka-start, .start-rog, .panel-kontakt { display: none; } }
+#ekran-autor { padding-bottom: 80px; }   /* przyciski nie chowają się pod głośnikiem i liczydłem */
+/* linki w samym lewym górnym rogu okna (zaraz za marginesem zeszytu), w jednym rzędzie;
+   gdy ekran jest węższy, tytuł schodzi niżej, żeby się nie stykał; na telefonie – rząd nad tytułem, przy lewej krawędzi */
+.start-rog { position: absolute; top: 8px; left: calc(var(--margines) + 8px); z-index: 2; display: flex; gap: 6px; }
+.start-rog .btn { font-size: .85rem; }
+@media (max-width: 1440px) { #ekran-start { padding-top: 34px; } }
+@media (max-width: 600px) {
+  .start-rog { position: static; flex-wrap: wrap; justify-content: flex-start; margin: -8px 0 6px -6px; }
+  #ekran-start { padding-top: 0; }
+}
+.o-autorze p { margin: 0 0 .9em; }
+.ikona-serwisu { width: 1.25em; height: 1.25em; vertical-align: -.25em; margin-right: .4em; }

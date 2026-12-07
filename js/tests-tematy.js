@@ -78,18 +78,20 @@
       rowne(t0.punkty, 1);
     });
 
-    test('zegar: upływ czasu – zawsze 2 albo 4 zadania i zawsze na końcu', function () {
-      [6, 8, 10].forEach(function (liczba) {
+    test('zegar: liczba zadań 6/9/12, upływ czasu – 2 zadania więcej i zawsze na końcu', function () {
+      rowne(T.liczby(T.def('zegar')), [6, 9, 12]);
+      [6, 9, 12].forEach(function (liczba) {
         for (var i = 0; i < 15; i++) {
           var l = T.generuj({ id: 'zegar', rodzaje: ['zegar-odczyt', 'zegar-ustaw', 'zegar-doba', 'zegar-uplyw'], poziom: 3, liczba: liczba });
-          rowne(l.length, liczba);
+          rowne(l.length, liczba + 2);
           var k = l.filter(function (t) { return t.rodzaj === 'zegar-uplyw'; }).length;
-          ok(k === 2 || k === 4, 'upływ czasu: ' + k);
-          l.forEach(function (t, j) { ok((t.rodzaj === 'zegar-uplyw') === (j >= liczba - k), 'upływ czasu na końcu: ' + l.map(function (x) { return x.rodzaj; }).join(',')); });
+          rowne(k, 2, 'upływ czasu: ' + k);
+          l.forEach(function (t, j) { ok((t.rodzaj === 'zegar-uplyw') === (j >= liczba), 'upływ czasu na końcu: ' + l.map(function (x) { return x.rodzaj; }).join(',')); });
         }
+        rowne(T.generuj({ id: 'zegar', rodzaje: ['zegar-odczyt', 'zegar-ustaw'], poziom: 3, liczba: liczba }).length, liczba, 'bez upływu – tyle, ile wybrano');
       });
-      var tylko = T.generuj({ id: 'zegar', rodzaje: ['zegar-uplyw'], poziom: 3, liczba: 8 });
-      rowne(tylko.length, 8, 'sam upływ czasu – tyle zadań, ile wybrano');
+      var tylko = T.generuj({ id: 'zegar', rodzaje: ['zegar-uplyw'], poziom: 3, liczba: 6 });
+      rowne(tylko.length, 6, 'sam upływ czasu – tyle zadań, ile wybrano');
     });
 
     test('zegar 24-godzinny: po południu +12, z elektronicznego na tarczę −12', function () {
@@ -127,7 +129,7 @@
     });
 
     test('karta: odczyt ma 2 okienka, ustawianie – tarczę bez okienek i 4 przyciski', function () {
-      var s = Session.nowa('Test', ustTematu('zegar', { liczba: 10 }));
+      var s = Session.nowa('Test', ustTematu('zegar', { liczba: 12 }));
       s.zadania.forEach(function (t, i) {
         var k = Zagadki.karta(t, i);
         ok(k.classList.contains('tm-karta'), 'klasa karty');
@@ -174,7 +176,7 @@
 
     test('podpowiedzi zegara: kroki z rysunkiem dla każdego rodzaju i poziomu', function () {
       [1, 3, 5].forEach(function (poz) {
-        var s = Session.nowa('Test', ustTematu('zegar', { poziom: poz, liczba: 10 }));
+        var s = Session.nowa('Test', ustTematu('zegar', { poziom: poz, liczba: 12 }));
         s.zadania.forEach(function (t, nr) {
           var hp = Zagadki.podpowiedz(s, nr);
           ok(hp.kroki.length >= 3, t.rodzaj + ': krótka podpowiedź');
@@ -773,14 +775,14 @@
       T.zbudujFormularz(f);
       rowne([].map.call(f.querySelectorAll('.karta-temat'), function (k) { return k.dataset.temat; }), Object.keys(T.defs));
       ['zegar', 'pieniadze', 'miary', 'kalendarz', 'dwakroki', 'tysiac', 'kolejnosc', 'reszta'].forEach(function (id) { ok(T.jest(id), 'temat ' + id); });
-      T.wypelnijFormularz(f, 'zegar', { rodzaje: ['zegar-doba'], poziom: 4, liczba: 10 });
-      rowne(T.czytajFormularz(f, 'zegar'), { id: 'zegar', rodzaje: ['zegar-doba'], poziom: 4, liczba: 10 });
+      T.wypelnijFormularz(f, 'zegar', { rodzaje: ['zegar-doba'], poziom: 4, liczba: 12 });
+      rowne(T.czytajFormularz(f, 'zegar'), { id: 'zegar', rodzaje: ['zegar-doba'], poziom: 4, liczba: 12 });
       T.wypelnijFormularz(f, 'pieniadze', null);
       var u = T.czytajFormularz(f, 'pieniadze');
       rowne(u.rodzaje, T.def('pieniadze').domyslne.rodzaje);
       u.rodzaje = [];
       ok(T.bledy(u)['temat-pieniadze'], 'błąd bez rodzaju');
-      rowne(T.ustawienia('zegar', { rodzaje: ['xx', 'zegar-ustaw'], poziom: 9, liczba: 7 }), { rodzaje: ['zegar-ustaw'], poziom: 2, liczba: 8, id: 'zegar' });
+      rowne(T.ustawienia('zegar', { rodzaje: ['xx', 'zegar-ustaw'], poziom: 9, liczba: 7 }), { rodzaje: ['zegar-ustaw'], poziom: 2, liczba: 9, id: 'zegar' });
     });
 
     test('wydruk: karta z zadaniami tematu, klucz z odpowiedziami (wskazówki, monety, opcje)', function () {
@@ -793,7 +795,7 @@
         var kartki = kont.querySelectorAll('.kartka');
         ok(kartki.length >= 2, 'kartka + klucz');
         var uczen = kartki[0];
-        rowne(uczen.querySelectorAll('.tm-karta').length, 10);
+        rowne(uczen.querySelectorAll('.tm-karta').length, ark[0].zadania.length);
         ok(uczen.querySelector('.dr-zagadki.dr-temat-' + id), 'sekcja tematu');
         ok(uczen.querySelector('.dr-sekcja').textContent.indexOf(T.def(id).nazwa) >= 0, 'nazwa sekcji');
         rowne(uczen.querySelectorAll('.tm-karta button').length, 0, 'bez przycisków na kartce');
@@ -809,7 +811,7 @@
           ok(Druk.odpowiedz(t).indexOf('undefined') < 0, Druk.odpowiedz(t));
         });
         ok(Druk.opisUstawien(ark[0].ust).indexOf(T.def(id).nazwa) === 0, Druk.opisUstawien(ark[0].ust));
-        rowne(Druk.maxPunktow(ark[0]), 10);
+        rowne(Druk.maxPunktow(ark[0]), ark[0].zadania.length);
       });
     });
   };
