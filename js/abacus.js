@@ -120,6 +120,13 @@
     document.body.classList.toggle('liczydlo-otwarte', tak);
   };
 
+  // Panel rodzica: pokazywanie lub ukrywanie sumy koralików po prawej stronie.
+  Abacus.pokazSume = function (tak) {
+    if (!korzen) return;
+    var s = korzen.querySelector('.liczydlo-suma');
+    if (s) s.hidden = !tak;
+  };
+
   Abacus.wyzeruj = function () { if (korzen) { L.wyzeruj(stan); odswiez(); } };
 
   window.Abacus = Abacus;

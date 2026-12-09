@@ -189,6 +189,7 @@
     }
     odswiezStatusZapisu();
     odswiezRysunki();
+    odswiezLiczydlo();
   }
 
   async function odnowZgode() {
@@ -198,6 +199,7 @@
     } catch (e) { komunikatDane('Nie udało się otworzyć folderu – wskaż go jeszcze raz.', true); }
     odswiezStatusZapisu();
     odswiezRysunki();
+    odswiezLiczydlo();
   }
 
   // ---------------------------------------------------------------- zapis danych (ekran)
@@ -1254,7 +1256,20 @@
     w.setAttribute('aria-label', w.title);
     w.setAttribute('aria-pressed', Sounds.wyciszony ? 'true' : 'false');
     $('#panel-dzwieki').checked = !Sounds.wyciszony;
+    odswiezLiczydlo();
   }
+
+  // Suma koralików na liczydle: domyślnie widoczna, rodzic może ją ukryć w panelu.
+  function sumaLiczydlaWidoczna() { return Zapis.dane.ustawienia.liczydloSuma !== false; }
+  function odswiezLiczydlo() {
+    Abacus.pokazSume(sumaLiczydlaWidoczna());
+    $('#panel-liczydlo-suma').checked = sumaLiczydlaWidoczna();
+  }
+  App.odswiezLiczydlo = odswiezLiczydlo;
+  $('#panel-liczydlo-suma').addEventListener('change', function (e) {
+    Zapis.ustawienie('liczydloSuma', e.target.checked);
+    odswiezLiczydlo();
+  });
   $('#wycisz').addEventListener('click', function () {
     Sounds.wyciszony = !Sounds.wyciszony;
     Zapis.ustawienie('wyciszenie', Sounds.wyciszony);

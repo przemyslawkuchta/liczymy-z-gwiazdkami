@@ -472,6 +472,33 @@
     ok(!L.poPrawej(s, 0, 6) && L.poPrawej(s, 0, 7) && L.poPrawej(s, 0, 9));
   });
 
+  test('panel rodzica może ukryć sumę koralików po prawej; liczydło dalej liczy', function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'index.html', false);
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+    var chk = doc.getElementById('panel-liczydlo-suma');
+    ok(chk && chk.type === 'checkbox', 'brak przełącznika #panel-liczydlo-suma');
+    ok(chk.closest('.zakladka') && chk.closest('.zakladka').dataset.zakl === 'glos', 'przełącznik ma być w panelu rodzica (zakładka głos/dźwięki/liczydło)');
+    // liczydło z prawdziwego index.html, zbudowane w ukrytym kontenerze
+    var kont = document.createElement('div');
+    kont.style.display = 'none';
+    kont.appendChild(document.importNode(doc.getElementById('liczydlo'), true));
+    kont.appendChild(document.importNode(doc.getElementById('btn-liczydlo'), true));
+    document.body.appendChild(kont);
+    Abacus.init(kont.querySelector('#liczydlo'), kont.querySelector('#btn-liczydlo'));
+    var suma = kont.querySelector('.liczydlo-suma');
+    ok(!suma.hidden, 'domyślnie suma widoczna');
+    Abacus.pokazSume(false);
+    ok(suma.hidden, 'suma ukryta');
+    Abacus.logika.kliknij(Abacus.stan(), 0, 4);
+    rowne(Abacus.logika.suma(Abacus.stan()), 6, 'liczydło liczy dalej, także z ukrytą sumą');
+    Abacus.pokazSume(true);
+    ok(!suma.hidden, 'suma znów widoczna');
+    Abacus.wyzeruj();
+    kont.remove();
+  });
+
   // ------------------------------------------------------------------
   grupa('Zapis danych');
 
