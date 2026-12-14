@@ -86,7 +86,7 @@
     var sesje = Object.keys(Zapis.dane.sesje).sort();
     dok.hidden = !sesje.length;
     sesje.forEach(function (imie) {
-      var s = Zapis.dane.sesje[imie];
+      var s = Session.poprawCzas(Zapis.dane.sesje[imie]);
       var zrobione = s.zadania.filter(function (t) { return t.rozwiazane; }).length;
       var wpisane = s.zadania.filter(function (t) { return t.rozwiazane || Session.wypelnione(t); }).length;
       var opis = s.sprawdzen ? 'dobrze: ' + zrobione + ' z ' + s.zadania.length : 'uzupełnione: ' + wpisane + ' z ' + s.zadania.length;
@@ -602,13 +602,27 @@
     renderSesje();
   }
 
+  // Zegar sesji liczy tylko czas pracy (poprawka 14.12.2026 – wcześniej liczył „od włączenia do teraz”, np. 28 godzin):
+  // reguły (bezczynność 3 min, sen urządzenia, karta schowana, obcinanie > 3 godz.) – Session.przyrostCzasu / Session.poprawCzas.
+  App.ostatniRuch = Date.now();
+  ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, function () { App.ostatniRuch = Date.now(); }, { capture: true, passive: true });
+  });
+
+  function tyknij() {
+    var teraz = Date.now();
+    App.sesja.czasMs += Session.przyrostCzasu(teraz - App.ostatniTick, teraz - App.ostatniRuch, document.visibilityState === 'hidden');
+    App.ostatniTick = teraz;
+  }
+
   function startZegara() {
     stopZegara();
-    App.bazaMs = App.sesja.czasMs;
-    App.startTick = Date.now();
+    Session.poprawCzas(App.sesja);
+    App.ostatniTick = Date.now();
+    App.ostatniRuch = Date.now();
     var ostatniZapis = Date.now();
     App.zegarId = setInterval(function () {
-      App.sesja.czasMs = App.bazaMs + (Date.now() - App.startTick);
+      tyknij();
       $('#zegar').textContent = Util.formatCzas(App.sesja.czasMs);
       if (Date.now() - ostatniZapis > 5000) { ostatniZapis = Date.now(); Zapis.zapiszSesjeWToku(App.sesja); }
     }, 250);
@@ -618,20 +632,23 @@
     if (App.zegarId) {
       clearInterval(App.zegarId);
       App.zegarId = null;
-      App.sesja.czasMs = App.bazaMs + (Date.now() - App.startTick);
+      if (App.sesja) tyknij();
     }
   }
 
   function zapiszStan() {
     if (!App.sesja || !App.zegarId) return;
-    App.sesja.czasMs = App.bazaMs + (Date.now() - App.startTick);
+    tyknij();
     Zapis.zapiszSesjeWToku(App.sesja);
   }
 
   // zamknięcie okna / schowanie karty – zapisujemy natychmiast (localStorage jest synchroniczny)
   window.addEventListener('pagehide', zapiszStan);
   window.addEventListener('beforeunload', zapiszStan);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') zapiszStan(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') zapiszStan();
+    else if (App.zegarId) { App.ostatniTick = Date.now(); App.ostatniRuch = Date.now(); }   // po powrocie liczymy od nowa, bez przerwy
+  });
 
   function renderSesje() {
     var s = App.sesja;

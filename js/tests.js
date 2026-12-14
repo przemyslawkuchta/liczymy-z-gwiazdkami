@@ -417,6 +417,26 @@
     rowne(Util.formatCzas(3723000), '01:02:03');
   });
 
+  test('zegar sesji liczy tylko czas pracy: bez schowanej karty, snu i bezczynności; obcina stare czasy', function () {
+    var P = Session.przyrostCzasu, M = 60000;
+    rowne(P(250, 1000, false), 250, 'zwykłe tyknięcie');
+    rowne(P(250, 1000, true), 0, 'karta schowana');
+    rowne(P(8 * 3600 * 1000, 1000, false), 0, 'urządzenie spało całą noc');
+    rowne(P(6000, 1000, false), 0, 'przerwa > 5 s');
+    rowne(P(-5, 1000, false), 0, 'zegar systemowy cofnięty');
+    rowne(P(250, 3 * M - 100, false), 250, 'jeszcze nie bezczynne');
+    rowne(P(250, 3 * M + 100, false), 150, 'część tyknięcia po 3 minutach odpada');
+    rowne(P(250, 10 * M, false), 0, 'bezczynność');
+    // symulacja: 1 min pracy, potem 2 godz. bez ruchu przy otwartej karcie – doliczone 1 + 3 min
+    var czas = 0, ruch = 0;
+    for (var t = 250; t <= 60000; t += 250) { ruch = t; czas += P(250, 0, false); }
+    for (t = 60250; t <= 60000 + 2 * 3600 * 1000; t += 250) czas += P(250, t - ruch, false);
+    rowne(czas, 4 * M);
+    rowne(Session.poprawCzas({ czasMs: 28 * 3600 * 1000 }).czasMs, 3 * 3600 * 1000, '28 godz. → 3 godz.');
+    rowne(Session.poprawCzas({ czasMs: 125000 }).czasMs, 125000);
+    rowne(Session.poprawCzas({}).czasMs, 0);
+  });
+
   // ------------------------------------------------------------------
   grupa('Liczydło');
 

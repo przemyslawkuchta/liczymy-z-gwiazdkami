@@ -276,5 +276,23 @@
     };
   };
 
+  // Zegar sesji liczy tylko czas pracy (poprawka 14.12.2026 – wcześniej liczył „od włączenia do teraz”, np. 28 godzin):
+  // nie dolicza, gdy karta jest schowana, gdy urządzenie spało (przerwa między tyknięciami > 5 s) i gdy dziecko
+  // od 3 minut niczego nie kliknęło ani nie wpisało. Zapisane czasy ponad 3 godz. są obcinane (stare zapisy).
+  Session.ZEGAR = { bezczynnosc: 3 * 60 * 1000, przerwa: 5000, maks: 3 * 3600 * 1000 };
+  // ile ms doliczyć między tyknięciami: delta – od poprzedniego tyknięcia, odRuchu – od ostatniego kliknięcia/wpisania
+  Session.przyrostCzasu = function (delta, odRuchu, ukryta) {
+    var Z = Session.ZEGAR;
+    if (ukryta || !(delta > 0) || delta > Z.przerwa) return 0;
+    if (odRuchu > Z.bezczynnosc) return Math.max(0, delta - (odRuchu - Z.bezczynnosc));
+    return delta;
+  };
+  Session.poprawCzas = function (s) {
+    if (!s) return s;
+    if (!(s.czasMs >= 0)) s.czasMs = 0;
+    if (s.czasMs > Session.ZEGAR.maks) s.czasMs = Session.ZEGAR.maks;
+    return s;
+  };
+
   window.Session = Session;
 })();
