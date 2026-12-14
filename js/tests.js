@@ -3268,6 +3268,18 @@
       var tem = ids.filter(function (i) { return /^btn-temat-/.test(i); });
       ok(tem.length === Tematy.lista.length && tem.length > 0, 'wszystkie tematy w działach');
       rowne(ids.indexOf('btn-pisemne'), 1 + tem.length, 'tematy zaraz po „+ − × :”, przed „Liczymy pisemnie”');
+      // kolejność wg podstawy programowej: „+ − × :” pierwsze, każdy kafelek z listy na swoim miejscu, nieznane na końcu
+      dzialy.appendChild(Util.el('button', { id: 'btn-mistrz' }));
+      dzialy.appendChild(Util.el('button', { id: 'btn-nowy-dzial' }));
+      Tematy.ulozDzialy(dzialy);
+      var po = Array.prototype.map.call(dzialy.children, function (b) { return b.id; });
+      rowne(po[0], 'btn-zadania', 'po ułożeniu „+ − × :” dalej pierwsze');
+      rowne(po[po.length - 1], 'btn-nowy-dzial', 'nieznany dział na końcu');
+      rowne(po.slice(0, -1), Tematy.KOLEJNOSC_DZIALOW.filter(function (i) { return po.indexOf(i) >= 0; }), 'kolejność z listy');
+      rowne(po.length - 1, Tematy.KOLEJNOSC_DZIALOW.length, 'każdy kafelek działu jest na liście kolejności');
+      ok(po.indexOf('btn-temat-geometria') < po.indexOf('btn-mistrz') && po.indexOf('btn-mistrz') < po.indexOf('btn-temat-tysiac'), 'klasa 1 → 2 → 3');
+      Tematy.ulozDzialy(dzialy);
+      rowne(Array.prototype.map.call(dzialy.children, function (b) { return b.id; }), po, 'drugie ułożenie niczego nie zmienia');
       window.App = { uruchomDzial: function (t) { wywolania.push(t); return true; } };
       kont.querySelector('#' + tem[0]).click();
       rowne(wywolania, [Tematy.lista[0]], 'temat uruchamia się przez App.uruchomDzial (bez okna „kto liczy?”)');

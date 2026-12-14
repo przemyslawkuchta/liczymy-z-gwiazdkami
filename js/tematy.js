@@ -400,10 +400,35 @@
     return { svg: out.join(''), w: W, h: y + 52 };
   });
 
+  // Kolejność działów na ekranie startowym wg podstawy programowej (prośba rodzica 14.12.2026):
+  // „+ − × :” zawsze pierwsze, potem klasa 1, 2, 3; na końcu działy dla wszystkich klas (wyzwania, lekcje, galeria).
+  // Kafelki spoza listy zostają na końcu w swojej kolejności.
+  T.KOLEJNOSC_DZIALOW = [
+    'btn-zadania',
+    // klasa 1
+    'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
+    // klasa 2
+    'btn-mistrz', 'btn-temat-dwakroki',
+    // klasa 3
+    'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-reszta', 'btn-pisemne',
+    // wszystkie klasy
+    'btn-duza', 'btn-lekcje', 'btn-galeria'
+  ];
+  T.ulozDzialy = function (kont) {
+    kont = kont || document.querySelector('#ekran-start .dzialy');
+    if (!kont) return;
+    var poz = function (b) { var i = T.KOLEJNOSC_DZIALOW.indexOf(b.id); return i < 0 ? 1e6 : i; };
+    var dzieci = Array.prototype.slice.call(kont.children);
+    dzieci.map(function (b, i) { return { b: b, k: poz(b), i: i }; })
+      .sort(function (x, y) { return x.k - y.k || x.i - y.i; })
+      .forEach(function (x) { kont.appendChild(x.b); });
+  };
+
   // ------------------------------------------------------------------ start
 
   function start() {
     T.zbudujPrzyciski();
+    setTimeout(function () { T.ulozDzialy(); }, 0);   // po wszystkich DOMContentLoaded (Mistrz tabliczki dokłada kafelek później)
     T.zbudujFormularz(document.getElementById('form-ustawienia'));
     T.podepnij(document.getElementById('lista-zadan'));
   }
