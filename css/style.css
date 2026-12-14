@@ -1216,3 +1216,39 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 }
 .o-autorze p { margin: 0 0 .9em; }
 .ikona-serwisu { width: 1.25em; height: 1.25em; vertical-align: -.25em; margin-right: .4em; }
+
+/* ---------- Ekran startowy: najpierw imię (lista pod polem), odstęp, potem działy ---------- */
+.karta-kto .nowe-imie { margin-bottom: 4px; }
+.karta-kto .lista-dzieci { margin: 16px 0 0; }
+.btn-dziecko[aria-checked="true"] { background: #ffd54f; border-color: #f4a300; box-shadow: 0 0 0 4px rgba(244, 163, 0, .3); }
+.btn-dziecko[aria-checked="true"]::before { content: '✔ '; }
+.start-odstep { display: flex; align-items: center; gap: 14px; margin: 26px 0; color: #b0b8c8; }
+.start-odstep::before, .start-odstep::after { content: ''; flex: 1; border-top: 2px dashed #c9d2e3; }
+.start-odstep span { letter-spacing: 6px; font-size: .9rem; }
+.karta-co h2 { margin-bottom: 4px; }
+.co-dla { color: #e65100; }
+.co-info { margin: 8px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff3e0; border: 2px solid #ffb74d; font-weight: 700; }
+.co-info.uwaga { animation: co-potrzasnij .45s; }
+@keyframes co-potrzasnij { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.karta-co .dzialy { justify-content: flex-start; }
+#ekran-start.bez-imienia .dzialy .btn:not(#btn-lekcje):not(#btn-galeria) { opacity: .6; }
+.btn-dzial-glowny { flex: 1 1 100%; display: flex; align-items: center; gap: 16px; text-align: left; padding: 14px 18px;
+  background: #e8f5e9; border-color: #66bb6a; }
+.btn-dzial-glowny .dzial-tekst { display: flex; flex-direction: column; gap: 2px; }
+.btn-dzial-glowny .dzial-tekst b { font-size: 1.2rem; }
+.btn-dzial-glowny .dzial-tekst small { font-size: .9rem; font-weight: 400; color: #555; }
+.ikona-dzialan { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 64px; height: 64px; padding: 4px;
+  background: #fff; border: 2px solid #66bb6a; border-radius: 12px; }
+.ikona-dzialan span { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.35rem; line-height: 1;
+  border-radius: 6px; color: #fff; }
+.ikona-dzialan span:nth-child(1) { background: #43a047; }
+.ikona-dzialan span:nth-child(2) { background: #e53935; }
+.ikona-dzialan span:nth-child(3) { background: #1e88e5; }
+.ikona-dzialan span:nth-child(4) { background: #8e24aa; }
+.przyciski-inne { margin-top: 20px; }
+@media (max-width: 520px) {
+  .btn-dzial-glowny { gap: 12px; padding: 12px; }
+  .ikona-dzialan { width: 52px; height: 52px; }
+  .ikona-dzialan span { font-size: 1.1rem; }
+  .btn-dzial-glowny .dzial-tekst b { font-size: 1.05rem; }
+}

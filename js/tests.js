@@ -3182,6 +3182,66 @@
     ok(/html\.android \.btn-kawa/.test(css.responseText), 'kawa ukryta w APK');
   });
 
+  test('ekran startowy: najpierw imię (lista pod polem), odstęp, potem działy; „+ − × :” na pierwszym miejscu', function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'index.html', false);
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+    var start = doc.getElementById('ekran-start');
+    rowne(start.firstElementChild, start.querySelector('.start-rog'), 'róg z przyciskami jako pierwszy element');
+    rowne(start.lastElementChild, start.querySelector('p.wersja-app[data-wersja]'), 'numer wersji jako ostatni element');
+    ok(start.querySelector('.stopka-start #btn-autor'), 'stopka „O autorze”');
+    var pole = doc.getElementById('nowe-imie');
+    rowne(pole.getAttribute('placeholder'), 'np. Lenka');
+    var form = doc.getElementById('form-nowe'), lista = doc.getElementById('lista-dzieci');
+    ok(form.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING, 'lista imion pod polem wpisywania');
+    rowne(form.closest('.karta'), lista.closest('.karta'), 'pole i lista imion w jednej karcie');
+    var odstep = start.querySelector('.start-odstep'), dzialy = start.querySelector('.dzialy');
+    ok(odstep && dzialy, 'odstęp i lista działów');
+    ok(lista.compareDocumentPosition(odstep) & Node.DOCUMENT_POSITION_FOLLOWING, 'odstęp pod listą imion');
+    ok(odstep.compareDocumentPosition(dzialy) & Node.DOCUMENT_POSITION_FOLLOWING, 'działy pod odstępem');
+    var pierwszy = dzialy.firstElementChild;
+    rowne(pierwszy.id, 'btn-zadania', 'pierwszy dział: dodawanie, odejmowanie, mnożenie, dzielenie');
+    var ikona = pierwszy.querySelector('.ikona-dzialan');
+    ok(ikona, 'ikonka ze znakami działań');
+    rowne(Array.prototype.map.call(ikona.children, function (e) { return e.textContent; }), ['+', '−', '×', ':']);
+    ['#btn-pisemne', '#btn-przestrzen', '#btn-duza', '#btn-lekcje'].forEach(function (id) { ok(dzialy.querySelector(id), 'dział ' + id); });
+    ok(start.querySelector('#btn-panel') && !dzialy.querySelector('#btn-panel'), 'panel rodzica poza listą działów');
+    ok(!doc.getElementById('co-info').textContent.trim() && doc.getElementById('co-info').hidden, 'komunikat „najpierw imię” ukryty na starcie');
+    // app.js: dodanie imienia nie uruchamia zadań (tylko zaznacza i odświeża listę); działy wymagają zaznaczonego imienia
+    var js = new XMLHttpRequest(); js.open('GET', 'js/app.js', false); js.send();
+    var obsluga = js.responseText.split("$('#form-nowe').addEventListener('submit'")[1].split('});')[0];
+    ok(!/wybierzDziecko|renderFormularz/.test(obsluga), 'po dodaniu imienia nie otwiera się formularz');
+    ok(/App\.wybrane = r\.dziecko\.imie/.test(obsluga) && /renderStart\(\)/.test(obsluga), 'nowe imię zaznaczone na liście');
+    ok(/if \(!App\.wybrane\)/.test(js.responseText) && /Najpierw kliknij imię/.test(js.responseText) && /Najpierw wpisz imię/.test(js.responseText), 'komunikat przy dziale bez imienia');
+  });
+
+  test('ekran startowy: przyciski tematów trafiają między „+ − × :” a „Liczymy pisemnie” i uruchamiają dział dla zaznaczonego imienia', function () {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'index.html', false);
+    xhr.send();
+    var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+    var kont = document.createElement('div');
+    kont.style.display = 'none';
+    kont.appendChild(document.importNode(doc.getElementById('ekran-start'), true));
+    document.body.appendChild(kont);
+    var stareApp = window.App, wywolania = [];
+    try {
+      Tematy.zbudujPrzyciski();
+      var dzialy = kont.querySelector('.dzialy'), ids = Array.prototype.map.call(dzialy.children, function (b) { return b.id; });
+      rowne(ids[0], 'btn-zadania', '„+ − × :” zostaje pierwszy');
+      var tem = ids.filter(function (i) { return /^btn-temat-/.test(i); });
+      ok(tem.length === Tematy.lista.length && tem.length > 0, 'wszystkie tematy w działach');
+      rowne(ids.indexOf('btn-pisemne'), 1 + tem.length, 'tematy zaraz po „+ − × :”, przed „Liczymy pisemnie”');
+      window.App = { uruchomDzial: function (t) { wywolania.push(t); return true; } };
+      kont.querySelector('#' + tem[0]).click();
+      rowne(wywolania, [Tematy.lista[0]], 'temat uruchamia się przez App.uruchomDzial (bez okna „kto liczy?”)');
+    } finally {
+      window.App = stareApp;
+      kont.remove();
+    }
+  });
+
   // ------------------------------------------------------------------
   grupa('Myślenie przestrzenne (przestrzen.js)');
 

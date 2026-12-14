@@ -26,24 +26,39 @@
 
     <div id="dokoncz" class="karta dokoncz" hidden></div>
 
-    <div class="karta">
+    <!-- 1. Kto liczy: wpisanie imienia tylko dodaje je do listy pod polem (nic się nie uruchamia) -->
+    <div class="karta karta-kto">
       <h2>Kto dziś liczy?</h2>
-      <div id="lista-dzieci" class="lista-dzieci"></div>
       <form id="form-nowe" class="nowe-imie" autocomplete="off">
         <label for="nowe-imie">Nowe imię</label>
         <input id="nowe-imie" type="text" maxlength="20" placeholder="np. Lenka">
         <button type="submit" class="btn btn-glowny">Dodaj</button>
       </form>
       <p id="nowe-blad" class="blad" hidden></p>
+      <div id="lista-dzieci" class="lista-dzieci" role="radiogroup" aria-label="Kto liczy – wybierz imię"></div>
     </div>
 
-    <div class="przyciski-dol">
-      <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
-      <button id="btn-przestrzen" type="button" class="btn">🧊 Myślenie przestrzenne</button>
-      <button id="btn-duza" type="button" class="btn">🧩 Wyzwania</button>
+    <div class="start-odstep" role="separator"><span aria-hidden="true">✦ ✦ ✦</span></div>
+
+    <!-- 2. Co dziecko ma robić: działy (najpierw trzeba wybrać imię) -->
+    <div class="karta karta-co">
+      <h2>Co dziś robimy<span id="co-dla" class="co-dla"></span>?</h2>
+      <p id="co-info" class="co-info" hidden></p>
+      <div class="przyciski-dol dzialy">
+        <button id="btn-zadania" type="button" class="btn btn-dzial-glowny">
+          <span class="ikona-dzialan" aria-hidden="true"><span>+</span><span>−</span><span>×</span><span>:</span></span>
+          <span class="dzial-tekst"><b>Dodawanie, odejmowanie, mnożenie, dzielenie</b><small>działania, zadania tekstowe i zagadki</small></span>
+        </button>
+        <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
+        <button id="btn-przestrzen" type="button" class="btn">🧊 Myślenie przestrzenne</button>
+        <button id="btn-duza" type="button" class="btn">🧩 Wyzwania</button>
+        <button id="btn-lekcje" type="button" class="btn">🎓 Lekcje – jak liczyć?</button>
+        <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
+      </div>
+    </div>
+
+    <div class="przyciski-dol przyciski-inne">
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
-      <button id="btn-lekcje" type="button" class="btn">🎓 Lekcje – jak liczyć?</button>
-      <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
       <button id="btn-karta" type="button" class="btn">🖨 Karta pracy dla nauczyciela</button>
       <button id="btn-panel" type="button" class="btn">🔒 Panel rodzica</button>
     </div>

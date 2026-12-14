@@ -68,13 +68,18 @@
     var lista = $('#lista-dzieci');
     lista.innerHTML = '';
     var dzieci = Zapis.dzieci();
-    if (!dzieci.length) lista.appendChild(Util.el('p', { class: 'drobny', text: 'Nie ma jeszcze nikogo. Wpisz imię poniżej.' }));
+    // zaznaczone imię zostaje, dopóki dziecko jest na liście; jedno dziecko – zaznaczone od razu
+    if (App.wybrane && !dzieci.some(function (d) { return d.imie === App.wybrane; })) App.wybrane = null;
+    if (!App.wybrane && dzieci.length === 1) App.wybrane = dzieci[0].imie;
+    if (!dzieci.length) lista.appendChild(Util.el('p', { class: 'drobny', text: 'Nie ma jeszcze nikogo. Wpisz imię powyżej i kliknij „Dodaj”.' }));
     dzieci.forEach(function (d) {
       lista.appendChild(Util.el('button', {
-        type: 'button', class: 'btn btn-dziecko', text: d.imie,
-        onclick: function () { wybierzDziecko(d.imie); }
+        type: 'button', class: 'btn btn-dziecko', text: d.imie, role: 'radio',
+        'aria-checked': d.imie === App.wybrane ? 'true' : 'false',
+        onclick: function () { zaznaczDziecko(d.imie); }
       }));
     });
+    odswiezWybrane();
 
     var dok = $('#dokoncz');
     dok.innerHTML = '';
@@ -100,6 +105,38 @@
     odswiezStatusZapisu();
   }
 
+  // ---- kto liczy (zaznaczenie imienia) i co robi (dział) – dwa osobne kroki
+  function zaznaczDziecko(imie) {
+    App.wybrane = imie;
+    $$('#lista-dzieci .btn-dziecko').forEach(function (b) { b.setAttribute('aria-checked', b.textContent === imie ? 'true' : 'false'); });
+    odswiezWybrane();
+  }
+  App.zaznaczDziecko = zaznaczDziecko;
+
+  function odswiezWybrane() {
+    var co = $('#co-dla'), info = $('#co-info');
+    co.textContent = App.wybrane ? ', ' + App.wybrane : '';
+    if (App.wybrane) { info.hidden = true; info.classList.remove('uwaga'); }
+    $('#ekran-start').classList.toggle('bez-imienia', !App.wybrane);
+  }
+
+  // Dział wybrany na ekranie startowym: potrzebne zaznaczone imię, inaczej komunikat (nic się nie uruchamia).
+  function uruchomDzial(tryb) {
+    if (!App.wybrane) {
+      var info = $('#co-info');
+      info.textContent = Zapis.dzieci().length
+        ? '👆 Najpierw kliknij imię dziecka powyżej – potem wybierz, co robimy.'
+        : '👆 Najpierw wpisz imię dziecka powyżej i kliknij „Dodaj” – potem wybierz, co robimy.';
+      info.hidden = false;
+      info.classList.remove('uwaga'); void info.offsetWidth; info.classList.add('uwaga');
+      if (!Zapis.dzieci().length) $('#nowe-imie').focus();
+      return false;
+    }
+    wybierzDziecko(App.wybrane, tryb);
+    return true;
+  }
+  App.uruchomDzial = uruchomDzial;
+
   async function wybierzDziecko(imie, tryb) {
     App.dziecko = imie;
     App.tryb = tryb || 'zadania';
@@ -117,41 +154,11 @@
     renderFormularz();
   }
 
-  // Duża zagadka: najpierw wybór dziecka (okno), potem formularz w trybie „duza”.
-  $('#btn-duza').addEventListener('click', async function () {
-    var dzieci = Zapis.dzieci();
-    if (!dzieci.length) {
-      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz wyzwanie.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
-      $('#nowe-imie').focus();
-      return;
-    }
-    var imie = await dialog('🧩 Wyzwania – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
-    if (imie) wybierzDziecko(imie, 'duza');
-  });
-
-  // Liczymy pisemnie: tak jak duża zagadka – najpierw wybór dziecka, potem formularz w trybie „pisemne”.
-  naKlik('#btn-pisemne', async function () {
-    var dzieci = Zapis.dzieci();
-    if (!dzieci.length) {
-      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz liczenie pisemne.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
-      $('#nowe-imie').focus();
-      return;
-    }
-    var imie = await dialog('✏️ Liczymy pisemnie – kto liczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
-    if (imie) wybierzDziecko(imie, 'pisemne');
-  });
-
-  // Myślenie przestrzenne (przestrzen.js): jak liczenie pisemne – wybór dziecka, potem formularz w trybie „przestrzen”.
-  naKlik('#btn-przestrzen', async function () {
-    var dzieci = Zapis.dzieci();
-    if (!dzieci.length) {
-      await dialog('Najpierw wpisz imię na ekranie startowym – potem wybierz myślenie przestrzenne.', [{ tekst: 'Dobrze', wartosc: null, glowny: true }]);
-      $('#nowe-imie').focus();
-      return;
-    }
-    var imie = await dialog('🧊 Myślenie przestrzenne – kto ćwiczy?', dzieci.map(function (d, i) { return { tekst: d.imie, wartosc: d.imie, glowny: i === 0 }; }).concat([{ tekst: 'Anuluj', wartosc: null }]));
-    if (imie) wybierzDziecko(imie, 'przestrzen');
-  });
+  // Działy na ekranie startowym – dla zaznaczonego imienia (bez okna „kto liczy?”).
+  naKlik('#btn-zadania', function () { uruchomDzial('zadania'); });     // + − × : (dawny formularz po wpisaniu imienia)
+  naKlik('#btn-duza', function () { uruchomDzial('duza'); });
+  naKlik('#btn-pisemne', function () { uruchomDzial('pisemne'); });
+  naKlik('#btn-przestrzen', function () { uruchomDzial('przestrzen'); });
 
   $('#form-nowe').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -161,7 +168,8 @@
     if (r.blad) { blad.textContent = r.blad; blad.hidden = false; return; }
     blad.hidden = true;
     pole.value = '';
-    wybierzDziecko(r.dziecko.imie);
+    App.wybrane = r.dziecko.imie;      // nowe imię pojawia się na liście pod polem i jest zaznaczone – zadania się nie uruchamiają
+    renderStart();
   });
 
   function odswiezStatusZapisu() {

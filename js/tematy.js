@@ -343,11 +343,11 @@
 
   // ------------------------------------------------------------------ ekran startowy
 
-  // Przyciski tematów na ekranie startowym (przed „Liczymy pisemnie”).
+  // Przyciski tematów na ekranie startowym – w działach, zaraz po „+ − × :” (przed „Liczymy pisemnie”).
   T.zbudujPrzyciski = function () {
-    var kont = document.querySelector('#ekran-start .przyciski-dol');
+    var kont = document.querySelector('#ekran-start .dzialy') || document.querySelector('#ekran-start .przyciski-dol');
     if (!kont || kont.querySelector('.btn-temat')) return;
-    var przed = kont.firstElementChild;
+    var przed = kont.querySelector('#btn-pisemne') || kont.firstElementChild;
     T.lista.forEach(function (id) {
       var d = T.defs[id];
       var b = el('button', { type: 'button', class: 'btn btn-temat', id: 'btn-temat-' + id, text: d.ikona + ' ' + d.nazwa });
@@ -357,6 +357,8 @@
   };
 
   T.wybierzDziecko = async function (id) {
+    // ekran startowy: imię jest już zaznaczone nad działami (bez okna „kto liczy?”)
+    if (window.App && App.uruchomDzial) { App.uruchomDzial(id); return; }
     if (!window.App || !App.dialog || !App.wybierzDziecko) return;
     var d = T.defs[id], dzieci = Zapis.dzieci();
     if (!dzieci.length) {
