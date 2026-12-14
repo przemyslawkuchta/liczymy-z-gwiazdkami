@@ -12,7 +12,8 @@
 
    Czytanie na głos: Mowa (tts.js) z tekstem przygotowanym przez Podpowiedzi.mowa; przycisk „Przeczytaj”
    i przełącznik „czytaj sam” (każdy krok czytany od razu).
-   Postęp (ukończone lekcje, miejsce do wznowienia, czytanie) – Zapis.dane.ustawienia.lekcje.
+   Postęp (ukończone lekcje, miejsce do wznowienia) – osobno dla każdego dziecka, w jego profilu (pole „lekcje”);
+   lekcje otwierają się tylko dla zaznaczonego imienia. „Czytaj sam” – wspólne, Zapis.dane.ustawienia.lekcje.
    Lekcje nie liczą się do tablicy wyników. */
 (function () {
   'use strict';
@@ -632,18 +633,30 @@
 
   // ------------------------------------------------------------------ zapis postępu
 
+  // Postęp jest osobny dla każdego dziecka: pole „lekcje” w profilu dziecka (Zapis.dane.profile.dzieci[i].lekcje =
+  // { ukonczone: { id: 'RRRR-MM-DD' }, wznow: { id, nr } }), zapisywane razem z profilem (pamięć przeglądarki
+  // albo plik profile.json w folderze „dane”, eksport JSON). Brak pola (stare dane) = nic nie ukończone.
+  // Ustawienie „czytaj sam” jest wspólne: Zapis.dane.ustawienia.lekcje.auto.
+  L.dziecko = null;   // imię dziecka, które ogląda lekcje (zaznaczone na ekranie startowym)
   L.magazyn = {
-    czytaj: function () { return (window.Zapis && Zapis.dane && Zapis.dane.ustawienia && Zapis.dane.ustawienia.lekcje) || {}; },
-    zapisz: function (o) { if (window.Zapis && Zapis.dane && Zapis.ustawienie) Zapis.ustawienie('lekcje', o); }
+    czytaj: function (imie) { var d = window.Zapis && Zapis.dane && imie ? Zapis.dziecko(imie) : null; return (d && d.lekcje) || {}; },
+    zapisz: function (imie, o) {
+      var d = window.Zapis && Zapis.dane && imie ? Zapis.dziecko(imie) : null;
+      if (!d) return;
+      d.lekcje = o;
+      Zapis.zapisz('profile');
+    },
+    czytajWspolne: function () { return (window.Zapis && Zapis.dane && Zapis.dane.ustawienia && Zapis.dane.ustawienia.lekcje) || {}; },
+    zapiszWspolne: function (o) { if (window.Zapis && Zapis.dane && Zapis.ustawienie) Zapis.ustawienie('lekcje', o); }
   };
-  function stanZapisu() {
-    var s = JSON.parse(JSON.stringify(L.magazyn.czytaj() || {}));
+  function stanZapisu(imie) {
+    var s = JSON.parse(JSON.stringify(L.magazyn.czytaj(imie === undefined ? L.dziecko : imie) || {}));
     s.ukonczone = s.ukonczone || {};
     return s;
   }
-  function zmienZapis(fn) { var s = stanZapisu(); fn(s); L.magazyn.zapisz(s); return s; }
-  L.ukonczone = function () { return stanZapisu().ukonczone; };
-  L.czytajSam = function () { var s = stanZapisu(); return s.auto !== false; };
+  function zmienZapis(fn) { if (!L.dziecko) return null; var s = stanZapisu(); fn(s); L.magazyn.zapisz(L.dziecko, s); return s; }
+  L.ukonczone = function (imie) { return stanZapisu(imie).ukonczone; };
+  L.czytajSam = function () { return L.magazyn.czytajWspolne().auto !== false; };
   function dzis() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
   // ------------------------------------------------------------------ odtwarzacz lekcji
@@ -941,7 +954,7 @@
     cb.checked = L.stan.auto;
     cb.addEventListener('change', function () {
       L.stan.auto = cb.checked;
-      zmienZapis(function (s) { s.auto = cb.checked; });
+      var w = JSON.parse(JSON.stringify(L.magazyn.czytajWspolne())); w.auto = cb.checked; L.magazyn.zapiszWspolne(w);
       if (cb.checked) czytaj(L.mowa(L.stan.kroki[L.stan.nr])); else if (window.Mowa) Mowa.zatrzymaj();
     });
     okno.querySelector('.lk-czytaj').addEventListener('click', function (e) {
@@ -976,7 +989,7 @@
     kont.innerHTML = '';
     var w = zap.wznow && L.znajdz(zap.wznow.id);
     var gora = el('div', { class: 'lk-spis-gora' }, [
-      el('p', { class: 'drobny lk-wstep', text: 'Krótkie lekcje krok po kroku: zobacz, zrób ze mną, spróbuj sam. Bez punktów i bez pośpiechu. 🙂' }),
+      el('p', { class: 'drobny lk-wstep', text: (L.dziecko ? L.dziecko + ', krótkie' : 'Krótkie') + ' lekcje krok po kroku: zobacz, zrób ze mną, spróbuj sam. Bez punktów i bez pośpiechu. 🙂 Zielone kółko = lekcja już przeklikana.' }),
       el('button', { type: 'button', class: 'btn lk-btn-zeszyt', text: '📒 Zeszyt reguł', onclick: function () { L.renderZeszyt(kont); } })
     ]);
     kont.appendChild(gora);
@@ -996,9 +1009,10 @@
         var zrobiona = !!uk[l.id], wTrakcie = !zrobiona && zap.wznow && zap.wznow.id === l.id;
         siatka.appendChild(el('button', {
           type: 'button', class: 'lk-lekcja' + (zrobiona ? ' zrobiona' : ''), 'data-id': l.id,
+          'aria-label': 'Lekcja ' + (i + 1) + ': ' + l.nazwa + (zrobiona ? ' – ukończona' : wTrakcie ? ' – w trakcie' : ' – nieukończona'),
           onclick: function () { otworzNaEkranie(l.id, wTrakcie ? zap.wznow.nr : 0); }
         }, [
-          el('span', { class: 'lk-nr', text: String(i + 1) }),
+          el('span', { class: 'lk-nr', text: String(i + 1), 'aria-hidden': 'true' }),
           el('span', { class: 'lk-opis' }, [el('b', { text: l.nazwa }), el('span', { class: 'lk-krotko', text: l.krotko })]),
           el('span', { class: 'lk-znak', text: zrobiona ? '✔⭐' : wTrakcie ? '⏸' : '▶', title: zrobiona ? 'Ukończona' : wTrakcie ? 'W trakcie' : 'Zacznij' })
         ]));
@@ -1037,20 +1051,27 @@
   // Panel rodzica: które lekcje są ukończone.
   L.renderPanel = function (kont) {
     if (!kont) return;
-    var uk = stanZapisu().ukonczone;
     kont.innerHTML = '';
-    var ile = LISTA.filter(function (l) { return uk[l.id]; }).length;
-    kont.appendChild(el('p', { text: 'Ukończone lekcje: ' + ile + ' z ' + LISTA.length + ' (wspólne dla wszystkich dzieci na tym urządzeniu; lekcje nie liczą się do tablicy wyników).' }));
-    var ul = el('ul', { class: 'lk-panel-lista' });
-    L.DZIALY.forEach(function (d) {
-      var lekcje = L.wDziale(d.id);
-      var zrob = lekcje.filter(function (l) { return uk[l.id]; });
-      ul.appendChild(el('li', {}, [
-        el('b', { text: d.ikona + ' ' + d.nazwa + ': ' + zrob.length + '/' + lekcje.length }),
-        document.createTextNode(zrob.length ? ' – ' + zrob.map(function (l) { return l.nazwa + ' (' + uk[l.id] + ')'; }).join(', ') : '')
-      ]));
+    var dzieci = (window.Zapis && Zapis.dane && Zapis.dzieci) ? Zapis.dzieci().map(function (d) { return d.imie; }) : [];
+    kont.appendChild(el('p', { class: 'drobny', text: 'Lekcje przeklikane do końca przez każde dziecko (lekcje nie liczą się do tablicy wyników).' }));
+    if (!dzieci.length) { kont.appendChild(el('p', { text: 'Nie ma jeszcze dzieci.' })); return; }
+    dzieci.forEach(function (imie) {
+      var uk = stanZapisu(imie).ukonczone;
+      var ile = LISTA.filter(function (l) { return uk[l.id]; }).length;
+      var blok = el('div', { class: 'lk-panel-dziecko', 'data-imie': imie }, [el('p', {}, [el('b', { text: imie }), document.createTextNode(': ukończone lekcje ' + ile + ' z ' + LISTA.length)])]);
+      if (ile) {
+        var ul = el('ul', { class: 'lk-panel-lista' });
+        L.DZIALY.forEach(function (d) {
+          var lekcje = L.wDziale(d.id), zrob = lekcje.filter(function (l) { return uk[l.id]; });
+          ul.appendChild(el('li', {}, [
+            el('b', { text: d.ikona + ' ' + d.nazwa + ': ' + zrob.length + '/' + lekcje.length }),
+            document.createTextNode(zrob.length ? ' – ' + zrob.map(function (l) { return l.nazwa + ' (' + uk[l.id] + ')'; }).join(', ') : '')
+          ]));
+        });
+        blok.appendChild(ul);
+      }
+      kont.appendChild(blok);
     });
-    kont.appendChild(ul);
   };
 
   function otworzNaEkranie(id, nr) {
@@ -1060,10 +1081,16 @@
   }
   L.otworzNaEkranie = otworzNaEkranie;
 
+  // Lekcje – jak inne działy – dla zaznaczonego dziecka (bez imienia: ten sam komunikat co przy innych działach).
   L.pokaz = function () {
-    if (!document.getElementById('ekran-lekcje')) return;
+    if (!document.getElementById('ekran-lekcje')) return false;
+    if (window.App && App.wymagajImienia && !App.wymagajImienia()) return false;
+    L.dziecko = (window.App && App.wybrane) || null;
+    var t = document.getElementById('lekcje-dla');
+    if (t) t.textContent = L.dziecko ? ' · ' + L.dziecko : '';
     if (window.App && App.pokazEkran) App.pokazEkran('lekcje');
     L.renderSpis();
+    return true;
   };
 
   // ------------------------------------------------------------------ wpięcie w aplikację
@@ -1073,7 +1100,7 @@
     if (!start || document.getElementById('ekran-lekcje')) return;
     var wroc = el('button', { type: 'button', class: 'btn btn-maly', text: '← Wróć' });
     var sek = el('section', { id: 'ekran-lekcje', class: 'ekran', hidden: '' }, [
-      el('div', { class: 'naglowek' }, [wroc, el('h1', { text: '🎓 Lekcje – jak liczyć?' })]),
+      el('div', { class: 'naglowek' }, [wroc, el('h1', {}, ['🎓 Lekcje – jak liczyć?', el('span', { id: 'lekcje-dla', class: 'lk-dla' })])]),
       el('div', { id: 'lekcje-tresc' })
     ]);
     var po = document.getElementById('ekran-galeria') || start;

@@ -122,14 +122,27 @@
       rowne(L.mowa({ tekst: 'Zadanie 1 z 4.', proba: { zad: '12 : 3 = ?' }, etap: 'sam' }), 'Zadanie 1 z 4. 12 podzielić przez 3 równa się ile?');
     });
 
-    // odtwarzacz w ukrytym kontenerze, zapis postępu w pamięci
+    // odtwarzacz w ukrytym kontenerze; zapis postępu – prawdziwy L.magazyn na podstawionych danych Zapis
+    // (dwoje dzieci: Ola i Kuba; Kuba bez pola „lekcje”, jak w starych danych), bez zapisu na dysk
     function zPamiecia(fn) {
-      var stary = L.magazyn, pamiec = {};
-      L.magazyn = { czytaj: function () { return pamiec; }, zapisz: function (o) { pamiec = JSON.parse(JSON.stringify(o)); } };
-      var kont = Util.el('div', { style: 'display:none' });
+      var stareDane = Zapis.dane, staryZapisz = Zapis.zapisz, stareDziecko = L.dziecko, zapisy = [];
+      Zapis.dane = { profile: { dzieci: [{ imie: 'Ola', ustawienia: null }, { imie: 'Kuba', ustawienia: null }] }, ustawienia: {}, historia: [], sesje: {} };
+      Zapis.zapisz = function (k) { zapisy.push(k); return Promise.resolve(); };
+      L.dziecko = 'Ola';
+      var kont = Util.el('div', { style: 'position:absolute;left:-9999px;top:0;width:900px' });
       document.body.appendChild(kont);
-      try { fn(kont, function () { return pamiec; }); }
-      finally { L.zamknij(); L.magazyn = stary; kont.remove(); }
+      try { fn(kont, function (imie) { return Zapis.dziecko(imie || 'Ola').lekcje || {}; }, zapisy); }
+      finally { L.zamknij(); Zapis.dane = stareDane; Zapis.zapisz = staryZapisz; L.dziecko = stareDziecko; kont.remove(); }
+    }
+    function przejdzLekcje(kont, id, ziarno) {
+      L.otworz(id, kont, { los: Util.zZiarnem(ziarno || 3), auto: false });
+      for (var n = 0; n < 200 && L.stan && L.stan.nr < L.stan.kroki.length - 1; n++) {
+        var k = L.stan.kroki[L.stan.nr];
+        if (k.pytanie) [].slice.call(kont.querySelectorAll('.lk-opcja')).filter(function (b) { return +b.textContent === k.pytanie.odp; })[0].click();
+        if (k.proba) { var inp = kont.querySelector('.lk-proba input'); inp.value = String(k.proba.odp); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
+        L.dalej();
+      }
+      ok(L.stan && L.stan.kroki[L.stan.nr].etap === 'zapamietaj', id + ': dojście do końca lekcji');
     }
 
     test('odtwarzacz: „Dalej” czeka na dobrą odpowiedź w „Zrób ze mną”', function () {
@@ -200,7 +213,7 @@
 
     test('spis lekcji, zeszyt reguł i panel rodzica pokazują ukończone lekcje', function () {
       zPamiecia(function (kont, pam) {
-        L.magazyn.zapisz({ ukonczone: { 'dod-os': '2026-12-06' }, wznow: { id: 'odj-os', nr: 3 } });
+        L.magazyn.zapisz('Ola', { ukonczone: { 'dod-os': '2026-12-06' }, wznow: { id: 'odj-os', nr: 3 } });
         L.renderSpis(kont);
         rowne(kont.querySelectorAll('.lk-lekcja').length, L.LISTA.length, 'wszystkie lekcje w spisie');
         ok(kont.querySelector('.lk-lekcja[data-id="dod-os"]').classList.contains('zrobiona'), 'ukończona ma ✔⭐');
@@ -209,8 +222,84 @@
         rowne(kont.querySelectorAll('.lk-regula:not(.zakryta)').length, 1, 'jedna odkryta reguła');
         rowne(kont.querySelectorAll('.lk-regula.zakryta').length, L.LISTA.length - 1);
         L.renderPanel(kont);
-        ok(new RegExp('Ukończone lekcje: 1 z ' + L.LISTA.length).test(kont.textContent), 'panel rodzica');
+        ok(new RegExp('Ola: ukończone lekcje 1 z ' + L.LISTA.length).test(kont.textContent), 'panel rodzica – Ola');
+        ok(new RegExp('Kuba: ukończone lekcje 0 z ' + L.LISTA.length).test(kont.textContent), 'panel rodzica – Kuba');
       });
+    });
+
+    test('ukończona lekcja zapisuje się w profilu zaznaczonego dziecka; dwoje dzieci się nie miesza', function () {
+      zPamiecia(function (kont, pam, zapisy) {
+        rowne(L.ukonczone('Kuba'), {}, 'stare dane bez pola „lekcje” = nic nie ukończone');
+        przejdzLekcje(kont, 'dod-co-to');
+        ok(pam('Ola').ukonczone && pam('Ola').ukonczone['dod-co-to'], 'Ola: lekcja ukończona w profilu');
+        ok(zapisy.indexOf('profile') >= 0, 'zapis profilu (pamięć przeglądarki / profile.json)');
+        rowne(L.ukonczone('Kuba'), {}, 'Kuba nic nie ukończył');
+        rowne(Zapis.dziecko('Kuba').lekcje, undefined, 'profil Kuby nietknięty');
+        L.zamknij();
+        L.dziecko = 'Kuba';
+        przejdzLekcje(kont, 'mn-grupy');
+        rowne(Object.keys(L.ukonczone('Kuba')), ['mn-grupy'], 'Kuba: tylko swoja lekcja');
+        rowne(Object.keys(L.ukonczone('Ola')), ['dod-co-to'], 'Ola: tylko swoja lekcja');
+        ok(!L.ukonczone('Kuba')['dod-co-to'], 'lekcja Oli nie jest ukończona u Kuby');
+        // bez zaznaczonego dziecka nic się nie zapisuje
+        L.zamknij(); L.dziecko = null;
+        przejdzLekcje(kont, 'dz-rodzina');
+        ok(!L.ukonczone('Ola')['dz-rodzina'] && !L.ukonczone('Kuba')['dz-rodzina'], 'bez imienia brak zapisu');
+      });
+    });
+
+    test('kółka z numerami: niebieskie = nieukończona, zielone z ✓ = ukończona przez to dziecko; ponowne przejście zostaje zielone', function () {
+      zPamiecia(function (kont) {
+        L.magazyn.zapisz('Ola', { ukonczone: { 'odj-os': '2026-12-01' } });
+        L.renderSpis(kont);
+        var zrob = kont.querySelector('.lk-lekcja[data-id="odj-os"]'), nie = kont.querySelector('.lk-lekcja[data-id="dod-os"]');
+        ok(zrob.classList.contains('zrobiona') && !nie.classList.contains('zrobiona'), 'klasa „zrobiona” tylko przy ukończonej');
+        ok(/– ukończona$/.test(zrob.getAttribute('aria-label')), 'opis dla czytnika: ' + zrob.getAttribute('aria-label'));
+        ok(/nieukończona$/.test(nie.getAttribute('aria-label')), 'opis dla czytnika (nieukończona)');
+        // kolory z prawdziwego css/style.css (tests.html go nie wczytuje – dołączamy na chwilę)
+        var css = null;
+        try { var x = new XMLHttpRequest(); x.open('GET', 'css/style.css', false); x.send(); if (x.responseText) css = x.responseText; } catch (e) { css = null; }
+        if (css) {
+          var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+          try {
+            var kz = getComputedStyle(zrob.querySelector('.lk-nr')).backgroundColor, kn = getComputedStyle(nie.querySelector('.lk-nr')).backgroundColor;
+            ok(/rgb\(\s*102,\s*187,\s*106\)/.test(kz), 'ukończona – zielone kółko (' + kz + ')');
+            ok(/rgb\(\s*59,\s*125,\s*221\)/.test(kn), 'nieukończona – niebieskie kółko (' + kn + ')');
+            rowne(getComputedStyle(zrob.querySelector('.lk-nr'), '::after').content, '"✓"', '✓ przy zielonym kółku');
+          } finally { st.remove(); }
+        }
+        L.dziecko = 'Kuba';
+        L.renderSpis(kont);
+        ok(!kont.querySelector('.lk-lekcja.zrobiona'), 'u Kuby wszystkie kółka niebieskie');
+        L.dziecko = 'Ola';
+        przejdzLekcje(kont, 'odj-os');
+        L.zamknij(); L.renderSpis(kont);
+        ok(kont.querySelector('.lk-lekcja[data-id="odj-os"]').classList.contains('zrobiona'), 'po ponownym przejściu dalej zielone');
+      });
+    });
+
+    test('lekcje wymagają zaznaczonego imienia (jak inne działy)', function () {
+      var stareApp = window.App, sek = Util.el('div', { id: 'ekran-lekcje', style: 'display:none' }, [Util.el('div', { id: 'lekcje-tresc' })]);
+      var stareDziecko = L.dziecko, pokazane = [];
+      document.body.appendChild(sek);
+      try {
+        window.App = { wybrane: null, wymagajImienia: function () { return !!window.App.wybrane; }, pokazEkran: function (e) { pokazane.push(e); } };
+        rowne(L.pokaz(), false, 'bez imienia lekcje się nie otwierają');
+        rowne(pokazane, [], 'ekran lekcji nie pokazany');
+        window.App.wybrane = 'Ola';
+        rowne(L.pokaz(), true);
+        rowne(pokazane, ['lekcje']);
+        rowne(L.dziecko, 'Ola', 'lekcje dla zaznaczonego dziecka');
+      } finally { window.App = stareApp; L.dziecko = stareDziecko; L.stan = null; sek.remove(); }
+    });
+
+    test('łączenie danych (import kopii) sumuje ukończone lekcje dziecka', function () {
+      var a = { profile: { dzieci: [{ imie: 'Ola', zmieniono: 5, lekcje: { ukonczone: { 'dod-os': '2026-12-01' } } }, { imie: 'Kuba', zmieniono: 1 }] }, ustawienia: {}, historia: [], sesje: {} };
+      var b = { profile: { dzieci: [{ imie: 'Ola', zmieniono: 1, lekcje: { ukonczone: { 'mn-grupy': '2026-12-02', 'dod-os': '2026-12-09' } } }, { imie: 'Kuba', zmieniono: 9, lekcje: { ukonczone: { 'dz-rodzina': '2026-12-03' } } }] }, ustawienia: {}, historia: [], sesje: {} };
+      var w = Zapis.scal(a, b);
+      var ola = w.profile.dzieci.filter(function (d) { return d.imie === 'Ola'; })[0], kuba = w.profile.dzieci.filter(function (d) { return d.imie === 'Kuba'; })[0];
+      rowne(ola.lekcje.ukonczone, { 'dod-os': '2026-12-01', 'mn-grupy': '2026-12-02' }, 'Ola: suma, starsza data zostaje');
+      rowne(kuba.lekcje.ukonczone, { 'dz-rodzina': '2026-12-03' }, 'Kuba: lekcje z kopii');
     });
   };
 })();

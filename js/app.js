@@ -121,7 +121,8 @@
   }
 
   // Dział wybrany na ekranie startowym: potrzebne zaznaczone imię, inaczej komunikat (nic się nie uruchamia).
-  function uruchomDzial(tryb) {
+  // Czy jest zaznaczone imię? Jeśli nie – komunikat „Najpierw kliknij imię…” (także dla lekcji, js/lekcje.js).
+  function wymagajImienia() {
     if (!App.wybrane) {
       var info = $('#co-info');
       info.textContent = Zapis.dzieci().length
@@ -132,6 +133,12 @@
       if (!Zapis.dzieci().length) $('#nowe-imie').focus();
       return false;
     }
+    return true;
+  }
+  App.wymagajImienia = wymagajImienia;
+
+  function uruchomDzial(tryb) {
+    if (!wymagajImienia()) return false;
     wybierzDziecko(App.wybrane, tryb);
     return true;
   }

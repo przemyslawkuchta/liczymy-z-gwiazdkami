@@ -102,6 +102,12 @@
       var ist = w.profile.dzieci.filter(function (x) { return x.imie === d.imie; })[0];
       if (!ist) w.profile.dzieci.push(Util.kopia(d));
       else if ((d.zmieniono || 0) > (ist.zmieniono || 0)) { ist.ustawienia = d.ustawienia; ist.zmieniono = d.zmieniono; }
+      // lekcje „Jak liczyć?” (js/lekcje.js): suma ukończonych lekcji z obu źródeł
+      if (ist && d.lekcje && d.lekcje.ukonczone) {
+        ist.lekcje = ist.lekcje || {};
+        ist.lekcje.ukonczone = ist.lekcje.ukonczone || {};
+        Object.keys(d.lekcje.ukonczone).forEach(function (k) { if (!ist.lekcje.ukonczone[k]) ist.lekcje.ukonczone[k] = d.lekcje.ukonczone[k]; });
+      }
     });
     // ustawienia ogólne (wyciszenie, głos, tempo, karta pracy): wartości z drugiego źródła nadpisują pierwsze
     w.ustawienia = w.ustawienia || {};

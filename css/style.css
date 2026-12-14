@@ -1252,3 +1252,11 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .ikona-dzialan span { font-size: 1.1rem; }
   .btn-dzial-glowny .dzial-tekst b { font-size: 1.05rem; }
 }
+/* lekcje: imię dziecka w nagłówku, zielone kółko z ✓ = lekcja przeklikana przez to dziecko */
+.lk-dla { color: var(--glowny-ciemny); }
+.lk-nr { position: relative; }
+.lk-lekcja.zrobiona .lk-nr::after {
+  content: "✓"; position: absolute; right: -6px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%;
+  background: #fff; color: #2e7d32; border: 2px solid var(--ok-ramka); font-size: 11px; line-height: 13px; text-align: center;
+}
+.lk-panel-dziecko p { margin: 6px 0 2px; }
