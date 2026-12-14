@@ -767,6 +767,138 @@
     }
 
     // ------------------------------------------------------------------
+    if (window.Geometria) {
+      grupa('Tematy: 📐 geometria (js/geometria.js)');
+      var Ge = Geometria;
+
+      test('geometria: odpowiedzi zgadzają się z rysunkiem na każdym poziomie', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('geometria', poz, function (t, r) {
+            odpOk(t);
+            if (r === 'g-figury' && t.liczenie) { rowne(poz, 3, 'liczenie tylko na poziomie 3'); rowne(t.ksz.filter(function (f) { return f.typ === t.cel; }).length, t.pola[0].odp, 'liczba figur'); ok(t.cel !== 'prostokat', 'bez pytania o prostokąty'); }
+            if (r === 'g-figury' && !t.liczenie) rowne(['kolo', 'trojkat', 'kwadrat', 'prostokat'][t.pola[0].odp], t.ksz[0].typ);
+            if (r === 'g-boki') {
+              rowne(t.pola[0].odp, t.ksz[0].pkt.length, 'boki'); rowne(t.pola[1].odp, t.ksz[0].pkt.length, 'wierzchołki');
+              ok(t.n <= 9 && t.n >= 3, 'mieści się w okienku');
+              if (poz === 3) ok(!Ge.wypukly(t.ksz[0].pkt), 'poziom 3: figura wklęsła');
+              else ok(Ge.wypukly(t.ksz[0].pkt), 'poziom ' + poz + ': figura wypukła');
+            }
+            if (r === 'g-linijka') {
+              t.odc.forEach(function (o) {
+                ok(o.od + o.d <= 12, 'odcinek mieści się na linijce'); rowne(o.x2 - o.x1, o.d * 40, 'długość na rysunku');
+                ok(o.x1 >= 0 && o.x2 <= 560, 'odcinek na rysunku');
+                ok(poz !== 1 || o.od === 0, 'poziom 1: od zera'); ok(poz !== 2 || o.od > 0, 'poziom 2: nie od zera');
+              });
+              rowne(t.odc.length, poz === 3 ? 2 : 1, 'liczba odcinków');
+              if (poz === 3) rowne(t.pola[0].odp, t.razem ? t.odc[0].d + t.odc[1].d : Math.abs(t.odc[0].d - t.odc[1].d));
+              else rowne(t.pola[0].odp, t.odc[0].d);
+            }
+            if (r === 'g-obwod') {
+              var b = t.fig.boki, s = b.reduce(function (a, x) { return a + x; }, 0);
+              rowne(b.length, t.fig.pkt.length, 'długość dla każdego boku');
+              if (t.wariant === 'kwadOd') rowne(t.pola[0].odp * 4, s);
+              else if (t.wariant === 'prostOd') { rowne(t.pola[0].odp, b[1]); ok(t.polecenie.indexOf(String(s)) > 0, 'obwód w poleceniu'); }
+              else rowne(t.pola[0].odp, s, t.klucz);
+              if (t.fig.typ === 'trojkat') { ok(b[0] < b[1] + b[2] && b[1] < b[0] + b[2] && b[2] < b[0] + b[1], 'trójkąt istnieje'); ok(poz >= 2 || !t.fig.kreski, 'poziom 1: wszystkie boki podpisane'); }
+              if (poz === 1) ok(t.fig.et.every(function (e) { return e !== ''; }), 'poziom 1: wszystkie boki podpisane');
+            }
+            if (r === 'g-symetria') {
+              var sym = t.sym;
+              ok(sym.dane.length >= 3, 'obrazek ma kilka kratek');
+              ok(sym.dane.every(function (i) { return !Ge.doDorysowania(sym, i); }), 'obrazek po jednej stronie osi');
+              rowne(sym.cel, sym.dane.map(function (i) { return Ge.odbicie(sym, i); }).sort(function (a, b) { return a - b; }), 'cel = odbicie');
+              ok(sym.cel.every(function (i) { return Ge.doDorysowania(sym, i); }), 'odbicie po drugiej stronie');
+              rowne(Ge.odbicie(sym, Ge.odbicie(sym, sym.dane[0])), sym.dane[0], 'podwójne odbicie');
+              ok(sym.os === 'pion' || poz === 3, 'oś pozioma tylko na poziomie 3');
+            }
+          });
+        });
+      });
+
+      test('geometria: wielokąty bez płaskich rogów, trójkąt z boków', function () {
+        for (var i = 0; i < 30; i++) [1, 2, 3].forEach(function (poz) { var p = Ge.wielokat(T.li(6, 9), poz); ok(p && Ge.dobryWielokat(p, poz === 3 ? 165 : 150) && (poz < 3) === Ge.wypukly(p), 'wielokąt poziom ' + poz); });
+        ok(Ge.trojkat(2, 3, 9) === null, 'z takich boków nie ma trójkąta');
+        var tr = Ge.trojkat(6, 5, 5);
+        ok(Math.abs(Math.hypot(tr[2][0], tr[2][1]) - 5) < 1e-9 && Math.abs(Math.hypot(tr[2][0] - 6, tr[2][1]) - 5) < 1e-9, 'długości boków');
+      });
+
+      test('geometria: karty, podpowiedzi z rysunkiem, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('geometria', { poziom: poz, liczba: 10 }));
+          rowne(s.zadania.length, 10);
+          s.zadania.forEach(function (t, nr) {
+            bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+            var k = Zagadki.karta(t, nr);
+            var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.geo-siatka') ? 1 : 0);
+            rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i kratki = pola');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj + ' odpowiedź');
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 2, t.rodzaj + ': kroki');
+            ok(hp.kroki.some(function (x) { return x.rys; }), t.rodzaj + ': rysunek');
+            hp.kroki.forEach(function (x) {
+              bezBledow(x.tekst, t.rodzaj); x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek ' + t.rodzaj); }
+            });
+          });
+          s.zadania.forEach(function (t, nr) { if (t.rodzaj === 'g-symetria') { t.zazn = t.sym.cel.slice(); Session.ustawPole(s, nr, 0, Ge.wartoscSymetrii(t)); } else rozwiaz(s, nr); });
+          var w = Session.sprawdz(s);
+          ok(w.koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+        });
+      });
+
+      test('geometria – symetria: klikanie kratek, zła odpowiedź do poprawy, potem dobra', function () {
+        var d = T.def('geometria');
+        var s = Session.nowa('Test', ustTematu('geometria', { poziom: 2, liczba: 6, rodzaje: ['g-symetria'] }));
+        var t = s.zadania[0], k = Zagadki.karta(t, 0), kom = function (i) { return k.querySelector('.geo-kom[data-i="' + i + '"]'); };
+        var klik = function (i) { d.klik({ target: kom(i) }, t, k); Session.ustawPole(s, 0, 0, Ge.wartoscSymetrii(t)); T.odswiez(k, t); };
+        ok(!kom(t.sym.dane[0]).classList.contains('geo-klik'), 'niebieska kratka nie jest do klikania');
+        rowne(k.querySelectorAll('.geo-klik').length, t.sym.w * t.sym.k / 2, 'do klikania – druga połowa');
+        var zla = [].map.call(k.querySelectorAll('.geo-klik'), function (e) { return +e.dataset.i; }).filter(function (i) { return t.sym.cel.indexOf(i) < 0; })[0];
+        klik(zla);
+        ok(kom(zla).classList.contains('geo-wyb'), 'zamalowana');
+        rowne(t.pola[0].w, 0, 'zła kratka – źle');
+        klik(zla);
+        rowne(t.pola[0].w, null, 'drugie dotknięcie zmazuje');
+        t.sym.cel.slice(1).forEach(klik); klik(zla);
+        s.zadania.forEach(function (x, nr) { if (nr) { x.zazn = x.sym.cel.slice(); Session.ustawPole(s, nr, 0, Ge.wartoscSymetrii(x)); } });
+        var w = Session.sprawdz(s);
+        ok(w.zle.indexOf(0) >= 0 && t.doPoprawy, 'zły obrazek – do poprawy');
+        klik(zla); klik(t.sym.cel[0]);
+        rowne(t.pola[0].w, 1, 'dokładne odbicie');
+        w = Session.sprawdz(s);
+        ok(t.rozwiazane && w.koniec, 'poprawione – koniec');
+        T.odswiez(k, t);
+        rowne(k.querySelectorAll('.geo-wyb').length, t.sym.cel.length, 'po rozwiązaniu widać obrazek');
+        rowne(k.querySelectorAll('.geo-klik').length, 0, 'zablokowane');
+      });
+
+      test('geometria – linijka: przesunięta zostaje na miejscu, na kartce linijka pod każdym odcinkiem', function () {
+        var s = Session.nowa('Test', ustTematu('geometria', { poziom: 3, liczba: 6, rodzaje: ['g-linijka'] }));
+        var t = s.zadania[0], k = Zagadki.karta(t, 0);
+        rowne(k.querySelectorAll('.geo-lin-ekran').length, 1, 'jedna linijka do przesuwania');
+        rowne(k.querySelectorAll('.geo-lin.tm-druk').length, 2, 'na kartce dwie narysowane linijki');
+        t.lin = { x: 40, y: 140 };
+        T.odswiez(k, t);
+        rowne(k.querySelector('.geo-lin-ekran').getAttribute('transform'), 'translate(40,140)');
+        rowne(Zagadki.karta(t, 0).querySelector('.geo-lin-ekran').getAttribute('transform'), 'translate(40,140)', 'po odświeżeniu strony');
+      });
+
+      test('geometria – wydruk: pusta siatka u ucznia, odbicie w kluczu, karty po 2 w rzędzie', function () {
+        var ark = Druk.przygotuj(ustTematu('geometria', { liczba: 10, poziom: 2 }), { numer: 77 });
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var uczen = kont.querySelector('.kartka'), klucz = kont.querySelector('.kartka-klucz');
+        rowne(uczen.querySelectorAll('.geo-wyb').length, 0, 'u ucznia nic nie zamalowane');
+        var cele = ark[0].zadania.filter(function (t) { return t.rodzaj === 'g-symetria'; }).reduce(function (a, t) { return a + t.sym.cel.length; }, 0);
+        ok(cele > 0, 'są zadania z symetrią');
+        rowne(klucz.querySelectorAll('.geo-wyb').length, cele, 'klucz: zamalowane odbicie');
+        rowne(T.liczby(T.def('geometria')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
+        ok(T.def('geometria').domyslne.rodzaje.indexOf('g-obwod') < 0, 'obwód (klasa 3) nie jest domyślny');
+      });
+    }
+
+    // ------------------------------------------------------------------
     grupa('Tematy: formularz i wydruk');
 
     test('formularz: karta każdego tematu, zapis i odczyt ustawień, błąd bez rodzaju', function () {

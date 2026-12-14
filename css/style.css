@@ -1260,3 +1260,41 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   background: #fff; color: #2e7d32; border: 2px solid var(--ok-ramka); font-size: 11px; line-height: 13px; text-align: center;
 }
 .lk-panel-dziecko p { margin: 6px 0 2px; }
+
+
+/* ---------- 📐 Geometria (js/geometria.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */
+.formularz.tryb-temat[data-temat="geometria"] .karta-temat[data-temat="geometria"] { display: block; }
+.lista-zadan.lista-temat-geometria { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista-zadan.lista-temat-geometria { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.geo-rys { display: flex; justify-content: center; width: 100%; }
+.geo-svg { max-width: 100%; height: auto; display: block; }
+.geo-svg-fig { width: 240px; }
+.geo-svg-scena { width: 460px; }
+.geo-svg-lin { width: 560px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }   /* linijka jeździ w bok, strona dalej przewija się w górę i w dół */
+.geo-svg-lin.geo-dwa { touch-action: none; }   /* dwa odcinki: linijka jeździ w każdą stronę */
+.geo-svg-obw { width: 320px; }
+.geo-lin-ekran { cursor: grab; }
+.geo-ciagnie .geo-lin-ekran { cursor: grabbing; }
+.geo-info { margin: 0; font-size: .9rem; color: #5b6475; text-align: center; }
+.geo-odp { flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
+.tm-opcje-geo { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
+.tm-opcje-geo .opcja.tm-opcja { font-size: 1.15rem; min-height: 46px; }
+.geo-siatka-ramka { position: relative; display: inline-block; margin: 6px 0; }
+.geo-siatka { --kom: min(30px, 7.4vw); display: grid; grid-template-columns: repeat(var(--k), var(--kom)); grid-auto-rows: var(--kom); border: 1.5px solid #8a93a6; background: #fff; }
+.geo-kom { border: 1px solid #d3d8e2; box-sizing: border-box; }
+.geo-kom.geo-dana { background: #4f7fd9; border-color: #3d6cc4; }
+.geo-kom.geo-klik { cursor: pointer; }
+@media (hover: hover) { .geo-kom.geo-klik:hover { background: #fff1d6; } }
+.geo-kom.geo-wyb, .geo-kom.geo-klik.geo-wyb:hover { background: #ef7d17; border-color: #d06a0c; }
+.geo-kom:focus-visible { outline: 3px solid #2b59c3; outline-offset: -3px; }
+.geo-os { position: absolute; pointer-events: none; }
+.geo-os-pion { top: -8px; bottom: -8px; left: 50%; margin-left: -1.5px; border-left: 3px dashed #d64545; }
+.geo-os-poziom { left: -8px; right: -8px; top: 50%; margin-top: -1.5px; border-top: 3px dashed #d64545; }
+.kartka .dr-zagadki.dr-temat-geometria { grid-template-columns: repeat(2, 1fr); }
+.kartka .geo-svg { width: 100%; }
+.kartka .geo-svg-fig { max-width: 200px; }
+.kartka .geo-svg-scena, .kartka .geo-svg-lin { max-width: 100%; }
+.kartka .geo-svg-obw { max-width: 290px; }
+.kartka .geo-siatka { --kom: 6mm; }
+.kartka .geo-kom { border-color: #999; }
+.kartka .geo-kom.geo-dana, .kartka .geo-kom.geo-wyb, .kartka .geo-os { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
