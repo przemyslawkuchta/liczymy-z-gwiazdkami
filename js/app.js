@@ -995,6 +995,7 @@
   async function sprawdz() {
     var r = Session.sprawdz(App.sesja);
     if (!r.dobre.length && !r.zle.length) return;
+    if (window.Mistrz) Mistrz.zSesji(App.sesja, r);   // mnożenie z sesji liczy się do mapy Mistrza tabliczki
     if (window.Tematy && Tematy.poSprawdzeniu) await Tematy.poSprawdzeniu(App.sesja, r);   // np. żart z WIEDZĄ w ważeniu
     if (r.koniec) return koniecSesji();
     if (r.zle.length) Sounds.zle(); else Sounds.dobrze();

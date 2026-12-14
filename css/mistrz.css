@@ -1,0 +1,59 @@
+/* mistrz.css – „Mistrz tabliczki” (js/mistrz.js): mapa 10 × 10, runda pytań, karta w panelu rodzica. */
+
+.mt-dla { color: #e65100; font-size: .8em; }
+.mt-wstep { margin-top: 0; }
+.mt-licznik { font-size: 1.1rem; }
+
+/* mapa: kolor od czerwonego do zielonego (12 stopni), szare = nieruszone, ✓ = opanowane */
+.mt-mapa-ramka { overflow-x: auto; margin: 10px 0; }
+.mt-mapa { border-collapse: separate; border-spacing: 3px; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.mt-mapa th { font-weight: 800; color: #555; font-size: .95rem; width: 2.6em; height: 2.2em; }
+.mt-mapa .mt-rog { color: #999; }
+.mt-pole { position: relative; width: 2.8em; height: 2.4em; text-align: center; vertical-align: middle;
+  background: #eceff3; border: 2px solid #c9d0da; border-radius: 8px; font-weight: 700; color: #1f2733; }
+.mt-pole.mt-nowe { border-style: dashed; color: #8a93a2; font-weight: 400; }
+.mt-pole.mt-ok::after { content: '✓'; position: absolute; top: -2px; right: 2px; font-size: .75rem; font-weight: 900; color: #1b5e20; }
+.mt-mapa-mala { font-size: .78rem; }
+.mt-mapa-mala .mt-pole { width: 2.4em; height: 2.1em; }
+
+.mt-legenda { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: .9rem; color: #444; margin: 6px 0 4px; }
+.mt-leg-pole { display: inline-block; width: 22px; height: 18px; border-radius: 5px; background: #eceff3; border: 2px solid #c9d0da; position: relative; }
+.mt-leg-pole.mt-nowe { border-style: dashed; }
+.mt-leg-pole.mt-ok { border-color: hsl(120, 62%, 40%); }
+.mt-leg-pole.mt-ok::after { content: '✓'; position: absolute; top: -3px; right: 1px; font-size: .7rem; font-weight: 900; color: #1b5e20; }
+.mt-pasek { display: inline-flex; border-radius: 5px; overflow: hidden; border: 1px solid #bbb; }
+.mt-pasek span { display: inline-block; width: 12px; height: 16px; }
+
+/* ustawienia rundy */
+.mt-wybor { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mt-wybor .btn.aktywny { background: #ffd54f; border-color: #f4a300; font-weight: 800; }
+.mt-tab { min-width: 64px; }
+.btn-duzy { font-size: 1.3rem; padding: 14px 30px; }
+
+/* runda */
+.mt-runda { text-align: center; }
+.mt-nr { margin: 0 0 6px; color: #555; }
+.mt-postep { height: 10px; background: #eceff3; border-radius: 6px; overflow: hidden; margin: 0 auto 18px; max-width: 420px; }
+.mt-postep span { display: block; height: 100%; background: #66bb6a; transition: width .3s; }
+.mt-pytanie { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 3rem; font-weight: 800; margin: 10px 0; }
+.mt-odp { font: inherit; width: 2.6em; text-align: center; padding: 4px 6px; border: 3px solid var(--szary, #c9d0da); border-radius: 14px; }
+.mt-odp.dobrze { border-color: #43a047; background: #e8f5e9; }
+.mt-odp.zle { border-color: #e53935; background: #ffebee; }
+.mt-info { min-height: 1.6em; font-size: 1.2rem; font-weight: 700; margin: 6px 0 10px; }
+.mt-dobrze { color: #2e7d32; }
+.mt-zle { color: #c62828; }
+.mt-bledy { font-weight: 700; color: #c62828; }
+
+/* panel rodzica */
+.mt-panel-dziecko { margin: 8px 0; }
+.mt-panel-dziecko summary { cursor: pointer; padding: 4px 0; }
+
+@media (max-width: 520px) {
+  .mt-pytanie { font-size: 2.3rem; gap: 10px; }
+  .mt-mapa { border-spacing: 2px; font-size: .78rem; }
+  .mt-pole { width: 2.35em; height: 2.15em; border-radius: 6px; }
+  .mt-mapa th { width: 1.8em; }
+}
+.mt-runda .przyciski-rzad, .mt-koniec .przyciski-rzad, .mt-ustawienia .przyciski-rzad { justify-content: center; }
+.mt-legenda { gap: 6px 16px; }
+.mt-leg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

@@ -108,6 +108,15 @@
         ist.lekcje.ukonczone = ist.lekcje.ukonczone || {};
         Object.keys(d.lekcje.ukonczone).forEach(function (k) { if (!ist.lekcje.ukonczone[k]) ist.lekcje.ukonczone[k] = d.lekcje.ukonczone[k]; });
       }
+      // Mistrz tabliczki (js/mistrz.js): dla każdego iloczynu wygrywa nowszy wpis (pole d), przy remisie – więcej odpowiedzi
+      if (ist && d.mistrz && d.mistrz.f) {
+        ist.mistrz = ist.mistrz || {};
+        ist.mistrz.f = ist.mistrz.f || {};
+        Object.keys(d.mistrz.f).forEach(function (k) {
+          var x = ist.mistrz.f[k], y = d.mistrz.f[k];
+          if (!x || (y.d || 0) > (x.d || 0) || ((y.d || 0) === (x.d || 0) && (y.n || 0) > (x.n || 0))) ist.mistrz.f[k] = Util.kopia(y);
+        });
+      }
     });
     // ustawienia ogólne (wyciszenie, głos, tempo, karta pracy): wartości z drugiego źródła nadpisują pierwsze
     w.ustawienia = w.ustawienia || {};

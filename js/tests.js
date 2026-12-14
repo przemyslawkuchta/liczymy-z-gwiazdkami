@@ -3427,6 +3427,7 @@
   // tematy z klas 1–3: zegar, pieniądze – testy w js/tests-tematy.js
   if (window.TestyTematow) window.TestyTematow({ grupa: grupa, test: test, ok: ok, rowne: rowne });
   if (window.TestyLekcji) window.TestyLekcji({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-lekcje.js
+  if (window.TestyMistrza) window.TestyMistrza({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-mistrz.js
 
   // ------------------------------------------------------------------
   var p = document.getElementById('podsumowanie');
