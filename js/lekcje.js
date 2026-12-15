@@ -21,12 +21,24 @@
   var L = {};
   var MI = '−', RAZY = '×';
 
+  // Działy w kolejności klas (najpierw te, które zaczynają się w klasie 1); lekcje w dziale – też według klasy (pole kl).
   L.DZIALY = [
     { id: 'dodawanie', nazwa: 'Dodawanie', ikona: '➕' },
     { id: 'odejmowanie', nazwa: 'Odejmowanie', ikona: '➖' },
+    { id: 'liczby', nazwa: 'Liczby i ich własności', ikona: '🔢' },
+    { id: 'geometria', nazwa: 'Geometria', ikona: '📐' },
+    { id: 'dane', nazwa: 'Odczytywanie danych', ikona: '📊' },
     { id: 'mnozenie', nazwa: 'Mnożenie', ikona: '✖️' },
-    { id: 'dzielenie', nazwa: 'Dzielenie', ikona: '➗' }
+    { id: 'tabliczka', nazwa: 'Mistrz tabliczki – sztuczki', ikona: '🏅' },
+    { id: 'dzielenie', nazwa: 'Dzielenie', ikona: '➗' },
+    { id: 'ulamki', nazwa: 'Ułamki', ikona: '🍕' }
   ];
+  // klasy lekcji czterech działań (nowe lekcje mają kl w danych)
+  var KLASY = {
+    'dod-dziesiatki': 2, 'dod-dwucyfrowe': 2, 'odj-dwucyfrowe': 2, 'odj-sprawdzenie': 2,
+    'mn-grupy': 2, 'mn-tablica': 2, 'mn-latwe': 2, 'mn-zero-jeden': 2, 'mn-tabliczka': 2, 'mn-rozklad': 3,
+    'dz-rozdawanie': 2, 'dz-mieszczenie': 2, 'dz-rodzina': 2, 'dz-specjalne': 3
+  };
   L.ETAPY = {
     poco: '1. Po co to jest?', pokaz: '2. Zobacz', zapis: '3. Zapis',
     zrob: '4. Zrób ze mną', sam: '5. Spróbuj sam', zapamietaj: '6. Zapamiętaj'
@@ -89,7 +101,7 @@
   // ------------------------------------------------------------------ katalog lekcji
 
   var LISTA = [];
-  function lekcja(l) { LISTA.push(l); }
+  function lekcja(l) { if (!l.kl) l.kl = KLASY[l.id] || 1; LISTA.push(l); }
   L.LISTA = LISTA;
 
   // ============ DODAWANIE ============
@@ -520,10 +532,607 @@
     }
   });
 
+  // ============ LICZBY I ICH WŁASNOŚCI ============
+  // pomocnicy scen tematów (sceny rysuje się niżej: lk-figury, lk-linijka, lk-obwod, lk-kratki, lk-ulamek, lk-wykres…)
+  function sc(typ, o) { var s = { typ: typ }; if (o) for (var x in o) s[x] = o[x]; return s; }
+  function wyb(lista, o) { var p = { wybor: lista }; if (o) for (var x in o) p[x] = o[x]; return p; }
+  function losZ(los, t) { return t[Math.floor(los() * t.length)]; }
+
+  lekcja({
+    id: 'lb-parzyste', dzial: 'liczby', kl: 1, nazwa: 'Parzyste i nieparzyste', krotko: 'Czy każdy ma parę?',
+    regula: 'Liczba parzysta da się podzielić na pary bez reszty. Parzyste kończą się na 0, 2, 4, 6 albo 8.',
+    obrazek: function () { return kropki([rz(4, 'a'), rz(4, 'a')]); },
+    kroki: function () {
+      return [
+        K('poco', 'Dzieci idą na wycieczkę parami. Jest ich 7. Czy każde dziecko będzie miało parę?', kropki([rz(4, 'a', { nowy: true }), rz(3, 'b', { nowy: true })])),
+        K('pokaz', 'Ustawiamy dzieci parami: jedno nad drugim. Jedno dziecko zostało samo – nie ma pary. Liczba 7 jest nieparzysta.',
+          kropki([rz(4, 'a', { kolory: ['a', 'a', 'a', 'x'], zazn: [3] }), rz(3, 'b')])),
+        K('pokaz', 'Gdyby dzieci było 8, każde miałoby parę. Liczba 8 jest parzysta – dzieli się na pary bez reszty.',
+          kropki([rz(4, 'a'), rz(4, 'b', { nowy: true, noweOd: 3 })])),
+        K('pokaz', 'Na osi parzyste i nieparzyste stoją na zmianę: parzysta, nieparzysta, parzysta… Niebieskie są parzyste.',
+          sc('lk-os', { od: 0, do: 20, co: 2, wszystkie: true, punkty: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(function (v) { return { v: v, k: 'a' }; }) })),
+        K('zapis', 'Zapamiętaj ostatnie cyfry. Parzyste kończą się na 0, 2, 4, 6, 8. Nieparzyste – na 1, 3, 5, 7, 9.', null,
+          ['parzyste: 0, 2, 4, 6, 8, 10, 12…', 'nieparzyste: 1, 3, 5, 7, 9, 11…']),
+        K('pokaz', 'Duża liczba? Nie trzeba ustawiać par! Wystarczy spojrzeć na ostatnią cyfrę. 36 kończy się na 6, więc jest parzysta.',
+          dz([['3', 'g'], ['6', 'a', 'ostatnia cyfra']], true)),
+        P('zrob', 'Czy 14 jest liczbą parzystą? Ustaw kropki parami albo spójrz na ostatnią cyfrę.', kropki([rz(7, 'a'), rz(7, 'b')]), [], 'parzysta',
+          wyb(['parzysta', 'nieparzysta'], { staly: true, poDobrej: 'Brawo! 14 kończy się na 4 – jest parzysta.' })),
+        P('zrob', 'A 23? Jaka to liczba?', null, [], 'nieparzysta', wyb(['parzysta', 'nieparzysta'], { staly: true, poDobrej: 'Brawo! 23 kończy się na 3 – jest nieparzysta.' })),
+        P('zrob', 'Jaka liczba parzysta jest zaraz po 18?', null, ['18 + 2 = ?'], 20)
+      ];
+    },
+    proba: function (los) {
+      var n = los1(los, 3, 60), par = los() < 0.5, odp = par ? (n % 2 ? n + 1 : n + 2) : (n % 2 ? n + 2 : n + 1);
+      return { zad: 'Jaka liczba ' + (par ? 'parzysta' : 'nieparzysta') + ' jest zaraz po ' + n + '? ?', odp: odp, dzialanie: n + ' + ' + (odp - n) };
+    }
+  });
+
+  lekcja({
+    id: 'lb-ciagi', dzial: 'liczby', kl: 1, nazwa: 'Jaka liczba jest następna?', krotko: '2, 4, 6, 8, ?',
+    regula: 'W ciągu liczb sprawdź, o ile zmienia się każda liczba – i zrób tak samo jeszcze raz.',
+    obrazek: function () { return sc('lk-ciag', { liczby: [2, 4, 6, 8, 10], roznice: ['+2', '+2', '+2', '+2'] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Żabka skacze po kamieniach z numerami 2, 4, 6, 8. Na którym kamieniu wyląduje teraz?', sc('lk-ciag', { liczby: [2, 4, 6, 8, '?'] })),
+        K('pokaz', 'Sprawdzamy, o ile rośnie każda liczba: z 2 na 4 – o 2, z 4 na 6 – o 2, z 6 na 8 – o 2. Zawsze o 2!',
+          sc('lk-ciag', { liczby: [2, 4, 6, 8, '?'], roznice: ['+2', '+2', '+2', '?'] })),
+        K('zapis', 'Robimy jeszcze jeden taki sam skok: do 8 dodajemy 2. Następna liczba to 10.', sc('lk-ciag', { liczby: [2, 4, 6, 8, 10], roznice: ['+2', '+2', '+2', '+2'] }), ['8 + 2 = 10']),
+        K('pokaz', 'Ciąg może też maleć. 50, 45, 40, 35 – za każdym razem o 5 mniej. Następna będzie 30.',
+          sc('lk-ciag', { liczby: [50, 45, 40, 35, 30], roznice: ['−5', '−5', '−5', '−5'] }), ['35 − 5 = 30']),
+        P('zrob', 'O ile rosną te liczby? Jaka będzie następna?', sc('lk-ciag', { liczby: [5, 10, 15, 20, '?'], roznice: ['+5', '+5', '+5', '?'] }), ['20 + 5 = ?'], 25),
+        P('zrob', 'Ten ciąg maleje. Jaka liczba będzie następna?', sc('lk-ciag', { liczby: [30, 27, 24, 21, '?'] }), ['21 − 3 = ?'], 18),
+        K('pokaz', 'Uwaga, sprytny ciąg! 1, 2, 4, 7 – skoki rosną: o 1, o 2, o 3. Następny skok będzie o 4.',
+          sc('lk-ciag', { liczby: [1, 2, 4, 7, '?'], roznice: ['+1', '+2', '+3', '+4'] })),
+        P('zrob', 'Jaka liczba będzie po 7 w ciągu 1, 2, 4, 7?', sc('lk-ciag', { liczby: [1, 2, 4, 7, '?'], roznice: ['+1', '+2', '+3', '?'] }), ['7 + 4 = ?'], 11)
+      ];
+    },
+    proba: function (los) {
+      var d = losZ(los, [2, 3, 4, 5, 10]), dol = los() < 0.4, a = dol ? los1(los, 4 * d, 4 * d + 20) : los1(los, 1, 30), t = [];
+      for (var i = 0; i < 4; i++) t.push(dol ? a - i * d : a + i * d);
+      var ost = t[3], odp = dol ? ost - d : ost + d;
+      return { zad: t.join(', ') + ', ?', odp: odp, dzialanie: ost + (dol ? ' − ' : ' + ') + d };
+    }
+  });
+
+  lekcja({
+    id: 'lb-os', dzial: 'liczby', kl: 2, nazwa: 'Oś liczbowa', krotko: 'Co ile są kreski?',
+    regula: 'Na osi najpierw sprawdzam, co ile są podpisy i kreski. Potem liczę kroki od najbliższej podpisanej liczby.',
+    obrazek: function () { return sc('lk-os', { od: 0, do: 20, co: 5, punkty: [{ v: 13, k: 'b' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Oś liczbowa to jak linijka dla liczb: małe liczby są po lewej, duże po prawej. Każda liczba ma na niej swoje miejsce.', sc('lk-os', { od: 0, do: 20, co: 5 })),
+        K('pokaz', 'Najpierw sprawdź podpisy: 0, 5, 10, 15, 20. Między dwoma podpisami jest 5 kroków – więc każda mała kreska to 1.',
+          sc('lk-os', { od: 0, do: 20, co: 5, luki: [{ z: 10, na: 11, et: '1' }, { z: 11, na: 12, et: '1' }, { z: 12, na: 13, et: '1' }, { z: 13, na: 14, et: '1' }, { z: 14, na: 15, et: '1' }] })),
+        K('pokaz', 'Gdzie jest 13? Zaczynamy od najbliższej podpisanej liczby 10 i robimy 3 kroki w prawo.',
+          sc('lk-os', { od: 0, do: 20, co: 5, luki: [{ z: 10, na: 11 }, { z: 11, na: 12 }, { z: 12, na: 13 }], punkty: [{ v: 13, k: 'b' }] })),
+        K('zapis', 'Czytanie osi w trzech krokach.', null, ['1. Co ile są podpisy i kreski.', '2. Najbliższa podpisana liczba.', '3. Liczę kroki w prawo albo w lewo.']),
+        P('zrob', 'Jaką liczbę pokazuje kropka?', sc('lk-os', { od: 0, do: 20, co: 5, punkty: [{ v: 17, k: 'b', pyt: true }] }), [], 17, { odczyt: true }),
+        K('pokaz', 'Uwaga, pułapka! Tu podpisy są co 10, a między nimi są tylko 2 kroki. Każda kreska to nie 1, tylko 5!',
+          sc('lk-os', { od: 0, do: 50, krok: 5, co: 10, luki: [{ z: 20, na: 25, et: '5', k: 'x' }, { z: 25, na: 30, et: '5', k: 'x' }] })),
+        P('zrob', 'Jaką liczbę pokazuje kropka? Kreski są co 5.', sc('lk-os', { od: 0, do: 50, krok: 5, co: 10, punkty: [{ v: 35, k: 'b', pyt: true }] }), [], 35, { odczyt: true, wybor: [35, 31, 33] }),
+        P('zrob', 'A tu? Spójrz, co ile są kreski.', sc('lk-os', { od: 0, do: 100, krok: 10, co: 50, punkty: [{ v: 70, k: 'b', pyt: true }] }), [], 70, { odczyt: true, wybor: [70, 52, 60] })
+      ];
+    },
+    proba: function (los) {
+      var t = losZ(los, [{ do: 20, krok: 1, co: 5 }, { do: 50, krok: 5, co: 10 }, { do: 100, krok: 10, co: 50 }, { do: 10, krok: 1, co: 5 }]), mozliwe = [];
+      for (var x = t.krok; x < t.do; x += t.krok) if (x % t.co) mozliwe.push(x);
+      var v = losZ(los, mozliwe);
+      return { zad: 'Jaką liczbę pokazuje kropka? ?', odp: v, klucz: t.do + ':' + v, fakt: true,
+        rys: sc('lk-os', { od: 0, do: t.do, krok: t.krok, co: t.co, punkty: [{ v: v, k: 'b', pyt: true }] }) };
+    }
+  });
+
+  lekcja({
+    id: 'lb-porownaj', dzial: 'liczby', kl: 1, nazwa: 'Większa czy mniejsza? Znaki < = >', krotko: 'Dziób do większej liczby.',
+    regula: 'Znak „większe” albo „mniejsze” otwiera się do większej liczby, a czubkiem wskazuje mniejszą. Porównuję najpierw dziesiątki, potem jedności.',
+    obrazek: function () { return dz([['7', 'a'], '>', ['4', 'b']]); },
+    kroki: function () {
+      return [
+        K('poco', 'Ola ma 7 naklejek, a Kuba 4. Kto ma więcej? Matematycy mają na to krótkie znaki.', kropki([rz(7, 'a', { podpis: 'Ola', nowy: true }), rz(4, 'b', { podpis: 'Kuba', nowy: true })])),
+        K('pokaz', 'Znak jest jak dziób głodnego ptaka: zawsze otwiera się w stronę większej liczby. 7 jest większe niż 4.',
+          dz([['7', 'a', 'więcej'], '>', ['4', 'b', 'mniej']], true)),
+        K('zapis', 'Można zapisać w obie strony. Czubek znaku zawsze wskazuje mniejszą liczbę. Gdy liczby są równe, piszemy znak równości.',
+          dz([['4', 'b', 'mniej'], '<', ['7', 'a', 'więcej']], true), ['7 > 4 – 7 jest większe niż 4', '4 < 7 – 4 jest mniejsze niż 7', '5 = 5']),
+        K('pokaz', 'Liczby dwucyfrowe? Najpierw patrzymy na dziesiątki. 38 ma 3 dziesiątki, a 52 ma 5 dziesiątek. Więc 38 jest mniejsze.',
+          dz([['3', 'a', 'dziesiątki'], ['8', 'g'], '<', ['5', 'a', 'dziesiątki'], ['2', 'g']], true), ['38 < 52']),
+        K('pokaz', 'Gdy dziesiątki są takie same, patrzymy na jedności. 46 i 43: dziesiątki równe, a 6 jedności to więcej niż 3.',
+          dz([['4', 'g'], ['6', 'b', 'jedności'], '>', ['4', 'g'], ['3', 'b', 'jedności']], true), ['46 > 43']),
+        P('zrob', 'Jaki znak wstawisz między 9 i 12?', null, ['9 ? 12'], '<', wyb(['<', '=', '>'], { staly: true, zapisPo: ['9 < 12'], poDobrej: 'Brawo! 9 jest mniejsze niż 12.' })),
+        P('zrob', 'Jaki znak wstawisz między 54 i 45? Uważaj – te same cyfry!', null, ['54 ? 45'], '>', wyb(['<', '=', '>'], { staly: true, zapisPo: ['54 > 45'], poDobrej: 'Brawo! 5 dziesiątek to więcej niż 4 dziesiątki.' })),
+        P('zrob', 'A między 7 dodać 3 i liczbą 10?', null, ['7 + 3 ? 10'], '=', wyb(['<', '=', '>'], { staly: true, zapisPo: ['7 + 3 = 10'], poDobrej: 'Brawo! Po obu stronach jest 10.' }))
+      ];
+    },
+    proba: function (los) {
+      var a = los1(los, 1, 8), b = los1(los, a + 1, 9);
+      var t = [a * 10 + b, b * 10 + a, (a + b) * 10 + (a + b) % 10];   // trzecia: inna liczba dziesiątek
+      if (t[2] > 99) t[2] = 10 + (a + b) % 10;
+      t = tasuj(t, los);
+      var naj = los() < 0.5;
+      return { zad: 'Która liczba jest ' + (naj ? 'największa' : 'najmniejsza') + ': ' + t[0] + ', ' + t[1] + ' czy ' + t[2] + '? ?', odp: naj ? Math.max.apply(null, t) : Math.min.apply(null, t), fakt: true };
+    }
+  });
+
+  lekcja({
+    id: 'lb-zaokr', dzial: 'liczby', kl: 3, nazwa: 'Zaokrąglanie do dziesiątek', krotko: '38 to około 40.',
+    regula: 'Zaokrąglając do dziesiątek patrzę na jedności: 0–4 – w dół, 5–9 – w górę.',
+    obrazek: function () { return sc('lk-os', { od: 30, do: 40, co: 10, wszystkie: true, punkty: [{ v: 38, k: 'b' }], luki: [{ z: 38, na: 40, et: '2' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Bluza kosztuje 38 złotych. Mama mówi: „około 40 złotych”. Tak właśnie zaokrąglamy – mówimy okrągłą liczbę bliską prawdziwej.', null, ['38 zł – około 40 zł']),
+        K('pokaz', '38 leży między dwiema pełnymi dziesiątkami: 30 i 40.', sc('lk-os', { od: 30, do: 40, co: 10, wszystkie: true, punkty: [{ v: 38, k: 'b' }] })),
+        K('pokaz', 'Do 40 są tylko 2 kroki, a do 30 aż 8 kroków. Bliżej do 40 – więc 38 zaokrąglamy do 40.',
+          sc('lk-os', { od: 30, do: 40, co: 10, wszystkie: true, punkty: [{ v: 38, k: 'b' }], luki: [{ z: 38, na: 40, et: '2 kroki', k: 'c' }, { z: 38, na: 30, et: '8 kroków', k: 'x' }] })),
+        K('zapis', 'Szybki sposób: patrzymy na cyfrę jedności. 0, 1, 2, 3, 4 – zaokrąglamy w dół. 5, 6, 7, 8, 9 – w górę.', null,
+          ['43 ≈ 40 (3 – w dół)', '47 ≈ 50 (7 – w górę)', '≈ czytamy „około”']),
+        K('pokaz', 'A 45? Jest dokładnie w połowie drogi. Umawiamy się: piątkę zaokrąglamy w górę, więc 45 to około 50.',
+          sc('lk-os', { od: 40, do: 50, co: 10, wszystkie: true, punkty: [{ v: 45, k: 'd' }], luki: [{ z: 45, na: 50, et: 'w górę', k: 'c' }] }), ['45 ≈ 50']),
+        P('zrob', 'Zaokrąglij 62 do pełnych dziesiątek.', sc('lk-os', { od: 60, do: 70, co: 10, wszystkie: true, punkty: [{ v: 62, k: 'b' }] }), [], 60, wyb([60, 70], { staly: true, odczyt: true, poDobrej: 'Brawo! 2 jedności – w dół, 62 to około 60.' })),
+        P('zrob', 'Zaokrąglij 85 do pełnych dziesiątek.', null, [], 90, wyb([80, 90], { staly: true, odczyt: true, poDobrej: 'Brawo! 5 jedności – w górę, 85 to około 90.' })),
+        P('zrob', 'Zaokrąglij 19 do pełnych dziesiątek.', null, [], 20, wyb([10, 20], { staly: true, odczyt: true, poDobrej: 'Brawo! 9 jedności – w górę, 19 to około 20.' }))
+      ];
+    },
+    proba: function (los) {
+      var n = los1(los, 1, 9) * 10 + los1(los, 1, 9);
+      return { zad: 'Zaokrąglij ' + n + ' do pełnych dziesiątek: ?', odp: Math.round(n / 10) * 10, fakt: true };
+    }
+  });
+
+  // ============ GEOMETRIA ============
+
+  var NAZWY_FIG = { kolo: 'koło', trojkat: 'trójkąt', kwadrat: 'kwadrat', prostokat: 'prostokąt' };
+  var MN_FIG = { kolo: 'kół', trojkat: 'trójkątów', kwadrat: 'kwadratów' };
+
+  lekcja({
+    id: 'g-figury', dzial: 'geometria', kl: 1, nazwa: 'Koło, trójkąt, kwadrat, prostokąt', krotko: 'Kwadrat to też prostokąt!',
+    regula: 'Koło nie ma rogów. Trójkąt ma 3 boki. Kwadrat ma 4 równe boki. Prostokąt ma 4 boki i 4 proste rogi – kwadrat to też prostokąt.',
+    obrazek: function () { return sc('lk-figury', { figury: [{ f: 'kolo', et: 'koło' }, { f: 'trojkat', et: 'trójkąt' }, { f: 'kwadrat', et: 'kwadrat' }, { f: 'prostokat', et: 'prostokąt' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Figury są wszędzie: talerz jest okrągły jak koło, kawałek pizzy przypomina trójkąt, a okno – prostokąt. Poznajmy je!',
+          sc('lk-figury', { figury: [{ f: 'kolo', nowy: true }, { f: 'trojkat', nowy: true }, { f: 'kwadrat', nowy: true }, { f: 'prostokat', nowy: true }] })),
+        K('pokaz', 'Koło jest okrągłe. Nie ma rogów ani prostych boków.', sc('lk-figury', { figury: [{ f: 'kolo', et: 'koło', nowy: true }] })),
+        K('pokaz', 'Trójkąt ma 3 proste boki i 3 rogi. Stąd nazwa: trzy kąty.', sc('lk-figury', { figury: [{ f: 'trojkat', et: 'trójkąt', k: 'b', boki: true }] })),
+        K('pokaz', 'Kwadrat ma 4 boki i wszystkie są tak samo długie. Wszystkie rogi są proste, jak róg kartki.', sc('lk-figury', { figury: [{ f: 'kwadrat', et: 'kwadrat', k: 'c', boki: true }] })),
+        K('pokaz', 'Prostokąt też ma 4 boki i 4 proste rogi. Boki naprzeciwko siebie są równe: dwa dłuższe i dwa krótsze.', sc('lk-figury', { figury: [{ f: 'prostokat', et: 'prostokąt', k: 'd', boki: true }] })),
+        K('zapis', 'Ciekawostka: kwadrat to też prostokąt! To taki prostokąt, który ma wszystkie boki równe.',
+          sc('lk-figury', { figury: [{ f: 'prostokat', et: 'prostokąt', k: 'd' }, { f: 'kwadrat', et: 'kwadrat', k: 'c' }] }), ['kwadrat = prostokąt o równych bokach']),
+        P('zrob', 'Jak nazywa się ta figura?', sc('lk-figury', { figury: [{ f: 'trojkat', k: 'b' }] }), [], 'trójkąt', wyb(['koło', 'trójkąt', 'kwadrat', 'prostokąt'], { staly: true })),
+        P('zrob', 'A ta? Boki nie są wszystkie równe.', sc('lk-figury', { figury: [{ f: 'prostokat', k: 'd' }] }), [], 'prostokąt', wyb(['koło', 'trójkąt', 'kwadrat', 'prostokąt'], { staly: true })),
+        P('zrob', 'Czy kwadrat jest też prostokątem?', sc('lk-figury', { figury: [{ f: 'kwadrat', k: 'c' }] }), [], 'tak', wyb(['tak', 'nie'], { staly: true, poDobrej: 'Brawo! Kwadrat ma 4 proste rogi, więc jest prostokątem – o równych bokach.' }))
+      ];
+    },
+    proba: function (los) {
+      var figury = [], typy = ['kolo', 'trojkat', 'kwadrat', 'prostokat'];
+      for (var i = 0; i < 5; i++) figury.push({ f: losZ(los, typy) });
+      var pyt = losZ(los, ['kolo', 'trojkat', 'kwadrat']);
+      return { zad: 'Ile jest ' + MN_FIG[pyt] + ' na obrazku? ?', odp: figury.filter(function (f) { return f.f === pyt; }).length, fakt: true, licz: pyt,
+        klucz: pyt + figury.map(function (f) { return f.f; }).join(), rys: sc('lk-figury', { figury: figury }) };
+    }
+  });
+
+  lekcja({
+    id: 'g-boki', dzial: 'geometria', kl: 1, nazwa: 'Boki i wierzchołki', krotko: 'Róg to wierzchołek.',
+    regula: 'Wierzchołek to róg figury. Bok to kreska od wierzchołka do wierzchołka. Figura ma tyle boków, ile wierzchołków.',
+    obrazek: function () { return sc('lk-figury', { figury: [{ f: 'wielo', n: 5, boki: true, wierzch: true, numery: false }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Jak opisać figurę komuś, kto jej nie widzi? Wystarczy powiedzieć, ile ma boków i wierzchołków.', sc('lk-figury', { figury: [{ f: 'trojkat' }, { f: 'wielo', n: 5, k: 'c' }, { f: 'wielo', n: 6, k: 'd' }] })),
+        K('pokaz', 'Wierzchołek to róg figury – miejsce, w którym spotykają się dwa boki. Trójkąt ma 3 wierzchołki.', sc('lk-figury', { figury: [{ f: 'trojkat', wierzch: true }] })),
+        K('pokaz', 'Bok to prosta kreska od jednego wierzchołka do następnego. Trójkąt ma 3 boki.', sc('lk-figury', { figury: [{ f: 'trojkat', boki: true }] })),
+        K('pokaz', 'Liczymy po kolei dookoła figury i zaczynamy od jednego miejsca, żeby niczego nie policzyć dwa razy. Prostokąt ma 4 boki.', sc('lk-figury', { figury: [{ f: 'prostokat', k: 'b', boki: true }] })),
+        K('zapis', 'Spójrz: ile boków, tyle wierzchołków – w każdej takiej figurze.', null, ['trójkąt: 3 boki, 3 wierzchołki', 'prostokąt: 4 boki, 4 wierzchołki', 'pięciokąt: 5 boków, 5 wierzchołków']),
+        P('zrob', 'Ile wierzchołków ma ta figura? Policz rogi.', sc('lk-figury', { figury: [{ f: 'wielo', n: 5, k: 'c' }] }), [], 5),
+        P('zrob', 'A ile boków ma ta figura?', sc('lk-figury', { figury: [{ f: 'wielo', n: 6, k: 'd' }] }), [], 6)
+      ];
+    },
+    proba: function (los) {
+      var n = los1(los, 3, 8), co = los() < 0.5 ? 'boków' : 'wierzchołków';
+      return { zad: 'Ile ' + co + ' ma ta figura? ?', odp: n, fakt: true, klucz: co + n, rys: sc('lk-figury', { figury: [{ f: 'wielo', n: n, k: losZ(los, ['a', 'b', 'c', 'd']) }] }) };
+    }
+  });
+
+  lekcja({
+    id: 'g-linijka', dzial: 'geometria', kl: 1, nazwa: 'Mierzymy linijką', krotko: 'Początek przy zerze!',
+    regula: 'Mierząc, przykładam zero linijki do początku. Jeśli początek nie jest przy zerze, liczę centymetry od początku albo odejmuję.',
+    obrazek: function () { return sc('lk-linijka', { od: 0, dl: 6, et: '6 cm', zaznacz: [0, 6] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Jak długi jest ołówek? Zmierzymy go linijką. Na linijce są centymetry – w skrócie cm.', sc('lk-linijka', { od: 0, dl: 6 })),
+        K('pokaz', 'Przykładamy linijkę tak, żeby początek ołówka był przy zerze. Koniec ołówka pokazuje długość: 6 centymetrów.', sc('lk-linijka', { od: 0, dl: 6, zaznacz: [0, 6], et: '6 cm' })),
+        K('pokaz', 'Odstęp od jednej liczby do następnej to 1 centymetr. Policz centymetry ołówka: 1, 2, 3, 4, 5, 6.', sc('lk-linijka', { od: 0, dl: 6, liczenie: true })),
+        K('pokaz', 'Uwaga, pułapka! Ten ołówek nie zaczyna się przy zerze, tylko przy 2, a kończy przy 7. Czy ma 7 centymetrów? Nie!', sc('lk-linijka', { od: 2, dl: 5, zaznacz: [2, 7], k: 'a' })),
+        K('zapis', 'Liczymy centymetry od początku ołówka: 1, 2, 3, 4, 5. Albo odejmujemy: koniec minus początek.', sc('lk-linijka', { od: 2, dl: 5, k: 'a', liczenie: true }), ['7 − 2 = 5', 'ołówek ma 5 cm']),
+        P('zrob', 'Jak długi jest pasek?', sc('lk-linijka', { od: 0, dl: 4, pyt: true, k: 'c' }), [], 4, { odczyt: true }),
+        P('zrob', 'A ten pasek? Nie zaczyna się przy zerze!', sc('lk-linijka', { od: 3, dl: 4, pyt: true, k: 'd' }), ['7 − 3 = ?'], 4, { odczyt: true, wybor: [4, 7, 3] })
+      ];
+    },
+    proba: function (los) {
+      var od = los1(los, 0, 4), dl = los1(los, 2, 6);
+      var p = { zad: 'Jak długi jest pasek? ? cm', odp: dl, klucz: od + ':' + dl, rys: sc('lk-linijka', { od: od, dl: dl, pyt: true, k: losZ(los, ['a', 'b', 'c', 'd']) }) };
+      if (od) p.dzialanie = (od + dl) + ' − ' + od; else p.fakt = true;
+      return p;
+    }
+  });
+
+  lekcja({
+    id: 'g-obwod', dzial: 'geometria', kl: 3, nazwa: 'Obwód figury', krotko: 'Droga dookoła.',
+    regula: 'Obwód to droga dookoła figury: dodaję długości wszystkich boków. Kwadrat: 4 razy bok.',
+    obrazek: function () { return sc('lk-obwod', { ksztalt: 'prostokat', a: 4, b: 2, kreski: true }); },
+    kroki: function () {
+      return [
+        K('poco', 'Mrówka idzie dookoła ogródka, wzdłuż płotu. Jak długą drogę przejdzie, zanim wróci na start? Ta droga to obwód.', sc('lk-obwod', { ksztalt: 'prostokat', a: 4, b: 2, mrowka: true, tylko: [] })),
+        K('pokaz', 'Obwód to suma długości wszystkich boków. Prostokąt ma 4 boki: 4, 2, 4 i 2 centymetry.', sc('lk-obwod', { ksztalt: 'prostokat', a: 4, b: 2 })),
+        K('zapis', 'Dodajemy wszystkie 4 boki po kolei. Obwód wynosi 12 centymetrów.', sc('lk-obwod', { ksztalt: 'prostokat', a: 4, b: 2, wyroznij: [0, 1, 2, 3] }), ['4 + 2 + 4 + 2 = 12', 'obwód = 12 cm']),
+        K('pokaz', 'Uwaga – nie pomiń żadnego boku! Często podpisane są tylko 2 boki. Kreski pokazują, które boki są równe: jedna kreska – równe sobie, dwie kreski – równe sobie.',
+          sc('lk-obwod', { ksztalt: 'prostokat', a: 5, b: 3, kreski: true, tylko: [0, 1] }), ['5 + 3 + 5 + 3 = 16']),
+        K('pokaz', 'Kwadrat ma 4 równe boki. Zamiast dodawać 4 razy to samo, możemy pomnożyć.', sc('lk-obwod', { ksztalt: 'kwadrat', a: 3, kreski: true, tylko: [0] }), ['3 + 3 + 3 + 3 = 12', '4 × 3 = 12']),
+        P('zrob', 'Policz obwód tego prostokąta. Pamiętaj o wszystkich czterech bokach!', sc('lk-obwod', { ksztalt: 'prostokat', a: 6, b: 2, kreski: true, tylko: [0, 1] }), ['6 + 2 + 6 + 2 = ?'], 16, { wybor: [16, 8, 14] }),
+        P('zrob', 'Policz obwód trójkąta.', sc('lk-obwod', { ksztalt: 'trojkat', a: 3, b: 4, c: 5 }), ['3 + 4 + 5 = ?'], 12),
+        P('zrob', 'Kwadrat ma bok 5 centymetrów. Jaki ma obwód?', sc('lk-obwod', { ksztalt: 'kwadrat', a: 5, U: 32, kreski: true, tylko: [0] }), ['4 × 5 = ?'], 20)
+      ];
+    },
+    proba: function (los) {
+      var r = los(), a, b, c;
+      if (r < 0.45) {
+        a = los1(los, 3, 8); b = los1(los, 1, 4);
+        return { zad: 'Obwód prostokąta = ? cm', odp: 2 * a + 2 * b, dzialanie: a + ' + ' + b + ' + ' + a + ' + ' + b, klucz: 'p' + a + ':' + b, rys: sc('lk-obwod', { ksztalt: 'prostokat', a: a, b: b, kreski: true, tylko: [0, 1] }) };
+      }
+      if (r < 0.75) {
+        a = los1(los, 2, 8);
+        return { zad: 'Obwód kwadratu = ? cm', odp: 4 * a, dzialanie: '4 × ' + a, klucz: 'k' + a, rys: sc('lk-obwod', { ksztalt: 'kwadrat', a: a, U: Math.min(40, Math.floor(240 / a)), kreski: true, tylko: [0] }) };
+      }
+      a = los1(los, 4, 9); b = los1(los, 3, 8); c = los1(los, 3, 7);
+      return { zad: 'Obwód trójkąta = ? cm', odp: a + b + c, dzialanie: a + ' + ' + b + ' + ' + c, klucz: 't' + a + ':' + b + ':' + c, rys: sc('lk-obwod', { ksztalt: 'trojkat', a: a, b: b, c: c }) };
+    }
+  });
+
+  lekcja({
+    id: 'g-symetria', dzial: 'geometria', kl: 2, nazwa: 'Symetria – odbicie w lustrze', krotko: 'Tak samo daleko od osi.',
+    regula: 'Odbicie leży w tym samym rzędzie i tak samo daleko od osi, tylko po drugiej stronie.',
+    obrazek: function () { return sc('lk-kratki', { w: 8, h: 4, os: 4, pola: [[3, 0], [2, 1], [3, 1], [1, 2], [3, 2], [3, 3]], odbite: [[4, 0], [5, 1], [4, 1], [6, 2], [4, 2], [4, 3]] }); },
+    kroki: function () {
+      var lewe = [[3, 0], [2, 0], [1, 1], [2, 1], [3, 1], [2, 2], [3, 2], [3, 3]], prawe = lewe.map(function (q) { return [7 - q[0], q[1]]; });
+      return [
+        K('poco', 'Motyl ma dwa takie same skrzydła. Jedno jest odbiciem drugiego, jak w lustrze. Czerwona linia pośrodku to oś symetrii.',
+          sc('lk-kratki', { w: 8, h: 4, os: 4, pola: lewe, odbite: prawe, noweOdbite: true })),
+        K('pokaz', 'Postaw lusterko na czerwonej linii. Ten kwadracik jest 2 kratki od osi. Jego odbicie też musi być 2 kratki od osi – po drugiej stronie, w tym samym rzędzie.',
+          sc('lk-kratki', { w: 8, h: 4, os: 4, pola: [[2, 1]], odbite: [[5, 1]], noweOdbite: true, licz: [[2, 1]] })),
+        K('pokaz', 'Tak odbijamy kwadracik po kwadraciku. Te, które dotykają osi, dotykają jej też po drugiej stronie.',
+          sc('lk-kratki', { w: 8, h: 4, os: 4, pola: lewe, odbite: prawe, noweOdbite: true })),
+        K('pokaz', 'Częsty błąd: przesunąć obrazek zamiast go odbić. Tu prawa strona jest tylko przesunięta – to nie jest odbicie!',
+          sc('lk-kratki', { w: 8, h: 4, os: 4, pola: [[1, 1], [2, 1], [3, 1], [3, 2]], odbite: [[5, 1], [6, 1], [7, 1], [7, 2]], blad: true })),
+        K('zapis', 'Prawidłowo: to, co było blisko osi, zostaje blisko osi. To, co daleko – zostaje daleko.',
+          sc('lk-kratki', { w: 8, h: 4, os: 4, pola: [[1, 1], [2, 1], [3, 1], [3, 2]], odbite: [[4, 1], [5, 1], [6, 1], [4, 2]], ok: true }), ['odbicie: tak samo daleko od osi', 'w tym samym rzędzie']),
+        P('zrob', 'Kwadracik jest 3 kratki od osi. Na które miejsce trzeba go odbić?', sc('lk-kratki', { w: 8, h: 3, os: 4, pola: [[1, 1]], litery: [[4, 1, 'A'], [5, 1, 'B'], [6, 1, 'C']] }), [], 'C',
+          wyb(['A', 'B', 'C'], { staly: true, poDobrej: 'Brawo! 3 kratki od osi – po drugiej stronie też 3.' })),
+        P('zrob', 'A ten kwadracik? Policz kratki do osi.', sc('lk-kratki', { w: 8, h: 3, os: 4, pola: [[3, 0]], litery: [[4, 0, 'A'], [5, 0, 'B'], [7, 0, 'C']] }), [], 'A',
+          wyb(['A', 'B', 'C'], { staly: true, poDobrej: 'Brawo! Kwadracik dotyka osi, więc odbicie też jej dotyka.' }))
+      ];
+    },
+    proba: function (los) {
+      var wolne = [], pola = [], odbite = [];
+      for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) wolne.push([x, y]);
+      wolne = tasuj(wolne, los);
+      var k = los1(los, 3, 6), m = los1(los, 0, k - 1);
+      pola = wolne.slice(0, k);
+      odbite = pola.slice(0, m).map(function (q) { return [7 - q[0], q[1]]; });
+      return { zad: 'Ile kwadracików trzeba jeszcze dorysować po prawej, żeby obrazek był symetryczny? ?', odp: k - m, fakt: true,
+        klucz: JSON.stringify(pola) + m, rys: sc('lk-kratki', { w: 8, h: 4, os: 4, pola: pola, odbite: odbite }) };
+    }
+  });
+
+  // ============ MISTRZ TABLICZKI (nowe sztuczki; ×2, ×5, ×10 i zamiana kolejności są w lekcjach mnożenia) ============
+
+  lekcja({
+    id: 'tb-razy4', dzial: 'tabliczka', kl: 2, nazwa: 'Razy 4 – podwójne podwojenie', krotko: '4 × 6: podwój 6, potem jeszcze raz.',
+    regula: 'Razy 4 to dwa podwojenia: 4 × 6 → 6 + 6 = 12 → 12 + 12 = 24.',
+    obrazek: function () { return kropki([rz(6, 'a'), rz(6, 'b'), rz(6, 'c'), rz(6, 'c')]); },
+    kroki: function () {
+      return [
+        K('poco', 'Razy 4 jest łatwe, jeśli umiesz podwajać. Podwajasz – i wynik podwajasz jeszcze raz!', null, ['4 × 6 = ?'])
+      ].concat(mk('mn-podwajanie', 4, 6, 'pokaz', 'zrob'), [
+        K('zapis', 'Zapisujemy dwa podwojenia, jedno pod drugim.', null, ['6 + 6 = 12', '12 + 12 = 24', '4 × 6 = 24']),
+        P('zrob', 'Ile to 4 razy 8? Podwój 8, a potem wynik podwój jeszcze raz.', null, ['8 + 8 = 16', '16 + 16 = ?'], 32),
+        P('zrob', 'A 7 razy 4? Kolejność nie ma znaczenia – podwajamy 7.', null, ['7 + 7 = 14', '14 + 14 = ?'], 28)
+      ]);
+    },
+    proba: function (los) { var b = los1(los, 2, 10); return los() < 0.5 ? { zad: '4 × ' + b + ' = ?', odp: 4 * b } : { zad: b + ' × 4 = ?', odp: 4 * b }; }
+  });
+
+  lekcja({
+    id: 'tb-razy9', dzial: 'tabliczka', kl: 2, nazwa: 'Razy 9 – dwie sztuczki', krotko: 'Razy 10 bez jednego razu i palce.',
+    regula: 'Razy 9 to razy 10 i zabrać raz: 6 × 9 = 60 − 6. Na palcach: zegnij palec – po lewej dziesiątki, po prawej jedności.',
+    obrazek: function () { return { typ: 'dlonie', zgiety: 3, kolory: 'oba' }; },
+    kroki: function () {
+      return [
+        K('poco', 'Razy 9 wygląda groźnie, ale są na nie dwie sprytne sztuczki. Pierwsza: policz razy 10 i zabierz jeden raz.', null, ['6 × 9 = ?'])
+      ].concat(mk('mn-dziewiatka', 6, 9, 'pokaz', 'zrob'), [
+        K('pokaz', 'Druga sztuczka – na palcach! Połóż obie dłonie przed sobą i policz palce od lewej: od 1 do 10.', { typ: 'dlonie', zgiety: 0, numery: true }),
+        K('pokaz', 'Liczymy 3 razy 9, więc zginamy palec numer 3.', { typ: 'dlonie', zgiety: 3, numery: true, nowy: true }),
+        K('zapis', 'Palce po lewej od zgiętego (niebieskie) to dziesiątki – są 2. Palce po prawej (pomarańczowe) to jedności – jest ich 7. Razem 27.',
+          { typ: 'dlonie', zgiety: 3, kolory: 'oba' }, ['2 dziesiątki i 7 jedności', '3 × 9 = 27']),
+        P('zrob', 'Zegnij palec numer 7. Ile to 7 razy 9?', { typ: 'dlonie', zgiety: 7, kolory: 'oba' }, ['7 × 9 = ?'], 63),
+        K('pokaz', 'Sprawdzian: w wynikach razy 9 cyfry zawsze dodają się do 9. To pomaga wyłapać pomyłkę.', null, ['2 × 9 = 18 → 1 + 8 = 9', '3 × 9 = 27 → 2 + 7 = 9', '7 × 9 = 63 → 6 + 3 = 9']),
+        P('zrob', 'Ile to 9 razy 8? Wybierz sposób, który wolisz.', null, ['9 × 8 = ?'], 72)
+      ]);
+    },
+    proba: function (los) { var b = los1(los, 2, 10); return los() < 0.5 ? { zad: '9 × ' + b + ' = ?', odp: 9 * b } : { zad: b + ' × 9 = ?', odp: 9 * b }; }
+  });
+
+  lekcja({
+    id: 'tb-kwadraty', dzial: 'tabliczka', kl: 3, nazwa: 'Kwadraty: 3 × 3, 4 × 4…', krotko: 'Kropki w kwadracie.',
+    regula: 'Liczba razy ta sama liczba to kwadrat: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100.',
+    obrazek: function () { return kropki([rz(4, 'a'), rz(4, 'a'), rz(4, 'a'), rz(4, 'a')]); },
+    kroki: function () {
+      var kw = function (n, k, nowy) { var t = []; for (var i = 0; i < n; i++) t.push(rz(n, k, { nowy: nowy })); return kropki(t); };
+      var piec = [0, 1, 2, 3].map(function () { return rz(5, 'a', { kolory: ['a', 'a', 'a', 'a', 'b'] }); }).concat([rz(5, 'b', { nowy: true })]);
+      return [
+        K('poco', 'Gdy mnożymy liczbę przez nią samą, kropki układają się w kwadrat. Takie wyniki nazywamy kwadratami.', kw(3, 'a', true), ['3 × 3 = 9']),
+        K('pokaz', '4 rzędy po 4 kropki – znowu kwadrat. Razem 16 kropek.', kw(4, 'a', true), ['4 × 4 = 16']),
+        K('pokaz', 'Z kwadratu 4 na 4 zrobimy kwadrat 5 na 5: dokładamy nową kolumnę (4 kropki) i nowy rząd (5 kropek).', kropki(piec), ['16 + 4 + 5 = 25', '5 × 5 = 25']),
+        K('zapis', 'Pierwsze kwadraty warto znać na pamięć.', null, ['1 × 1 = 1', '2 × 2 = 4', '3 × 3 = 9', '4 × 4 = 16', '5 × 5 = 25']),
+        P('zrob', 'Ile kropek jest w kwadracie 6 na 6?', kw(6, 'c'), ['6 × 6 = ?'], 36),
+        P('zrob', 'Ile to 7 razy 7? Do kwadratu 6 na 6 dołóż kolumnę (6) i rząd (7).', null, ['36 + 6 + 7 = ?'], 49),
+        K('pokaz', 'Kolejne kwadraty – też do zapamiętania.', null, ['6 × 6 = 36', '7 × 7 = 49', '8 × 8 = 64', '9 × 9 = 81', '10 × 10 = 100']),
+        P('zrob', 'Ile to 8 razy 8?', null, ['8 × 8 = ?'], 64)
+      ];
+    },
+    proba: function (los) { var n = los1(los, 2, 10); return { zad: n + ' × ' + n + ' = ?', odp: n * n }; }
+  });
+
+  // ============ UŁAMKI ============
+
+  function ul(elementy, o) { var s = { typ: 'lk-ulamek', elementy: elementy }; if (o) for (var x in o) s[x] = o[x]; return s; }
+
+  lekcja({
+    id: 'u-polowa', dzial: 'ulamki', kl: 2, nazwa: 'Połowa – dwie RÓWNE części', krotko: '½ – jedna druga.',
+    regula: 'Połowa (½, jedna druga) to jedna z dwóch RÓWNYCH części. Nierówne kawałki to nie połówki!',
+    obrazek: function () { return ul([{ ks: 'kolo', n: 2, zazn: 1, et: '1/2' }]); },
+    kroki: function () {
+      return [
+        K('poco', 'Masz jedną pizzę i chcesz się nią podzielić z kolegą po równo – tak, żeby nikt nie był pokrzywdzony. Jak ją przekroić?', ul([{ ks: 'kolo', n: 1 }])),
+        K('pokaz', 'Kroimy pizzę przez sam środek na 2 RÓWNE części. Każda z nich to połowa pizzy.', ul([{ ks: 'kolo', n: 2, ciecie: true, numery: true }])),
+        K('zapis', 'Połowę zapisujemy ułamkiem: jedna druga. Na dole 2 – na tyle równych części podzieliliśmy całość. Na górze 1 – tyle części bierzemy.',
+          sc('lk-ulamek-opis', { l: 1, m: 2 }), ['½ = jedna druga = połowa']),
+        K('pokaz', 'Połowa czekolady: 8 kostek dzielimy na 2 równe części. W każdej połowie są 4 kostki.', ul([{ ks: 'czekolada', r: 2, c: 4, grupy: 2, zazn: [0, 1, 4, 5], et: '1/2' }])),
+        K('pokaz', 'Uwaga, pułapka! Pizza B też jest pocięta na 2 części, ale NIERÓWNE – jeden kawałek jest dużo większy. To nie są połówki!',
+          ul([{ ks: 'kolo', n: 2, zazn: 1, litera: 'A', ok: true }, { ks: 'kolo', czesci: [7, 3], zazn: [1], litera: 'B', x: true }])),
+        K('pokaz', 'Z paskiem tak samo. Liczy się nie to, ile jest kawałków, ale czy są RÓWNE.',
+          ul([{ ks: 'pasek', n: 2, zazn: 1, litera: 'A', ok: true }, { ks: 'pasek', czesci: [2, 1], zazn: 1, litera: 'B', x: true }])),
+        K('pokaz', 'Dwie połowy razem to cała pizza.', ul([{ ks: 'kolo', n: 2, zazn: [0], et: '1/2' }, { ks: 'kolo', n: 2, zazn: [1], et: '1/2', k: 'c' }, { ks: 'kolo', n: 1, zazn: 1, et: '1', k: 'd' }], { op: '+' }), ['½ + ½ = 1 cała']),
+        P('zrob', 'Na którym obrazku zamalowano połowę?', ul([{ ks: 'kolo', czesci: [2, 1], zazn: [0], litera: 'A' }, { ks: 'kolo', n: 2, zazn: 1, litera: 'B' }, { ks: 'kolo', n: 3, zazn: 1, litera: 'C' }]), [], 'B',
+          wyb(['A', 'B', 'C'], { staly: true, poDobrej: 'Brawo! Na B są 2 równe części i jedna jest zamalowana.' })),
+        P('zrob', 'Czy tę pizzę podzielono na połowy?', ul([{ ks: 'kolo', czesci: [3, 2], zazn: [0] }]), [], 'nie',
+          wyb(['tak', 'nie'], { staly: true, poDobrej: 'Brawo! Kawałki są nierówne, więc to nie są połowy.' })),
+        P('zrob', 'Czekolada ma 10 kostek. Ile kostek to połowa?', ul([{ ks: 'czekolada', r: 2, c: 5 }]), ['10 : 2 = ?'], 5)
+      ];
+    },
+    proba: function (los) {
+      var c = los1(los, 2, 8), r = c % 2 ? 2 : losZ(los, [1, 2]), n = r * c;
+      return { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to połowa? ?', odp: n / 2, dzialanie: n + ' : 2', klucz: r + 'x' + c,
+        rys: ul([{ ks: 'czekolada', r: r, c: c }]) };
+    }
+  });
+
+  lekcja({
+    id: 'u-czesci', dzial: 'ulamki', kl: 2, nazwa: 'Trzecia część i ćwiartka', krotko: '⅓ i ¼ – na pizzy i czekoladzie.',
+    regula: '⅓ to jedna z 3 równych części, ¼ (ćwiartka) – jedna z 4 równych części. Im więcej części, tym mniejszy kawałek.',
+    obrazek: function () { return ul([{ ks: 'kolo', n: 2, zazn: 1, et: '1/2' }, { ks: 'kolo', n: 3, zazn: 1, et: '1/3', k: 'c' }, { ks: 'kolo', n: 4, zazn: 1, et: '1/4', k: 'd' }]); },
+    kroki: function () {
+      return [
+        K('poco', 'A jeśli pizzą dzielą się 3 osoby albo 4? Wtedy kroimy ją na więcej równych części.', ul([{ ks: 'kolo', n: 1 }])),
+        K('pokaz', 'Kroimy na 3 RÓWNE części. Jedna z nich to trzecia część pizzy – zapisujemy jedna trzecia.', ul([{ ks: 'kolo', n: 3, zazn: 1, ciecie: true, numery: true, et: '1/3', k: 'c' }])),
+        K('pokaz', 'Kroimy na 4 RÓWNE części. Jedna z nich to ćwiartka – jedna czwarta.', ul([{ ks: 'kolo', n: 4, zazn: 1, ciecie: true, numery: true, et: '1/4', k: 'd' }])),
+        K('zapis', 'Liczba na dole ułamka mówi, na ile równych części dzielimy całość.', sc('lk-ulamek-opis', { l: 1, m: 4, k: 'd' }), ['½ – połowa – 2 równe części', '⅓ – trzecia część – 3 równe części', '¼ – ćwiartka – 4 równe części']),
+        K('pokaz', 'Uwaga! Im więcej równych części, tym MNIEJSZY kawałek. Ćwiartka jest mniejsza od połowy, chociaż 4 to więcej niż 2.',
+          ul([{ ks: 'kolo', n: 2, zazn: 1, et: '1/2' }, { ks: 'kolo', n: 3, zazn: 1, et: '1/3', k: 'c' }, { ks: 'kolo', n: 4, zazn: 1, et: '1/4', k: 'd' }])),
+        K('pokaz', 'Pułapka! Te 4 kawałki są różnej wielkości. Zamalowany kawałek to NIE jest ćwiartka – ćwiartki muszą być równe.',
+          ul([{ ks: 'kolo', czesci: [4, 2, 1, 1], zazn: [1], x: true, litera: 'źle' }, { ks: 'kolo', n: 4, zazn: 1, ok: true, litera: 'dobrze', k: 'd' }])),
+        K('pokaz', 'Trzecia część czekolady: 12 kostek dzielimy na 3 równe części, po 4 kostki.', ul([{ ks: 'czekolada', r: 2, c: 6, grupy: 3, zazn: [0, 1, 6, 7], k: 'c', et: '1/3' }])),
+        P('zrob', 'Jaką część pizzy zamalowano?', ul([{ ks: 'kolo', n: 4, zazn: 1, k: 'd' }]), [], '¼', wyb(['½', '⅓', '¼'], { staly: true, poDobrej: 'Brawo! 4 równe części, zamalowana jedna – to ćwiartka, ¼.' })),
+        P('zrob', 'Jaką część paska zamalowano?', ul([{ ks: 'pasek', n: 3, zazn: 1, k: 'c' }]), [], '⅓', wyb(['½', '⅓', '¼'], { staly: true, poDobrej: 'Brawo! 3 równe części, zamalowana jedna – to ⅓.' })),
+        P('zrob', 'Który kawałek pizzy jest większy: trzecia część czy ćwiartka?', ul([{ ks: 'kolo', n: 3, zazn: 1, k: 'c', et: '1/3' }, { ks: 'kolo', n: 4, zazn: 1, k: 'd', et: '1/4' }]), [], '⅓',
+          wyb(['⅓', '¼'], { staly: true, poDobrej: 'Brawo! Na 3 części kroimy mniej razy, więc kawałki są większe.' }))
+      ];
+    },
+    proba: function (los) {
+      var d = losZ(los, [2, 3, 4]), c = d === 4 ? losZ(los, [2, 3, 4, 5]) : los1(los, 2, 6), n = d * c;
+      var sym = { 2: '½', 3: '⅓', 4: '¼' }[d];
+      return { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to ' + sym + ' czekolady? ?', odp: c, dzialanie: n + ' : ' + d, klucz: d + ':' + n,
+        rys: ul([{ ks: 'czekolada', r: d, c: c }]) };
+    }
+  });
+
+  lekcja({
+    id: 'u-z-liczby', dzial: 'ulamki', kl: 2, nazwa: 'Połowa z 12, ćwiartka z 8', krotko: 'Rozkładamy po równo na talerze.',
+    regula: 'Połowa z liczby – dzielę przez 2, trzecia część – przez 3, ćwiartka – przez 4: ½ z 12 = 12 : 2 = 6.',
+    obrazek: function () { return { typ: 'talerze', ile: 2, po: 6 }; },
+    kroki: function () {
+      return [
+        K('poco', 'Mama ma 12 cukierków i daje Oli połowę. Ile cukierków dostanie Ola?', jab([{ n: 12, k: 'a', nowy: true }]), ['½ z 12 = ?']),
+        K('pokaz', 'Połowa to podział na 2 RÓWNE części. Rozkładamy cukierki po jednym na 2 talerze, aż wszystkie się skończą.', { typ: 'talerze', ile: 2, po: 6, noweJablka: true, noweOd: 0 }),
+        K('zapis', 'Na każdym talerzu jest 6. Połowa z 12 to 6 – liczymy to dzieleniem przez 2.', { typ: 'talerze', ile: 2, po: 6, podpisy: ['6', '6'] }, ['½ z 12 = 12 : 2 = 6']),
+        K('pokaz', 'Trzecia część z 12: rozkładamy na 3 talerze. Na każdym są 4.', { typ: 'talerze', ile: 3, po: 4, noweJablka: true, noweOd: 0 }, ['⅓ z 12 = 12 : 3 = 4']),
+        K('zapis', 'Reguła: na dole ułamka jest liczba talerzy – przez nią dzielimy.', null, ['½ z liczby → dzielę przez 2', '⅓ z liczby → dzielę przez 3', '¼ z liczby → dzielę przez 4']),
+        K('pokaz', 'Częsty błąd! Ćwiartka z 8 to nie 8 podzielić przez 2. Ćwiartka to 4 równe części – 4 talerze po 2 cukierki.', { typ: 'talerze', ile: 4, po: 2, noweJablka: true, noweOd: 0 }, ['¼ z 8 = 8 : 4 = 2']),
+        P('zrob', 'Ile to połowa z 10?', { typ: 'talerze', ile: 2, po: 5, duchOd: 0 }, ['10 : 2 = ?'], 5),
+        P('zrob', 'Ile to trzecia część z 9?', null, ['9 : 3 = ?'], 3),
+        P('zrob', 'Ile to ćwiartka z 20?', null, ['20 : 4 = ?'], 5, { wybor: [5, 10, 4] })
+      ];
+    },
+    proba: function (los) {
+      var d = losZ(los, [2, 2, 3, 4]), w = los1(los, 2, d === 2 ? 10 : 6), n = d * w;
+      return { zad: { 2: '½', 3: '⅓', 4: '¼' }[d] + ' z ' + n + ' = ?', odp: w, dzialanie: n + ' : ' + d };
+    }
+  });
+
+  lekcja({
+    id: 'u-kilka', dzial: 'ulamki', kl: 3, nazwa: 'Kilka części: ¾, ⅔', krotko: 'Ile części z ilu?',
+    regula: 'W ułamku na dole jest liczba wszystkich RÓWNYCH części, a na górze – ile z nich bierzemy. ¾ to 3 z 4 równych części.',
+    obrazek: function () { return sc('lk-ulamek-opis', { l: 3, m: 4, k: 'd' }); },
+    kroki: function () {
+      return [
+        K('poco', 'Pizzę pokrojono na 4 równe kawałki, a my zjedliśmy 3. Jak zapisać, jaką część pizzy zjedliśmy?', ul([{ ks: 'kolo', n: 4, zazn: 3, numery: true, k: 'd' }])),
+        K('zapis', 'Zapisujemy trzy czwarte. Na dole 4 – tyle jest wszystkich równych kawałków. Na górze 3 – tyle zjedliśmy.', sc('lk-ulamek-opis', { l: 3, m: 4, k: 'd' }), ['¾ = 3 z 4 równych części']),
+        K('pokaz', 'Częsty błąd: zapisać zjedzone nad niezjedzonymi, czyli 3 nad 1. Nie! Na dole zawsze są WSZYSTKIE części – 4.', ul([{ ks: 'kolo', n: 4, zazn: 3, k: 'd', et: '3/4', ok: true }, { ks: 'kolo', n: 4, zazn: 3, k: 'd', et: '3/1', x: true }])),
+        K('pokaz', 'Dwie ćwiartki to tyle samo co połowa!', ul([{ ks: 'kolo', n: 4, zazn: 2, et: '2/4', k: 'd' }, { ks: 'kolo', n: 2, zazn: 1, et: '1/2' }], { op: '=' }), ['2/4 = ½']),
+        K('pokaz', 'A cztery ćwiartki to cała pizza.', ul([{ ks: 'kolo', n: 4, zazn: 4, et: '4/4', k: 'd' }, { ks: 'kolo', n: 1, zazn: 1, et: '1', k: 'c' }], { op: '=' }), ['4/4 = 1 cała']),
+        P('zrob', 'Jaką część pizzy zamalowano?', ul([{ ks: 'kolo', n: 3, zazn: 2, k: 'c' }]), [], '2/3', wyb(['2/3', '2/1', '1/3'], { staly: true, poDobrej: 'Brawo! 3 równe części, zamalowane 2 – to ⅔.' })),
+        P('zrob', 'Jaką część paska zamalowano?', ul([{ ks: 'pasek', n: 5, zazn: 3, k: 'a' }]), [], '3/5', wyb(['3/2', '3/5', '2/5'], { staly: true, poDobrej: 'Brawo! 5 równych części, zamalowane 3 – to trzy piąte.' })),
+        P('zrob', 'Pizza ma 8 równych kawałków. Zjedliśmy 3. Ile kawałków zostało?', ul([{ ks: 'kolo', n: 8, zazn: 3, k: 'b' }]), ['8 − 3 = ?'], 5)
+      ];
+    },
+    proba: function (los) {
+      var d = losZ(los, [3, 4, 5, 6, 8]), k = los1(los, 1, d - 1);
+      return { zad: 'Pizzę pokrojono na ' + d + ' równych kawałków. Zamalowane kawałki zjedzono. Ile kawałków zostało? ?', odp: d - k, dzialanie: d + ' − ' + k,
+        rys: ul([{ ks: 'kolo', n: d, zazn: k, k: losZ(los, ['a', 'b', 'c', 'd']) }]) };
+    }
+  });
+
+  // ============ ODCZYTYWANIE DANYCH ============
+
+  var OWOCE = [{ et: 'jabłko', b: 'jabłka' }, { et: 'banan', b: 'banany' }, { et: 'gruszka', b: 'gruszki' }, { et: 'śliwka', b: 'śliwki' }, { et: 'truskawka', b: 'truskawki' }];
+  var ZWIERZ = [{ et: 'pies', b: 'psa' }, { et: 'kot', b: 'kota' }, { et: 'rybki', b: 'rybki' }, { et: 'chomik', b: 'chomika' }];
+  function tabOwoce(v, o) { return sc('lk-tabela', Object.assign({ kol: ['owoc', 'ile dzieci'], wiersze: OWOCE.slice(0, v.length).map(function (f, i) { return [f.et, v[i]]; }) }, o || {})); }
+  function wykOwoce(v, o) { return sc('lk-wykres', Object.assign({ dane: OWOCE.slice(0, v.length).map(function (f, i) { return { et: f.et, v: v[i] }; }) }, o || {})); }
+  function wykZwierz(v, o) { return sc('lk-wykres', Object.assign({ dane: ZWIERZ.map(function (f, i) { return { et: f.et, v: v[i] }; }) }, o || {})); }
+  // pytanie o dane: odczyt jednej wartości, ile razem albo o ile więcej
+  function pytanieDanych(los, nazwy, v, czas, tylkoLiczenie) {
+    var i = los1(los, 0, v.length - 1), j = (i + los1(los, 1, v.length - 1)) % v.length, r = los();
+    if (!tylkoLiczenie && r < 0.34) return { zad: 'Ile dzieci ' + czas + ' ' + nazwy[i].b + '? ?', odp: v[i], fakt: true, i: i };
+    if (r < 0.67 || v[i] === v[j]) return { zad: 'Ile dzieci ' + czas + ' ' + nazwy[i].b + ' albo ' + nazwy[j].b + ' – razem? ?', odp: v[i] + v[j], dzialanie: v[i] + ' + ' + v[j] };
+    var a = v[i] > v[j] ? i : j, b = a === i ? j : i;
+    return { zad: 'O ile więcej dzieci ' + czas + ' ' + nazwy[a].b + ' niż ' + nazwy[b].b + '? ?', odp: v[a] - v[b], dzialanie: v[a] + ' − ' + v[b] };
+  }
+
+  lekcja({
+    id: 'd-tabela', dzial: 'dane', kl: 1, nazwa: 'Odczytujemy tabelę', krotko: 'Wiersz i kolumna.',
+    regula: 'W tabeli szukam wiersza i kolumny – odpowiedź jest tam, gdzie się spotykają. Kreski zliczania liczę piątkami.',
+    obrazek: function () { return tabOwoce([6, 4, 3, 5], { zazn: { r: 1, c: 1 }, strzalka: true }); },
+    kroki: function () {
+      return [
+        K('poco', 'Klasa sprawdzała, jakie owoce lubią dzieci. Wyniki zapisano w tabeli – tak jest porządnie i szybko można coś znaleźć.', tabOwoce([6, 4, 3, 5])),
+        K('pokaz', 'Tabela ma wiersze (poziomo) i kolumny (pionowo). W pierwszej kolumnie są owoce, w drugiej – ile dzieci je lubi.', tabOwoce([6, 4, 3, 5], { zaznK: 1 })),
+        K('pokaz', 'Ile dzieci lubi banany? Szukamy wiersza „banan” i idziemy palcem w prawo, do kolumny z liczbą: 4 dzieci.', tabOwoce([6, 4, 3, 5], { zaznW: 1, zazn: { r: 1, c: 1 }, strzalka: true })),
+        K('pokaz', 'Czasem zamiast liczb są kreski zliczania. Każda piąta kreska idzie na ukos i zamyka piątkę – liczymy piątkami: 5, 10 i jeszcze 2, to 12.',
+          sc('lk-tabela', { kol: ['owoc', 'głosy'], szer: 200, wiersze: [['jabłko', { kreski: 12 }], ['banan', { kreski: 7 }]], zaznW: 0 }), ['5 + 5 + 2 = 12']),
+        K('pokaz', 'W większej tabeli szukamy miejsca, gdzie spotykają się wiersz i kolumna. Klasa 1b, chłopcy: 13.',
+          sc('lk-tabela', { kol: ['klasa', 'dziewczynki', 'chłopcy'], wiersze: [['1a', 12, 10], ['1b', 9, 13]], zazn: { r: 1, c: 2 }, strzalka: true })),
+        K('zapis', 'Z tabeli można też liczyć: ile razem – dodajemy, o ile więcej – odejmujemy.', tabOwoce([6, 4, 3, 5]), ['jabłko i banan razem: 6 + 4 = 10', 'jabłko o ile więcej niż gruszka: 6 − 3 = 3']),
+        P('zrob', 'Ile dzieci lubi gruszki?', tabOwoce([6, 4, 3, 5]), [], 3, { odczyt: true }),
+        P('zrob', 'Który owoc lubi najwięcej dzieci?', tabOwoce([6, 4, 3, 5]), [], 'jabłko', wyb(['jabłko', 'banan', 'śliwka'], { odczyt: true })),
+        P('zrob', 'Ile dzieci lubi śliwki albo banany – razem?', tabOwoce([6, 4, 3, 5]), ['5 + 4 = ?'], 9, { odczyt: true }),
+        P('zrob', 'O ile więcej dzieci lubi śliwki niż gruszki?', tabOwoce([6, 4, 3, 5]), ['5 − 3 = ?'], 2, { odczyt: true })
+      ];
+    },
+    proba: function (los) {
+      var v = [0, 0, 0, 0].map(function () { return los1(los, 1, 15); }), p = pytanieDanych(los, OWOCE, v, 'lubi');
+      p.rys = tabOwoce(v); p.klucz = p.zad + v.join();
+      return p;
+    }
+  });
+
+  lekcja({
+    id: 'd-slupki', dzial: 'dane', kl: 2, nazwa: 'Diagram słupkowy i skala', krotko: 'Co ile są liczby na osi?',
+    regula: 'Na diagramie najpierw sprawdzam, co ile są liczby na osi (co 1, co 2, co 5, co 10). Od czubka słupka idę linią w lewo do osi.',
+    obrazek: function () { return wykOwoce([6, 4, 3, 5], { linia: [1], zazn: [1] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Te same dane można narysować. Każdy owoc dostaje słupek – im wyższy słupek, tym więcej dzieci lubi ten owoc.', wykOwoce([6, 4, 3, 5], { tytul: 'Ulubione owoce' })),
+        K('pokaz', 'Na pierwszy rzut oka widać, który słupek jest najwyższy: jabłko. Najwięcej dzieci lubi jabłka.', wykOwoce([6, 4, 3, 5], { zazn: [0] })),
+        K('pokaz', 'Jak odczytać liczbę? Od czubka słupka idziemy poziomą linią w lewo, do osi z liczbami. Banan: 4.', wykOwoce([6, 4, 3, 5], { linia: [1], zazn: [1] })),
+        K('pokaz', 'Uwaga, pułapka! Liczby na osi nie zawsze rosną co 1. Tu rosną co 2: 0, 2, 4, 6… Zawsze najpierw sprawdź oś!',
+          wykZwierz([8, 6, 2, 4], { skala: 2, osKolor: true, tytul: 'Jakie mamy zwierzęta?' })),
+        K('pokaz', 'Słupek kota sięga do kreski 6 – więc kota ma 6 dzieci, a nie 3. Nie liczymy kresek, tylko czytamy liczbę przy kresce.', wykZwierz([8, 6, 2, 4], { skala: 2, linia: [1], zazn: [1] })),
+        K('pokaz', 'Słupek kończy się w połowie między kreskami 4 i 6? To liczba w środku: 5.', wykZwierz([8, 6, 2, 5], { skala: 2, linia: [3], zazn: [3] }), ['między 4 a 6 jest 5']),
+        K('pokaz', 'Przy dużych liczbach oś rośnie co 5 albo co 10. Słupek między 30 a 40, dokładnie w połowie – to 35.',
+          sc('lk-wykres', { dane: [{ et: 'Ola', v: 20 }, { et: 'Kuba', v: 35 }, { et: 'Ania', v: 10 }], skala: 10, linia: [1], zazn: [1], tytul: 'Przeczytane strony' })),
+        K('zapis', 'Czytanie diagramu w trzech krokach.', null, ['1. Co ile są liczby na osi?', '2. Od czubka słupka – linią w lewo.', '3. Czytam liczbę (między kreskami – liczba w środku).']),
+        P('zrob', 'Ile dzieci lubi gruszki?', wykOwoce([6, 4, 3, 5], { pyt: 2 }), [], 3, { odczyt: true }),
+        P('zrob', 'Ile dzieci ma psa? Uważaj na oś!', wykZwierz([8, 6, 2, 4], { skala: 2, pyt: 0 }), [], 8, { odczyt: true, wybor: [8, 4, 5], poDobrej: 'Brawo! Liczby na osi rosną co 2, a słupek sięga do 8.' }),
+        P('zrob', 'Ile dzieci ma chomika?', wykZwierz([8, 6, 2, 5], { skala: 2, pyt: 3 }), [], 5, { odczyt: true, wybor: [5, 4, 6] })
+      ];
+    },
+    proba: function (los) {
+      var skala = losZ(los, [1, 2, 2, 5]), v = [0, 0, 0, 0].map(function () { return skala === 5 ? 5 * los1(los, 1, 8) : los1(los, 1, skala === 2 ? 10 : 8); });
+      var p = pytanieDanych(los, ZWIERZ, v, 'ma');
+      p.rys = wykZwierz(v, { skala: skala, max: skala === 5 ? 40 : skala === 2 ? 10 : undefined });
+      p.klucz = p.zad + v.join() + skala;
+      return p;
+    }
+  });
+
+  lekcja({
+    id: 'd-pytania', dzial: 'dane', kl: 2, nazwa: 'Ile więcej? Ile razem?', krotko: 'Dodawać czy odejmować?',
+    regula: '„Ile razem”, „ile wszystkich” – dodaję. „O ile więcej”, „o ile mniej” – odejmuję mniejszą liczbę od większej.',
+    obrazek: function () { return wykOwoce([6, 4, 3, 5], { roznica: [0, 2], wartosci: true }); },
+    kroki: function () {
+      return [
+        K('poco', 'Z wykresu można odpowiedzieć na wiele pytań. Najważniejsze dwa to: ile razem i o ile więcej.', wykOwoce([6, 4, 3, 5], { wartosci: true })),
+        K('pokaz', 'Ile dzieci lubi jabłka albo banany – razem? Łączymy dwie grupy, więc dodajemy.', wykOwoce([6, 4, 3, 5], { wartosci: true, zazn: [0, 1] }), ['6 + 4 = 10']),
+        K('pokaz', 'O ile więcej dzieci lubi jabłka niż gruszki? Porównujemy dwa słupki. Ta część wyższego słupka, która wystaje ponad niższy, to różnica.',
+          wykOwoce([6, 4, 3, 5], { wartosci: true, roznica: [0, 2] })),
+        K('zapis', 'Różnicę liczymy odejmowaniem: od większej liczby odejmujemy mniejszą.', wykOwoce([6, 4, 3, 5], { wartosci: true, roznica: [0, 2] }), ['6 − 3 = 3', 'o 3 dzieci więcej']),
+        K('pokaz', 'Ilu dzieci w ogóle pytano? To pytanie o wszystkich – dodajemy wszystkie słupki.', wykOwoce([6, 4, 3, 5], { wartosci: true }), ['6 + 4 + 3 + 5 = 18']),
+        K('pokaz', 'Uważaj na słowa w pytaniu! One mówią, co robić.', null, ['razem, wszystkich, łącznie → dodaję', 'o ile więcej, o ile mniej → odejmuję']),
+        P('zrob', 'O ile więcej dzieci ma psa niż chomika? Najpierw odczytaj obie liczby.', wykZwierz([7, 5, 2, 3]), ['7 − 3 = ?'], 4, { odczyt: true }),
+        P('zrob', 'Ile dzieci ma kota albo rybki – razem?', wykZwierz([7, 5, 2, 3]), ['5 + 2 = ?'], 7, { odczyt: true }),
+        P('zrob', 'O ile mniej dzieci ma rybki niż kota? Oś rośnie co 2!', wykZwierz([8, 6, 2, 4], { skala: 2 }), ['6 − 2 = ?'], 4, { odczyt: true })
+      ];
+    },
+    proba: function (los) {
+      var skala = losZ(los, [1, 2]), v = [0, 0, 0, 0].map(function () { return los1(los, 1, skala === 2 ? 10 : 8); });
+      var p = pytanieDanych(los, ZWIERZ, v, 'ma', true);
+      p.rys = wykZwierz(v, { skala: skala, max: skala === 2 ? 10 : undefined });
+      p.klucz = p.zad + v.join() + skala;
+      return p;
+    }
+  });
+
+  var DZIECI = [{ et: 'Ola', z: 1 }, { et: 'Kuba' }, { et: 'Ania', z: 1 }, { et: 'Tomek' }];
+  lekcja({
+    id: 'd-piktogram', dzial: 'dane', kl: 2, nazwa: 'Piktogram – obrazki zamiast liczb', krotko: 'Najpierw przeczytaj klucz!',
+    regula: 'W piktogramie najpierw czytam klucz: ile znaczy jeden obrazek. Potem liczę obrazki co tyle, a pół obrazka to połowa.',
+    obrazek: function () { return sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }], klucz: 2, kluczWyr: true }); },
+    kroki: function () {
+      return [
+        K('poco', 'Dzieci zbierały jabłka. Zamiast pisać liczby, narysowano jabłka – to jest piktogram.', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 4 }, { et: 'Kuba', n: 3 }, { et: 'Ania', n: 5 }], klucz: 1 })),
+        K('pokaz', 'Tu każde jabłko na obrazku to 1 zebrane jabłko. Ola ma 4 obrazki – zebrała 4 jabłka.', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 4 }, { et: 'Kuba', n: 3 }, { et: 'Ania', n: 5 }], klucz: 1, zazn: 0, kluczWyr: true })),
+        K('pokaz', 'Gdy jabłek jest dużo, rysowanie zajęłoby wieki! Wtedy jeden obrazek znaczy więcej. Zawsze najpierw czytaj KLUCZ: tu 1 obrazek to 2 jabłka.',
+          sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }, { et: 'Ania', n: 4 }], klucz: 2, kluczWyr: true })),
+        K('pokaz', 'Ola ma 3 obrazki, a każdy to 2 jabłka. Liczymy dwójkami: 2, 4, 6. Ola zebrała 6 jabłek.', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }, { et: 'Ania', n: 4 }], klucz: 2, zazn: 0, licz: 0 }), ['2 + 2 + 2 = 6']),
+        K('pokaz', 'Kuba ma 2 całe obrazki i pół. Pół obrazka to połowa z 2, czyli 1. Liczymy: 2, 4 i jeszcze 1 – razem 5.', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }, { et: 'Ania', n: 4 }], klucz: 2, zazn: 1, licz: 1 }), ['2 + 2 + 1 = 5']),
+        K('zapis', 'Częsty błąd: policzyć obrazki i zapomnieć o kluczu. 3 obrazki to nie 3 jabłka, tylko 6!', null, ['3 obrazki × 2 jabłka = 6 jabłek', 'pół obrazka = połowa klucza']),
+        P('zrob', 'Ile jabłek zebrała Ania? Klucz: 1 obrazek to 2 jabłka.', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }, { et: 'Ania', n: 4 }], klucz: 2, zazn: 2 }), ['4 × 2 = ?'], 8, { wybor: [8, 4, 6] }),
+        P('zrob', 'Tu 1 obrazek to 5 jabłek. Ile zebrał Tomek?', sc('lk-piktogram', { wiersze: [{ et: 'Tomek', n: 3 }, { et: 'Zosia', n: 2 }], klucz: 5, zazn: 0, kluczWyr: true }), ['5 + 5 + 5 = ?'], 15, { wybor: [15, 3, 8] }),
+        P('zrob', 'Kto zebrał najwięcej jabłek?', sc('lk-piktogram', { wiersze: [{ et: 'Ola', n: 3 }, { et: 'Kuba', n: 2.5 }, { et: 'Ania', n: 4 }], klucz: 2 }), [], 'Ania', wyb(['Ola', 'Kuba', 'Ania'], { staly: true }))
+      ];
+    },
+    proba: function (los) {
+      var klucz = losZ(los, [1, 2, 2, 5, 10]), w = DZIECI.map(function (d) { return { et: d.et, n: los1(los, 1, 5) + (klucz === 2 || klucz === 10 ? losZ(los, [0, 0, 0.5]) : 0) }; });
+      var i = los1(los, 0, 3), d = DZIECI[i];
+      var p = { zad: 'Ile jabłek zebrał' + (d.z ? 'a' : '') + ' ' + d.et + '? ?', odp: w[i].n * klucz, fakt: true, i: i,
+        rys: sc('lk-piktogram', { wiersze: w, klucz: klucz }) };
+      if (w[i].n % 1 === 0) { p.dzialanie = w[i].n + ' × ' + klucz; delete p.fakt; }
+      p.klucz = p.zad + JSON.stringify(w) + klucz;
+      return p;
+    }
+  });
+
   // ------------------------------------------------------------------ składanie lekcji
 
   L.znajdz = function (id) { return LISTA.filter(function (l) { return l.id === id; })[0] || null; };
-  L.wDziale = function (dzial) { return LISTA.filter(function (l) { return l.dzial === dzial; }); };
+  L.wDziale = function (dzial) {
+    var t = LISTA.filter(function (l) { return l.dzial === dzial; });
+    return t.map(function (l, i) { return [l, i]; }).sort(function (a, b) { return a[0].kl - b[0].kl || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  };
+  // „kl. 1–3” – zakres klas lekcji działu
+  L.klasyDzialu = function (dzial) {
+    var k = L.wDziale(dzial).map(function (l) { return l.kl; });
+    if (!k.length) return '';
+    var a = Math.min.apply(null, k), b = Math.max.apply(null, k);
+    return 'kl. ' + a + (b > a ? '–' + b : '');
+  };
 
   function tasuj(t, los) {
     t = t.slice();
@@ -543,9 +1152,9 @@
     ile = ile || L.LICZBA_PROB;
     var t = [], widziane = {};
     for (var p = 0; p < 300 && t.length < ile; p++) {
-      var z = l.proba(los);
-      if (widziane[z.zad]) continue;
-      widziane[z.zad] = true;
+      var z = l.proba(los), kl = z.klucz || z.zad;
+      if (widziane[kl]) continue;
+      widziane[kl] = true;
       t.push(z);
     }
     return t;
@@ -555,10 +1164,14 @@
   L.kroki = function (l, los) {
     los = los || Math.random;
     var ks = l.kroki();
-    ks.forEach(function (k) { if (k.pytanie && !k.pytanie.wybor) k.pytanie.wybor = L.wybory(k.pytanie.odp, los); });
-    var proby = L.proby(l, los);
+    ks.forEach(function (k) {
+      if (!k.pytanie) return;
+      if (!k.pytanie.wybor) k.pytanie.wybor = L.wybory(k.pytanie.odp, los);
+      else if (!k.pytanie.staly) k.pytanie.wybor = tasuj(k.pytanie.wybor, los);
+    });
+    var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ' }[l.dzial];
     proby.forEach(function (z, i) {
-      var k = K('sam', (i === 0 ? 'Teraz Ty! Policz sam – w pamięci, na palcach albo na liczydle. ' : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', null, []);
+      var k = K('sam', (i === 0 ? (wstep || 'Teraz Ty! Policz sam – w pamięci, na palcach albo na liczydle. ') : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', z.rys || null, []);
       k.proba = z;
       ks.push(k);
     });
@@ -569,8 +1182,10 @@
   // Tekst do czytania na głos (liczby i znaki słowami).
   L.mowa = function (k) {
     var t = k.mowa || k.tekst;
-    if (k.proba) t += ' ' + (k.proba.dzialanie ? k.proba.zad.replace(/\?\s*$/, '') : k.proba.zad);
+    if (k.proba) t += ' ' + (k.proba.dzialanie && !/[a-ząćęłńóśźż]\?/i.test(k.proba.zad) ? k.proba.zad.replace(/\?\s*$/, '') : k.proba.zad.replace(/\?\s+\?/, '?'));
     if (k.etap === 'zapamietaj') t = 'Zapamiętaj! ' + t;
+    // ułamki i „około” słowami
+    t = t.replace(/½/g, 'jedna druga').replace(/⅓/g, 'jedna trzecia').replace(/¼/g, 'jedna czwarta').replace(/¾/g, 'trzy czwarte').replace(/⅔/g, 'dwie trzecie').replace(/≈/g, 'około');
     return window.Podpowiedzi ? Podpowiedzi.mowa(t) : t;
   };
 
@@ -631,6 +1246,396 @@
     PodpRysuj.dodaj('lk-dzialanie', scenaDzialanie);
   }
 
+  // ------------------------------------------------------------------ sceny tematów: liczby, geometria, ułamki, dane
+
+  var KOLEJ = ['a', 'b', 'c', 'd', 'x', 'a', 'b', 'c', 'd'];
+  var nrClip = 0;
+  function pomR() { return PodpRysuj.pom; }
+  function linia(x1, y1, x2, y2, kol, gr, ext) {
+    var n1 = pomR().n1;
+    return '<line x1="' + n1(x1) + '" y1="' + n1(y1) + '" x2="' + n1(x2) + '" y2="' + n1(y2) + '" stroke="' + kol + '" stroke-width="' + gr + '"' + (ext || '') + '/>';
+  }
+  function suma(t) { return t.reduce(function (p, q) { return p + q; }, 0); }
+
+  // ułamek „piętrowo”: licznik, kreska, mianownik („3/4”); inne teksty (½, ⅓, ¼) – zwykłym napisem
+  function ulamekTekst(x, y, t, kol, size) {
+    var R = pomR(), m = String(t).match(/^(\d+|\?)\/(\d+|\?)$/);
+    size = size || 30; kol = kol || R.TUSZ;
+    if (!m) return R.tekst(x, y + size * 0.35, t, { size: size * 1.3, waga: 700, fill: kol });
+    var w = Math.max(m[1].length, m[2].length) * size * 0.62 + 12, o = '<g>';
+    o += m[1] === '?' ? R.pytajnik(x, y - size * 0.55, size * 0.5) : R.tekst(x, y - size * 0.22, m[1], { size: size, waga: 700, fill: kol });
+    o += linia(x - w / 2, y, x + w / 2, y, kol, 3);
+    o += m[2] === '?' ? R.pytajnik(x, y + size * 0.6, size * 0.5) : R.tekst(x, y + size * 0.95, m[2], { size: size, waga: 700, fill: kol });
+    return o + '</g>';
+  }
+
+  // pizza: koło podzielone na kawałki o wagach `wagi`, zamalowane kawałki o indeksach `zazn`
+  function pizza(cx, cy, r, wagi, zazn, kol, o) {
+    var R = pomR(), out = [], kat = -Math.PI / 2, s = suma(wagi), n1 = R.n1;
+    o = o || {};
+    out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 8) + '" fill="#e9b45f" stroke="#b57b2b" stroke-width="3"/>');
+    if (wagi.length === 1) out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (zazn.length ? R.KOL[kol] : '#fff1cf') + '" stroke="#8a5a1c" stroke-width="3"/>');
+    else wagi.forEach(function (w, i) {
+      var k2 = kat + w / s * 2 * Math.PI, duzy = w / s > 0.5 ? 1 : 0;
+      out.push('<path d="M' + cx + ' ' + cy + ' L' + n1(cx + r * Math.cos(kat)) + ' ' + n1(cy + r * Math.sin(kat)) + ' A' + r + ' ' + r + ' 0 ' + duzy + ' 1 ' +
+        n1(cx + r * Math.cos(k2)) + ' ' + n1(cy + r * Math.sin(k2)) + ' Z" fill="' + (zazn.indexOf(i) >= 0 ? R.KOL[kol] : '#fff1cf') +
+        '" stroke="#8a5a1c" stroke-width="3" stroke-linejoin="round"' + (o.ciecie ? ' class="pr-pojaw"' + R.opoz(0.2 + i * 0.25) : '') + '/>');
+      if (o.numery) {
+        var km = (kat + k2) / 2;
+        out.push(R.tekst(cx + r * 0.62 * Math.cos(km), cy + r * 0.62 * Math.sin(km) + 8, String(i + 1), { size: 22, waga: 700, fill: zazn.indexOf(i) >= 0 ? '#fff' : '#8a5a1c' }));
+      }
+      kat = k2;
+    });
+    return out.join('');
+  }
+
+  // Figury: s.figury [{ f: 'kolo'|'trojkat'|'kwadrat'|'prostokat'|'wielo', n (wielokąt), k, et, boki, wierzch, numery, nowy }]
+  function punktyFigury(f, cx, cy, n) {
+    if (f === 'trojkat') return [[cx, cy - 64], [cx + 72, cy + 56], [cx - 72, cy + 56]];
+    if (f === 'kwadrat') return [[cx - 62, cy - 62], [cx + 62, cy - 62], [cx + 62, cy + 62], [cx - 62, cy + 62]];
+    if (f === 'prostokat') return [[cx - 92, cy - 48], [cx + 92, cy - 48], [cx + 92, cy + 48], [cx - 92, cy + 48]];
+    var t = [];
+    for (var i = 0; i < n; i++) { var a = -Math.PI / 2 + (n % 2 ? 0 : Math.PI / n) + i * 2 * Math.PI / n; t.push([cx + 72 * Math.cos(a), cy + 72 * Math.sin(a)]); }
+    return t;
+  }
+  function scenaFigury(s) {
+    var R = pomR(), out = [], x = 10, n1 = R.n1, gora = s.figury.some(function (f) { return f.et; }) ? 50 : 16;
+    s.figury.forEach(function (f, fi) {
+      var szer = f.f === 'prostokat' ? 220 : 170, cx = x + szer / 2, cy = gora + 80, kol = f.k || KOLEJ[fi % 4];
+      var cls = f.nowy ? ' class="pr-pop"' + R.opoz(fi * 0.15) : '';
+      if (f.f === 'kolo') out.push('<circle cx="' + cx + '" cy="' + cy + '" r="68" fill="' + R.JASNY[kol] + '" stroke="' + R.KOL[kol] + '" stroke-width="5"' + cls + '/>');
+      else {
+        var p = punktyFigury(f.f, cx, cy, f.n);
+        out.push('<polygon points="' + p.map(function (q) { return n1(q[0]) + ',' + n1(q[1]); }).join(' ') + '" fill="' + R.JASNY[kol] + '" stroke="' + R.KOL[kol] + '" stroke-width="5" stroke-linejoin="round"' + cls + '/>');
+        if (f.boki) p.forEach(function (q, i) {
+          var r = p[(i + 1) % p.length], kb = KOLEJ[i % KOLEJ.length], mx = (q[0] + r[0]) / 2, my = (q[1] + r[1]) / 2;
+          var dx = mx - cx, dy = my - cy, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+          out.push(linia(q[0], q[1], r[0], r[1], R.KOL[kb], 9, ' stroke-linecap="round" class="pr-rysuj" pathLength="1" style="animation-delay:' + n1(i * 0.4) + 's"'));
+          if (f.numery !== false) out.push(R.tekst(mx + dx / dl * 24, my + dy / dl * 24 + 8, String(i + 1), { size: 22, waga: 700, fill: R.KOL[kb], cls: 'pr-pojaw', delay: i * 0.4 + 0.3 }));
+        });
+        if (f.wierzch) p.forEach(function (q, i) {
+          out.push('<circle cx="' + n1(q[0]) + '" cy="' + n1(q[1]) + '" r="10" fill="' + R.KOL.x + '" stroke="#fff" stroke-width="2.5" class="pr-pop"' + R.opoz(i * 0.35) + '/>');
+          if (f.numery !== false && !f.boki) {
+            var dx = q[0] - cx, dy = q[1] - cy, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+            out.push(R.tekst(q[0] + dx / dl * 26, q[1] + dy / dl * 26 + 8, String(i + 1), { size: 22, waga: 700, fill: R.KOL.x, cls: 'pr-pojaw', delay: i * 0.35 + 0.2 }));
+          }
+        });
+      }
+      if (f.et) out.push(R.tekst(cx, 32, f.et, { size: 26, waga: 700, fill: R.KOL[kol] }));
+      x += szer + 22;
+    });
+    return { svg: out.join(''), w: Math.max(x, 200), h: gora + 180 };
+  }
+
+  // Linijka w centymetrach i pasek (kredka) nad nią: od – początek, dl – długość, max – długość linijki,
+  // zaznacz – podświetlone liczby, liczenie – kółeczka 1, 2, 3… nad centymetrami paska, pyt / et nad paskiem
+  function scenaLinijka(s) {
+    var R = pomR(), U = 66, x0 = 40, max = s.max || 10, out = [], yL = 122, kol = s.k || 'b';
+    var xa = x0 + s.od * U, xb = x0 + (s.od + s.dl) * U;
+    out.push('<rect x="' + xa + '" y="52" width="' + (xb - xa) + '" height="30" rx="6" fill="' + R.JASNY[kol] + '" stroke="' + R.KOL[kol] + '" stroke-width="4"/>');
+    out.push('<polygon points="' + xb + ',52 ' + (xb + 24) + ',67 ' + xb + ',82" fill="#f6d7a7" stroke="' + R.KOL[kol] + '" stroke-width="3"/>');
+    [xa, xb].forEach(function (xx) { out.push(linia(xx, 82, xx, yL, R.KOL.x, 2.5, ' stroke-dasharray="6 4"')); });
+    if (s.pyt) out.push(R.pytajnik((xa + xb) / 2, 28, 18));
+    else if (s.et) out.push(R.tekst((xa + xb) / 2, 38, s.et, { size: 26, waga: 700, fill: R.KOL[kol] }));
+    out.push('<rect x="' + (x0 - 22) + '" y="' + yL + '" width="' + (max * U + 44) + '" height="64" rx="6" fill="#fff4c9" stroke="#c9a227" stroke-width="3"/>');
+    for (var m = 0; m <= max * 10; m++) {
+      var xx = x0 + m * U / 10, cm = m % 10 === 0, pol = m % 5 === 0;
+      out.push(linia(xx, yL, xx, yL + (cm ? 24 : pol ? 15 : 9), R.TUSZ, cm ? 2.5 : 1.2));
+      if (cm) {
+        var wyr = s.zaznacz && s.zaznacz.indexOf(m / 10) >= 0;
+        if (wyr) out.push('<circle cx="' + xx + '" cy="' + (yL + 44) + '" r="17" fill="#fff" stroke="' + R.KOL.x + '" stroke-width="3"/>');
+        out.push(R.tekst(xx, yL + 51, String(m / 10), { size: 21, waga: 700, fill: wyr ? R.KOL.x : R.TUSZ }));
+      }
+    }
+    out.push(R.tekst(x0 + max * U + 6, yL + 18, 'cm', { size: 16, anchor: 'start', fill: '#6b7894' }));
+    if (s.liczenie) for (var i = 0; i < s.dl; i++) {
+      var cx = xa + (i + 0.5) * U;
+      out.push('<g class="pr-pojaw"' + R.opoz(0.3 + i * 0.4) + '><circle cx="' + R.n1(cx) + '" cy="102" r="13" fill="#fff" stroke="' + R.KOL.c + '" stroke-width="2.5"/>' +
+        R.tekst(cx, 109, String(i + 1), { size: 18, waga: 700, fill: R.KOL.c }) + '</g>');
+    }
+    return { svg: out.join(''), w: x0 * 2 + max * U + 20, h: yL + 74 };
+  }
+
+  // Obwód: ksztalt 'prostokat' (a × b) | 'kwadrat' (a) | 'trojkat' (a, b, c); tylko – które boki podpisać,
+  // kreski – oznaczenie równych boków, pyt – bok z „?”, mrowka – kropka idzie dookoła, wyroznij – pogrubione boki
+  function scenaObwod(s) {
+    var R = pomR(), out = [], U = s.U || 40, j = s.jedn || 'cm', p, n1 = R.n1;
+    if (s.ksztalt === 'trojkat') p = [[70, 250], [380, 250], [170, 50]];
+    else { var a = s.a * U, b = (s.ksztalt === 'kwadrat' ? s.a : s.b) * U; p = [[80, 50], [80 + a, 50], [80 + a, 50 + b], [80, 50 + b]]; }
+    var boki = s.ksztalt === 'trojkat' ? [s.a, s.b, s.c] : s.ksztalt === 'kwadrat' ? [s.a, s.a, s.a, s.a] : [s.a, s.b, s.a, s.b];
+    var cx = 0, cy = 0; p.forEach(function (q) { cx += q[0] / p.length; cy += q[1] / p.length; });
+    var kol = function (i) { return s.ksztalt === 'trojkat' ? KOLEJ[i] : s.ksztalt === 'kwadrat' ? 'a' : (i % 2 ? 'b' : 'a'); };
+    out.push('<polygon points="' + p.map(function (q) { return q.join(','); }).join(' ') + '" fill="#eef7e4"/>');
+    p.forEach(function (q, i) {
+      var r = p[(i + 1) % p.length], mx = (q[0] + r[0]) / 2, my = (q[1] + r[1]) / 2, dx = mx - cx, dy = my - cy, dl = Math.sqrt(dx * dx + dy * dy) || 1;
+      var k = kol(i), wyr = s.wyroznij && s.wyroznij.indexOf(i) >= 0;
+      out.push(linia(q[0], q[1], r[0], r[1], R.KOL[k], wyr ? 12 : 7, ' stroke-linecap="round"' + (wyr ? ' class="pr-rysuj" pathLength="1"' : '')));
+      if (s.kreski) {
+        var ile = s.ksztalt === 'prostokat' ? (i % 2 ? 2 : 1) : 1, ux = r[0] - q[0], uy = r[1] - q[1], ul = Math.sqrt(ux * ux + uy * uy);
+        ux /= ul; uy /= ul;
+        for (var t = 0; t < ile; t++) {
+          var px = mx + ux * (t - (ile - 1) / 2) * 10, py = my + uy * (t - (ile - 1) / 2) * 10;
+          out.push(linia(px - uy * 12, py + ux * 12, px + uy * 12, py - ux * 12, R.TUSZ, 3));
+        }
+      }
+      var lx = mx + dx / dl * 42, ly = my + dy / dl * 32 + 9;
+      if (s.pyt === i) out.push(R.pytajnik(lx, ly - 9, 17));
+      else if (!s.tylko || s.tylko.indexOf(i) >= 0) out.push(R.tekst(lx, ly, boki[i] + ' ' + j, { size: 24, waga: 700, fill: R.KOL[k] }));
+    });
+    if (s.mrowka) {
+      var d = 'M' + p.map(function (q) { return q.join(' '); }).join(' L') + ' Z';
+      out.push('<g><circle r="11" fill="' + R.TUSZ + '"/><circle r="4" cx="5" cy="-3" fill="#fff"/><animateMotion dur="6s" repeatCount="1" fill="freeze" path="' + d + '"/></g>');
+    }
+    var W = 0, H = 0; p.forEach(function (q) { W = Math.max(W, q[0]); H = Math.max(H, q[1]); });
+    return { svg: out.join(''), w: n1(W + 130), h: n1(H + 60) };
+  }
+
+  // Kratki z osią symetrii: w × h, oś przed kolumną `os`; pola [x, y] (niebieskie), odbite [x, y] (pomarańczowe),
+  // litery [x, y, 'A'], licz [x, y, tylkoLewe] – kółeczka z liczeniem kratek do osi i za osią, blad / ok – znak na prawej połowie
+  function scenaKratki(s) {
+    var R = pomR(), C = 44, out = [], x0 = 10, y0 = 40;
+    for (var y = 0; y < s.h; y++) for (var x = 0; x < s.w; x++)
+      out.push('<rect x="' + (x0 + x * C) + '" y="' + (y0 + y * C) + '" width="' + C + '" height="' + C + '" fill="#fff" stroke="#c9d6ea" stroke-width="1.5"/>');
+    function pole(q, kol, cls, d) { return '<rect x="' + (x0 + q[0] * C + 3) + '" y="' + (y0 + q[1] * C + 3) + '" width="' + (C - 6) + '" height="' + (C - 6) + '" rx="5" fill="' + kol + '"' + (cls ? ' class="' + cls + '"' + R.opoz(d) : '') + '/>'; }
+    (s.pola || []).forEach(function (q) { out.push(pole(q, R.KOL.a)); });
+    (s.odbite || []).forEach(function (q, i) { out.push(pole(q, R.KOL.b, s.noweOdbite ? 'pr-pop' : '', s.noweOdbite ? 0.3 + i * 0.15 : 0)); });
+    (s.litery || []).forEach(function (q) {
+      out.push('<rect x="' + (x0 + q[0] * C + 4) + '" y="' + (y0 + q[1] * C + 4) + '" width="' + (C - 8) + '" height="' + (C - 8) + '" rx="5" fill="#fff4c2" stroke="' + R.KOL.y + '" stroke-width="2.5" stroke-dasharray="5 3"/>');
+      out.push(R.tekst(x0 + q[0] * C + C / 2, y0 + q[1] * C + C / 2 + 9, q[2], { size: 24, waga: 700, fill: '#9a6b00' }));
+    });
+    var ox = x0 + s.os * C;
+    out.push(linia(ox, y0 - 8, ox, y0 + s.h * C + 8, R.KOL.x, 5, ' stroke-dasharray="12 6"'));
+    (s.licz || []).forEach(function (q) {
+      var yy = y0 + q[1] * C - 14, d = s.os - q[0];
+      for (var m = 0; m < d; m++) {
+        var xl = ox - (m + 0.5) * C, xp = ox + (m + 0.5) * C;
+        out.push('<g class="pr-pojaw"' + R.opoz(0.2 + m * 0.35) + '><circle cx="' + R.n1(xl) + '" cy="' + yy + '" r="11" fill="#fff" stroke="' + R.KOL.c + '" stroke-width="2.5"/>' + R.tekst(xl, yy + 6, String(m + 1), { size: 15, waga: 700, fill: R.KOL.c }) + '</g>');
+        if (!q[2]) out.push('<g class="pr-pojaw"' + R.opoz(0.4 + (d + m) * 0.35) + '><circle cx="' + R.n1(xp) + '" cy="' + yy + '" r="11" fill="#fff" stroke="' + R.KOL.d + '" stroke-width="2.5"/>' + R.tekst(xp, yy + 6, String(m + 1), { size: 15, waga: 700, fill: R.KOL.d }) + '</g>');
+      }
+    });
+    var xr = ox + (s.w - s.os) * C / 2, yr = y0 + s.h * C / 2;
+    if (s.blad) out.push('<path d="M' + (xr - 50) + ' ' + (yr - 50) + ' L' + (xr + 50) + ' ' + (yr + 50) + ' M' + (xr + 50) + ' ' + (yr - 50) + ' L' + (xr - 50) + ' ' + (yr + 50) + '" stroke="' + R.KOL.x + '" stroke-width="9" stroke-linecap="round" opacity=".8" class="pr-rysuj" pathLength="1" style="animation-delay:.5s"/>');
+    if (s.ok) out.push('<g class="pr-pop"' + R.opoz(0.5) + '><circle cx="' + xr + '" cy="' + yr + '" r="28" fill="' + R.KOL.c + '" opacity=".9"/>' + R.tekst(xr, yr + 12, '✓', { size: 36, fill: '#fff', waga: 700 }) + '</g>');
+    return { svg: out.join(''), w: x0 * 2 + s.w * C, h: y0 + 10 + s.h * C };
+  }
+
+  // Ułamki: s.elementy [{ ks: 'kolo'|'pasek'|'czekolada', n albo czesci (wagi – nierówne części), zazn (ile albo [indeksy]),
+  //   r, c (czekolada), grupy (podział czekolady na kolumny), et ('1/2' albo '½'), litera, x (zły podział), ok, numery, ciecie }], s.op
+  function scenaUlamek(s) {
+    var R = pomR(), out = [], x = 16, H = 0, top = s.elementy.some(function (e) { return e.litera; }) ? 46 : 16;
+    s.elementy.forEach(function (e, ei) {
+      if (ei > 0 && s.op) { out.push(R.tekst(x + 24, top + 118, s.op, { size: 56, waga: 700, fill: '#2a62b5' })); x += 50; }
+      var kol = e.k || 'b', wagi = e.czesci || powt(1, e.n || 1), w;
+      var zazn = Array.isArray(e.zazn) ? e.zazn : powt(0, e.zazn || 0).map(function (_, i) { return i; });
+      if (e.ks === 'kolo') { w = 210; out.push(pizza(x + 105, top + 100, 88, wagi, zazn, kol, e)); }
+      else if (e.ks === 'pasek') {
+        w = 330; var xx = x + 15, sw = suma(wagi);
+        wagi.forEach(function (wg, i) {
+          var ww = wg / sw * 300;
+          out.push('<rect x="' + R.n1(xx) + '" y="' + (top + 70) + '" width="' + R.n1(ww) + '" height="60" fill="' + (zazn.indexOf(i) >= 0 ? R.KOL[kol] : '#fff') + '" stroke="' + R.TUSZ + '" stroke-width="3"' + (e.ciecie ? ' class="pr-pojaw"' + R.opoz(0.2 + i * 0.25) : '') + '/>');
+          xx += ww;
+        });
+      } else {
+        var CC = 40, rr = e.r || 2, cc = e.c || 4, x1 = x + 16, y1 = top + 100 - rr * CC / 2;
+        w = cc * CC + 32;
+        out.push('<rect x="' + (x1 - 7) + '" y="' + (y1 - 7) + '" width="' + (cc * CC + 14) + '" height="' + (rr * CC + 14) + '" rx="8" fill="#5d3a22"/>');
+        for (var yy = 0; yy < rr; yy++) for (var xc = 0; xc < cc; xc++) {
+          var wz = zazn.indexOf(yy * cc + xc) >= 0;
+          out.push('<rect x="' + (x1 + xc * CC + 2) + '" y="' + (y1 + yy * CC + 2) + '" width="' + (CC - 4) + '" height="' + (CC - 4) + '" rx="4" fill="' + (wz ? R.KOL[kol] : '#8d5a3b') + '" stroke="' + (wz ? '#fff' : '#a8714b') + '" stroke-width="2"/>');
+        }
+        if (e.grupy) for (var g = 1; g < e.grupy; g++) {
+          var lx = x1 + g * cc / e.grupy * CC;
+          out.push(linia(lx, y1 - 16, lx, y1 + rr * CC + 16, R.KOL.y, 5, ' stroke-dasharray="10 5" class="pr-rysuj" pathLength="1"'));
+        }
+      }
+      if (e.litera) out.push(R.tekst(x + w / 2, top - 12, e.litera, { size: 30, waga: 700, fill: '#2a62b5' }));
+      if (e.et) out.push(ulamekTekst(x + w / 2, top + 236, e.et, R.KOL[kol], 28));
+      if (e.x) out.push('<path d="M' + (x + 30) + ' ' + (top + 20) + ' L' + (x + w - 30) + ' ' + (top + 180) + ' M' + (x + w - 30) + ' ' + (top + 20) + ' L' + (x + 30) + ' ' + (top + 180) + '" stroke="' + R.KOL.x + '" stroke-width="8" stroke-linecap="round" opacity=".85" class="pr-rysuj" pathLength="1" style="animation-delay:.6s"/>');
+      if (e.ok) out.push('<g class="pr-pop"' + R.opoz(0.6) + '><circle cx="' + (x + w - 16) + '" cy="' + (top + 12) + '" r="20" fill="' + R.KOL.c + '"/>' + R.tekst(x + w - 16, top + 22, '✓', { size: 28, fill: '#fff', waga: 700 }) + '</g>');
+      H = Math.max(H, top + (e.et ? 290 : 210));
+      x += w + 24;
+    });
+    return { svg: out.join(''), w: x, h: H };
+  }
+
+  // Opis ułamka: pizza + duży ułamek z objaśnieniem licznika i mianownika
+  function scenaUlamekOpis(s) {
+    var R = pomR(), out = [], kol = s.k || 'b';
+    out.push(pizza(120, 125, 92, powt(1, s.m), powt(0, s.l).map(function (_, i) { return i; }), kol));
+    out.push(ulamekTekst(330, 125, s.l + '/' + s.m, R.TUSZ, 56));
+    out.push('<g class="pr-pojaw"' + R.opoz(0.3) + '>' + linia(370, 88, 420, 70, R.KOL[kol], 3) +
+      R.tekst(430, 66, 'na górze: tyle części bierzemy', { size: 24, waga: 700, anchor: 'start', fill: R.KOL[kol] }) +
+      R.tekst(430, 96, '(zamalowane)', { size: 20, anchor: 'start', fill: R.KOL[kol] }) + '</g>');
+    out.push('<g class="pr-pojaw"' + R.opoz(1.1) + '>' + linia(370, 170, 420, 186, R.KOL.a, 3) +
+      R.tekst(430, 190, 'na dole: na tyle RÓWNYCH', { size: 24, waga: 700, anchor: 'start', fill: R.KOL.a }) +
+      R.tekst(430, 220, 'części dzielimy całość', { size: 24, waga: 700, anchor: 'start', fill: R.KOL.a }) + '</g>');
+    return { svg: out.join(''), w: 820, h: 250 };
+  }
+
+  // Ciąg liczb w okienkach z łukami „o ile” nad nimi: liczby [..., '?'], roznice ['+2', …, '?' | null]
+  function scenaCiag(s) {
+    var R = pomR(), out = [], BW = 92, GAP = 42, y = 120, x0 = 20;
+    s.liczby.forEach(function (v, i) {
+      var x = x0 + i * (BW + GAP);
+      out.push('<rect x="' + x + '" y="' + (y - 34) + '" width="' + BW + '" height="68" rx="14" fill="' + (v === '?' ? '#fff4c2' : '#fff') + '" stroke="' + (v === '?' ? R.KOL.y : '#8fa0bf') + '" stroke-width="3"/>');
+      if (v === '?') out.push(R.pytajnik(x + BW / 2, y, 22));
+      else out.push(R.tekst(x + BW / 2, y + 13, String(v), { size: 36, waga: 700 }));
+      var r = s.roznice && s.roznice[i];
+      if (r && i < s.liczby.length - 1) {
+        var xa = x + BW / 2 + 8, xb = x + BW + GAP + BW / 2 - 8, kol = R.KOL[/^[−-]/.test(r) ? 'x' : 'c'], d = 0.3 + i * 0.5;
+        out.push('<path d="M' + xa + ' ' + (y - 38) + ' Q' + ((xa + xb) / 2) + ' ' + (y - 100) + ' ' + xb + ' ' + (y - 38) + '" fill="none" stroke="' + kol + '" stroke-width="3.5" class="pr-rysuj" pathLength="1" style="animation-delay:' + d + 's"/>');
+        out.push(R.grot(xb, y - 38, 1.1, kol, 'pr-pojaw', d + 0.5));
+        if (r === '?') out.push(R.pytajnik((xa + xb) / 2, y - 86, 15, 'pr-pojaw', d));
+        else out.push(R.tekst((xa + xb) / 2, y - 76, r, { size: 24, waga: 700, fill: kol, cls: 'pr-pojaw', delay: d }));
+      }
+    });
+    return { svg: out.join(''), w: x0 * 2 + s.liczby.length * (BW + GAP) - GAP, h: y + 50 };
+  }
+
+  // Prosta oś liczbowa: od, do, krok (co ile kreska), co (co ile podpis), wszystkie (podpis przy każdej kresce),
+  // punkty [{ v, k, pyt, et }], luki [{ z, na, k, et }]
+  function scenaOs(s) {
+    var R = pomR(), out = [], L = 50, P = R.MIN_W - 60, y = 160, krok = s.krok || 1, co = s.co || 10, u = (P - L) / (s.do - s.od);
+    var X = function (v) { return L + (v - s.od) * u; }, pod = {};
+    (s.punkty || []).forEach(function (p) { pod[p.v] = 1; });
+    out.push(linia(L - 24, y, P + 24, y, R.TUSZ, 3));
+    out.push(R.grot(P + 34, y, 0, R.TUSZ));
+    for (var v = s.od; v <= s.do + 1e-9; v += krok) {
+      var dl = v % co === 0 ? 16 : 9;
+      out.push(linia(X(v), y - dl, X(v), y + dl, R.TUSZ, dl > 10 ? 3 : 2));
+      if ((v % co === 0 || s.wszystkie) && !pod[v]) out.push(R.tekst(X(v), y + 46, String(v), { size: s.wszystkie ? 20 : 26, waga: 700, fill: '#4a5672' }));
+    }
+    (s.luki || []).forEach(function (l, i) {
+      var x1 = X(l.z), x2 = X(l.na), h = Math.min(70, 22 + Math.abs(x2 - x1) * 0.25), kol = R.KOL[l.k || 'c'], d = 0.3 + i * 0.45;
+      out.push('<path d="M' + R.n1(x1) + ' ' + (y - 10) + ' Q' + R.n1((x1 + x2) / 2) + ' ' + R.n1(y - 10 - 2 * h) + ' ' + R.n1(x2) + ' ' + (y - 10) + '" fill="none" stroke="' + kol + '" stroke-width="3.5" class="pr-rysuj" pathLength="1" style="animation-delay:' + d + 's"/>');
+      out.push(R.grot(x2, y - 10, x2 > x1 ? 1.1 : Math.PI - 1.1, kol, 'pr-pojaw', d + 0.4));
+      if (l.et) out.push(R.tekst((x1 + x2) / 2, y - 18 - h, l.et, { size: 22, waga: 700, fill: kol, cls: 'pr-pojaw', delay: d + 0.2 }));
+    });
+    (s.punkty || []).forEach(function (p) {
+      var kol = R.KOL[p.k || 'a'];
+      out.push('<circle cx="' + R.n1(X(p.v)) + '" cy="' + y + '" r="10" fill="' + kol + '" stroke="#fff" stroke-width="2.5"/>');
+      if (p.pyt) out.push(R.pytajnik(X(p.v), y + 42, 19));
+      else out.push(R.tekst(X(p.v), y + 48, p.et || String(p.v), { size: 30, waga: 700, fill: kol }));
+    });
+    return { svg: out.join(''), w: R.MIN_W, h: y + 70 };
+  }
+
+  // Diagram słupkowy: dane [{ et, v, k }], skala (co ile liczby na osi), max, zazn [i], linia [i] – odczyt linią do osi,
+  // pyt (indeks: „?” nad słupkiem), wartosci (liczby nad słupkami), roznica [i, j] – wystająca część wyższego, tytul, osKolor
+  function scenaWykres(s) {
+    var R = pomR(), out = [], x0 = 90, top = s.tytul ? 70 : 40, HH = 250, yB = top + HH, BW = 72, GAP = 44, n1 = R.n1;
+    var skala = s.skala || 1, maxV = s.max || Math.ceil(Math.max.apply(null, s.dane.map(function (d) { return d.v; })) / skala) * skala;
+    var Y = function (v) { return yB - v / maxV * HH; }, W = x0 + s.dane.length * (BW + GAP) + 24;
+    var BX = function (i) { return x0 + GAP / 2 + i * (BW + GAP) + 6; };
+    if (s.tytul) out.push(R.tekst(W / 2, 30, s.tytul, { size: 24, waga: 700, fill: '#2a62b5' }));
+    for (var v = 0; v <= maxV + 1e-9; v += skala) {
+      if (v) out.push(linia(x0, Y(v), W - 10, Y(v), '#d5dfee', 1.5));
+      out.push(linia(x0 - 8, Y(v), x0, Y(v), R.TUSZ, 2.5));
+      out.push(R.tekst(x0 - 14, Y(v) + 8, String(v), { size: 22, waga: 700, anchor: 'end', fill: s.osKolor ? R.KOL.x : R.TUSZ }));
+    }
+    out.push(linia(x0, Y(maxV) - 20, x0, yB, R.TUSZ, 3));
+    out.push(linia(x0, yB, W - 10, yB, R.TUSZ, 3));
+    if (s.osKolor) out.push('<rect x="4" y="' + (Y(maxV) - 22) + '" width="' + (x0 - 4) + '" height="' + (HH + 40) + '" rx="10" fill="none" stroke="' + R.KOL.y + '" stroke-width="4" class="pr-pojaw"/>');
+    s.dane.forEach(function (d, i) {
+      var bx = BX(i), k = d.k || KOLEJ[i % 4], zz = s.zazn && s.zazn.indexOf(i) >= 0;
+      out.push('<rect x="' + bx + '" y="' + n1(Y(d.v)) + '" width="' + BW + '" height="' + n1(yB - Y(d.v)) + '" fill="' + R.KOL[k] + '" opacity="' + (s.zazn && !zz ? 0.4 : 0.9) + '"' +
+        (zz ? ' stroke="' + R.KOL.y + '" stroke-width="5"' : '') + '/>');
+      out.push(R.tekst(bx + BW / 2, yB + 32, d.et, { size: 21, waga: 700 }));
+      if (s.wartosci) out.push(R.tekst(bx + BW / 2, Y(d.v) - 10, String(d.v), { size: 24, waga: 700, fill: R.KOL[k] }));
+      if (s.pyt === i) out.push(R.pytajnik(bx + BW / 2, Y(d.v) - 28, 18));
+      if (s.linia && s.linia.indexOf(i) >= 0) {
+        out.push(linia(bx + BW, Y(d.v), x0 + 4, Y(d.v), R.KOL.x, 3.5, ' stroke-dasharray="9 6" class="pr-rysuj" pathLength="1"'));
+        out.push(R.grot(x0 + 4, Y(d.v), Math.PI, R.KOL.x, 'pr-pojaw', 0.9));
+      }
+    });
+    if (s.roznica) {
+      var a = s.dane[s.roznica[0]], b = s.dane[s.roznica[1]], wyz = a.v > b.v ? s.roznica[0] : s.roznica[1], nis = Math.min(a.v, b.v), mx = Math.max(a.v, b.v);
+      var xl = Math.min(BX(s.roznica[0]), BX(s.roznica[1])), xr = Math.max(BX(s.roznica[0]), BX(s.roznica[1])) + BW;
+      out.push(linia(xl, Y(nis), xr, Y(nis), R.TUSZ, 3, ' stroke-dasharray="8 5" class="pr-rysuj" pathLength="1"'));
+      out.push('<rect x="' + (BX(wyz) - 5) + '" y="' + n1(Y(mx) - 4) + '" width="' + (BW + 10) + '" height="' + n1(Y(nis) - Y(mx) + 8) + '" fill="none" stroke="' + R.KOL.y + '" stroke-width="5" rx="6" class="pr-pojaw"' + R.opoz(0.8) + '/>');
+    }
+    return { svg: out.join(''), w: W, h: yB + 50 };
+  }
+
+  // Piktogram: wiersze [{ et, n (rysunków; może być x.5) }], klucz (1 rysunek = tyle), nazwa, zazn (wiersz), pyt (wiersz), kluczWyr, licz (wiersz: podpisy 2, 4, 6…)
+  function scenaPiktogram(s) {
+    var R = pomR(), out = [], RH = 60, x0 = 150, SP = 54, y0 = 14, maxN = 0;
+    s.wiersze.forEach(function (w) { maxN = Math.max(maxN, Math.ceil(w.n)); });
+    var W = Math.max(x0 + maxN * SP + 90, 420);
+    function jab(cx, cy, sk) { return '<g transform="translate(' + cx + ',' + cy + ') scale(' + sk + ') translate(' + (-cx) + ',' + (-cy) + ')">' + R.jablko(cx, cy + 2, '', 0) + '</g>'; }
+    s.wiersze.forEach(function (w, i) {
+      var y = y0 + i * RH;
+      if (s.zazn === i) out.push('<rect x="6" y="' + (y + 2) + '" width="' + (W - 12) + '" height="' + (RH - 4) + '" rx="10" fill="#fff4c2" stroke="' + R.KOL.y + '" stroke-width="3"/>');
+      out.push(R.tekst(x0 - 22, y + RH / 2 + 9, w.et, { size: 24, waga: 700, anchor: 'end' }));
+      for (var j = 0; j < Math.ceil(w.n); j++) {
+        var cx = x0 + j * SP + SP / 2, cy = y + RH / 2, pol = w.n - j < 1;
+        if (pol) {
+          var id = 'lkpol' + (++nrClip);
+          out.push('<clipPath id="' + id + '"><rect x="' + (cx - 30) + '" y="' + (cy - 32) + '" width="30" height="64"/></clipPath><g clip-path="url(#' + id + ')">' + jab(cx, cy, 1.6) + '</g>');
+        } else out.push(jab(cx, cy, 1.6));
+        if (s.licz === i) out.push(R.tekst(cx, cy + 31, String(Math.min(w.n, j + 1) * s.klucz), { size: 15, waga: 700, fill: R.KOL.x, cls: 'pr-pojaw', delay: 0.3 + j * 0.4 }));
+      }
+      if (s.pyt === i) out.push(R.pytajnik(x0 + Math.ceil(w.n) * SP + 34, y + RH / 2, 17));
+      out.push(linia(10, y + RH, W - 10, y + RH, '#d5dfee', 1.5));
+    });
+    var yk = y0 + s.wiersze.length * RH + 44;
+    out.push('<rect x="20" y="' + (yk - 32) + '" width="360" height="50" rx="10" fill="' + (s.kluczWyr ? '#fff4c2' : '#fff') + '" stroke="' + (s.kluczWyr ? R.KOL.y : '#c9d3e3') + '" stroke-width="3"' + (s.kluczWyr ? ' class="pr-pop"' : '') + '/>');
+    out.push(R.tekst(36, yk + 2, 'Klucz:', { size: 22, waga: 700, anchor: 'start' }));
+    out.push(jab(140, yk - 6, 1.4));
+    out.push(R.tekst(164, yk + 2, '= ' + s.klucz + ' ' + (s.nazwa || (s.klucz === 1 ? 'jabłko' : s.klucz < 5 ? 'jabłka' : 'jabłek')), { size: 22, waga: 700, anchor: 'start', fill: R.KOL.x }));
+    return { svg: out.join(''), w: W, h: yk + 30 };
+  }
+
+  // kreski zliczania: piątki (4 pionowe i jedna na ukos), potem pojedyncze
+  function kreski(x, y, n, kol) {
+    var out = [], xx = x;
+    for (var i = 0; i < n; i++) {
+      if (i % 5 === 4) { out.push(linia(xx - 36, y + 12, xx + 2, y - 12, kol, 3)); xx += 14; }
+      else { out.push(linia(xx, y - 14, xx, y + 14, kol, 3)); xx += 9; }
+    }
+    return out.join('');
+  }
+
+  // Tabela: kol – nagłówki, wiersze – komórki (liczba, tekst albo { kreski: n }), zaznW – wiersz, zaznK – kolumna, zazn { r, c }, pyt { r, c }, strzalka
+  function scenaTabela(s) {
+    var R = pomR(), out = [], CW = [190].concat(powt(s.szer || 170, s.kol.length - 1)), RH = 52, x0 = 10, y0 = 10;
+    var X = function (c) { return x0 + suma(CW.slice(0, c)); };
+    function kom(r, c, t, tlo, waga) {
+      var x = X(c), y = y0 + r * RH;
+      out.push('<rect x="' + x + '" y="' + y + '" width="' + CW[c] + '" height="' + RH + '" fill="' + tlo + '" stroke="' + R.TUSZ + '" stroke-width="2"/>');
+      if (t === '?') out.push(R.pytajnik(x + CW[c] / 2, y + RH / 2, 15));
+      else if (t && t.kreski != null) out.push(kreski(x + 18, y + RH / 2, t.kreski, R.TUSZ));
+      else out.push(R.tekst(x + CW[c] / 2, y + RH / 2 + 8, String(t), { size: 22, waga: waga || 500 }));
+    }
+    s.kol.forEach(function (t, c) { kom(0, c, t, R.JASNY.a, 700); });
+    s.wiersze.forEach(function (w, r) {
+      w.forEach(function (t, c) {
+        var cel = s.zazn && s.zazn.r === r && s.zazn.c === c, pyt = s.pyt && s.pyt.r === r && s.pyt.c === c;
+        kom(r + 1, c, pyt ? '?' : t, cel ? '#ffe28a' : (s.zaznW === r || (s.zaznK != null && s.zaznK === c)) ? '#fff4c2' : '#fff', c === 0 ? 700 : 500);
+      });
+    });
+    if (s.strzalka && s.zazn) {
+      var y = y0 + (s.zazn.r + 1) * RH + RH / 2;
+      out.push(linia(X(0) + CW[0] - 24, y, X(s.zazn.c) + 14, y, R.KOL.x, 4, ' class="pr-rysuj" pathLength="1"'));
+      out.push(R.grot(X(s.zazn.c) + 18, y, 0, R.KOL.x, 'pr-pojaw', 0.9));
+    }
+    return { svg: out.join(''), w: x0 * 2 + suma(CW), h: y0 * 2 + (s.wiersze.length + 1) * RH };
+  }
+
+  if (window.PodpRysuj) {
+    PodpRysuj.dodaj('lk-figury', scenaFigury);
+    PodpRysuj.dodaj('lk-linijka', scenaLinijka);
+    PodpRysuj.dodaj('lk-obwod', scenaObwod);
+    PodpRysuj.dodaj('lk-kratki', scenaKratki);
+    PodpRysuj.dodaj('lk-ulamek', scenaUlamek);
+    PodpRysuj.dodaj('lk-ulamek-opis', scenaUlamekOpis);
+    PodpRysuj.dodaj('lk-ciag', scenaCiag);
+    PodpRysuj.dodaj('lk-os', scenaOs);
+    PodpRysuj.dodaj('lk-wykres', scenaWykres);
+    PodpRysuj.dodaj('lk-piktogram', scenaPiktogram);
+    PodpRysuj.dodaj('lk-tabela', scenaTabela);
+  }
+
   // ------------------------------------------------------------------ zapis postępu
 
   // Postęp jest osobny dla każdego dziecka: pole „lekcje” w profilu dziecka (Zapis.dane.profile.dzieci[i].lekcje =
@@ -682,6 +1687,7 @@
   }
   function rozwiazanyZapis(k) {
     if (!k.pytanie || !L.stan.rozw[L.stan.nr]) return k.zapis;
+    if (k.pytanie.zapisPo) return k.pytanie.zapisPo;
     var zrob = false;
     return k.zapis.map(function (l) {
       if (!zrob && /=\s*\?\s*$/.test(l)) { zrob = true; return l.replace(/\?\s*$/, String(k.pytanie.odp)); }
@@ -701,7 +1707,9 @@
   }
   // Sceny węższe niż standardowe 920 (kropki, jabłka, talerze, klocki, liczydło) przycinamy z boków,
   // żeby na telefonie rysunek nie był malutki. Szerokość treści odczytujemy z przesunięcia części sceny w SVG.
-  var PRZYCINANE = { kropki: 1, talerze: 1, klocki: 1, 'lk-jablka': 1, liczydlo: 1 };
+  var PRZYCINANE = { kropki: 1, talerze: 1, klocki: 1, 'lk-jablka': 1, liczydlo: 1, dlonie: 0,
+    'lk-figury': 1, 'lk-linijka': 1, 'lk-obwod': 1, 'lk-kratki': 1, 'lk-ulamek': 1, 'lk-ulamek-opis': 1, 'lk-ciag': 1,
+    'lk-wykres': 1, 'lk-piktogram': 1, 'lk-tabela': 1 };
   function przycinana(rys) { return (Array.isArray(rys) ? rys : [rys]).every(function (s) { return PRZYCINANE[s.typ]; }); }
   function szerokoscTresci(svg) {
     var W = +(svg.match(/viewBox="0 0 ([\d.]+)/) || [0, 0])[1], min = W;
@@ -872,8 +1880,9 @@
       if (st.bledy[st.nr] >= 3) {
         st.rozw[st.nr] = 'pokazane';
         rysujPytanie(k);
-        var dz = k.proba.dzialanie ? k.proba.dzialanie + ' = ' + k.proba.odp : k.proba.zad.replace('?', k.proba.odp);
-        ustawInfo('pokazane', 'Dobra odpowiedź to ' + k.proba.odp + ' (' + dz + '). Następnym razem się uda! 💪', 'Dobra odpowiedź to ' + k.proba.odp + '.');
+        var zad = k.proba.zad, ip = zad.lastIndexOf('?');
+        var dz = k.proba.dzialanie ? k.proba.dzialanie + ' = ' + k.proba.odp : /^[\d\s+−×:=?]+$/.test(zad) ? zad.slice(0, ip) + k.proba.odp + zad.slice(ip + 1) : '';
+        ustawInfo('pokazane', 'Dobra odpowiedź to ' + k.proba.odp + (dz ? ' (' + dz + ')' : '') + '. Następnym razem się uda! 💪', 'Dobra odpowiedź to ' + k.proba.odp + '.');
       } else {
         // pole czyścimy (klawiatura ekranowa dopisuje cyfry, nie zastępuje zaznaczenia); zła liczba zostaje w komunikacie
         inp.classList.add('zle'); inp.value = ''; st.ostatnia[st.nr] = ''; inp.focus();
@@ -1002,7 +2011,7 @@
     L.DZIALY.forEach(function (d) {
       var lekcje = L.wDziale(d.id), ile = lekcje.filter(function (l) { return uk[l.id]; }).length;
       var karta = el('div', { class: 'karta lk-dzial lk-dzial-' + d.id }, [
-        el('h2', {}, [d.ikona + ' ' + d.nazwa + ' ', el('span', { class: 'lk-licznik', text: ile + ' / ' + lekcje.length + ' ⭐' })])
+        el('h2', {}, [d.ikona + ' ' + d.nazwa + ' ', el('span', { class: 'lk-kl-dzial', text: L.klasyDzialu(d.id) }), ' ', el('span', { class: 'lk-licznik', text: ile + ' / ' + lekcje.length + ' ⭐' })])
       ]);
       var siatka = el('div', { class: 'lk-siatka' });
       lekcje.forEach(function (l, i) {
@@ -1013,7 +2022,7 @@
           onclick: function () { otworzNaEkranie(l.id, wTrakcie ? zap.wznow.nr : 0); }
         }, [
           el('span', { class: 'lk-nr', text: String(i + 1), 'aria-hidden': 'true' }),
-          el('span', { class: 'lk-opis' }, [el('b', { text: l.nazwa }), el('span', { class: 'lk-krotko', text: l.krotko })]),
+          el('span', { class: 'lk-opis' }, [el('b', { text: l.nazwa }), el('span', { class: 'lk-krotko' }, [el('span', { class: 'lk-kl', text: 'kl. ' + l.kl }), ' ' + l.krotko])]),
           el('span', { class: 'lk-znak', text: zrobiona ? '✔⭐' : wTrakcie ? '⏸' : '▶', title: zrobiona ? 'Ukończona' : wTrakcie ? 'W trakcie' : 'Zacznij' })
         ]));
       });

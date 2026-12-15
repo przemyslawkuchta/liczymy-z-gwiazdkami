@@ -16,8 +16,36 @@
       });
     }
     function liczby(s) { return (String(s).match(/\d+/g) || []).map(Number); }
+    // wartość zapisu „a ∘ b ∘ c…” (najpierw × i :, potem + i −)
+    function wartosc(z) {
+      var t = z.split(' '), st = [+t[0]], ops = [];
+      for (var i = 1; i < t.length; i += 2) {
+        if (t[i] === '×' || t[i] === ':') st.push(licz(st.pop(), t[i], +t[i + 1])); else { ops.push(t[i]); st.push(+t[i + 1]); }
+      }
+      return ops.reduce(function (w, o, i) { return licz(w, o, st[i + 1]); }, st[0]);
+    }
+    // odpowiedź zadania odczytywanego z rysunku – liczona z danych sceny
+    function zRysunku(p) {
+      var r = p.rys;
+      if (!r) {
+        var m = p.zad.match(/^Zaokrąglij (\d+)/);
+        if (m) return Math.round(+m[1] / 10) * 10;
+        m = p.zad.match(/(największa|najmniejsza): (\d+), (\d+) czy (\d+)/);
+        if (m) return Math[m[1] === 'największa' ? 'max' : 'min'](+m[2], +m[3], +m[4]);
+        throw new Error('nieznane zadanie: ' + p.zad);
+      }
+      if (r.typ === 'lk-os') return r.punkty[0].v;
+      if (r.typ === 'lk-figury') return p.licz ? r.figury.filter(function (f) { return f.f === p.licz; }).length : r.figury[0].n;
+      if (r.typ === 'lk-linijka') return r.dl;
+      if (r.typ === 'lk-kratki') return r.pola.length - r.odbite.length;
+      if (r.typ === 'lk-piktogram') return r.wiersze[p.i].n * r.klucz;
+      if (r.typ === 'lk-tabela') return r.wiersze[p.i][1];
+      if (r.typ === 'lk-wykres') return r.dane[p.i].v;
+      throw new Error('nieznana scena: ' + r.typ);
+    }
     function rozwiaz(p) {
-      if (p.dzialanie) { var d = p.dzialanie.match(/^(\d+) (.) (\d+)$/); return licz(+d[1], d[2], +d[3]); }
+      if (p.dzialanie) return wartosc(p.dzialanie);
+      if (p.fakt) return zRysunku(p);
       var m = p.zad.match(/^(\d+) (.) (\d+) = \?$/);
       if (m) return licz(+m[1], m[2], +m[3]);
       m = p.zad.match(/^(\d+) \+ \? = (\d+)$/);
@@ -58,10 +86,12 @@
       wszystkieKroki(function (k, l, i) {
         if (!k.pytanie) return;
         var w = k.pytanie.wybor;
-        rowne(w.length, 3, l.id + ' krok ' + i + ': liczba odpowiedzi');
         ok(w.indexOf(k.pytanie.odp) >= 0, l.id + ' krok ' + i + ': brak dobrej odpowiedzi');
-        ok(w.every(function (x) { return x >= 0 && Math.round(x) === x; }), l.id + ' krok ' + i + ': odpowiedzi całkowite, nieujemne');
-        rowne(w.filter(function (x, j) { return w.indexOf(x) === j; }).length, 3, l.id + ' krok ' + i + ': odpowiedzi różne');
+        if (typeof k.pytanie.odp === 'number' && !k.pytanie.staly) {
+          rowne(w.length, 3, l.id + ' krok ' + i + ': liczba odpowiedzi');
+          ok(w.every(function (x) { return x >= 0 && Math.round(x) === x; }), l.id + ' krok ' + i + ': odpowiedzi całkowite, nieujemne');
+        } else ok(w.length >= 2 && w.length <= 4, l.id + ' krok ' + i + ': 2–4 odpowiedzi do wyboru');
+        rowne(w.filter(function (x, j) { return w.indexOf(x) === j; }).length, w.length, l.id + ' krok ' + i + ': odpowiedzi różne');
       });
     });
 
@@ -79,7 +109,8 @@
 
     test('pytania nie zdradzają odpowiedzi przed wyborem (tekst, zapis i rysunek)', function () {
       wszystkieKroki(function (k, l, i) {
-        if (!k.pytanie || k.pytanie.rodzina) return;   // rodzina działań: 3 × 7 = 21 → 21 : 3 – wynik widać celowo
+        // rodzina działań (3 × 7 = 21 → 21 : 3) i odczyt z rysunku (tabela, oś, linijka) – wynik widać celowo
+        if (!k.pytanie || k.pytanie.rodzina || k.pytanie.odczyt) return;
         var linia = k.zapis.filter(function (x) { return /\?/.test(x); }).pop() || '';
         var wDzialaniu = liczby(linia.replace(/\?.*$/, '')).concat(liczby(k.tekst.replace(/[^?]*$/, '').match(/[\d\s+−×:=]+\?$/) || ''));
         if (wDzialaniu.indexOf(k.pytanie.odp) >= 0) return;   // np. 6 × 1 = ? – wynik jest liczbą z działania
@@ -93,7 +124,8 @@
         for (var z = 1; z <= 40; z++) {
           var t = L.proby(l, Util.zZiarnem(z * 31 + 7));
           rowne(t.length, L.LICZBA_PROB, l.id + ': liczba zadań');
-          rowne(t.filter(function (p, j) { return t.map(function (x) { return x.zad; }).indexOf(p.zad) === j; }).length, t.length, l.id + ': zadania się powtarzają');
+          var klucze = t.map(function (x) { return x.klucz || x.zad; });
+          rowne(klucze.filter(function (x, j) { return klucze.indexOf(x) === j; }).length, t.length, l.id + ': zadania się powtarzają');
           t.forEach(function (p) {
             rowne(rozwiaz(p), p.odp, l.id + ': ' + p.zad);
             ok(p.odp >= 0 && p.odp <= 100 && Math.round(p.odp) === p.odp, l.id + ': odpowiedź ' + p.odp + ' w ' + p.zad);
@@ -102,13 +134,15 @@
       });
     });
 
-    test('„Spróbuj sam” nie zdradza wyniku: bez rysunku i zapisu, w zadaniu tylko liczby z działania', function () {
+    test('„Spróbuj sam” nie zdradza wyniku: bez zapisu; rysunek tylko do odczytu danych; wyniku nie ma w treści', function () {
       wszystkieKroki(function (k, l, i) {
         if (!k.proba) return;
-        ok(!k.rys && !k.zapis.length, l.id + ' krok ' + i + ': rysunek albo zapis przy zadaniu');
+        ok(!k.zapis.length, l.id + ' krok ' + i + ': zapis przy zadaniu');
+        if (k.rys) ok(k.rys === k.proba.rys && (k.proba.fakt || k.proba.dzialanie), l.id + ' krok ' + i + ': rysunek tylko przy zadaniu z odczytem');
         ok(k.proba.zad.indexOf('?') >= 0, l.id + ': brak miejsca na odpowiedź: ' + k.proba.zad);
-        var wZad = liczby(k.proba.zad);
-        rowne(wZad.length, 2, l.id + ': w zadaniu są tylko dwie dane liczby: ' + k.proba.zad);
+        var wZad = liczby(k.proba.zad), wDz = liczby(k.proba.dzialanie || '');
+        if (!k.proba.fakt && /[a-ząćęłńóśźż]{2}/i.test(k.proba.zad) && wDz.indexOf(k.proba.odp) < 0) ok(wZad.indexOf(k.proba.odp) < 0, l.id + ': wynik widać w treści: ' + k.proba.zad);
+        if (/^[\d\s+−×:=?]+$/.test(k.proba.zad)) rowne(wZad.length, 2, l.id + ': w zadaniu są tylko dwie dane liczby: ' + k.proba.zad);
         ok(liczby(k.tekst).every(function (x) { return x <= L.LICZBA_PROB; }), l.id + ': w tekście tylko numer zadania');
       });
     });
@@ -138,7 +172,7 @@
       L.otworz(id, kont, { los: Util.zZiarnem(ziarno || 3), auto: false });
       for (var n = 0; n < 200 && L.stan && L.stan.nr < L.stan.kroki.length - 1; n++) {
         var k = L.stan.kroki[L.stan.nr];
-        if (k.pytanie) [].slice.call(kont.querySelectorAll('.lk-opcja')).filter(function (b) { return +b.textContent === k.pytanie.odp; })[0].click();
+        if (k.pytanie) [].slice.call(kont.querySelectorAll('.lk-opcja')).filter(function (b) { return b.textContent === String(k.pytanie.odp); })[0].click();
         if (k.proba) { var inp = kont.querySelector('.lk-proba input'); inp.value = String(k.proba.odp); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
         L.dalej();
       }
@@ -300,6 +334,74 @@
       var ola = w.profile.dzieci.filter(function (d) { return d.imie === 'Ola'; })[0], kuba = w.profile.dzieci.filter(function (d) { return d.imie === 'Kuba'; })[0];
       rowne(ola.lekcje.ukonczone, { 'dod-os': '2026-12-01', 'mn-grupy': '2026-12-02' }, 'Ola: suma, starsza data zostaje');
       rowne(kuba.lekcje.ukonczone, { 'dz-rodzina': '2026-12-03' }, 'Kuba: lekcje z kopii');
+    });
+
+    test('tematy 1–5: lekcje geometrii, Mistrza tabliczki, liczb, ułamków i danych; działy i lekcje w kolejności klas', function () {
+      ['liczby', 'geometria', 'tabliczka', 'ulamki', 'dane'].forEach(function (d) { ok(L.wDziale(d).length >= 3, d + ': co najmniej 3 lekcje'); });
+      ok(L.wDziale('ulamki').length >= 4 && L.wDziale('dane').length >= 4, 'ułamki i dane – po kilka lekcji');
+      ['g-figury', 'g-boki', 'g-linijka', 'g-obwod', 'g-symetria', 'tb-razy9', 'tb-razy4', 'tb-kwadraty', 'lb-parzyste', 'lb-ciagi', 'lb-os', 'lb-porownaj', 'lb-zaokr',
+        'u-polowa', 'u-czesci', 'u-z-liczby', 'd-tabela', 'd-slupki', 'd-pytania', 'd-piktogram'].forEach(function (id) { ok(L.znajdz(id), 'brak lekcji ' + id); });
+      ok(!L.LISTA.some(function (l) { return l.dzial === 'tabliczka' && /grupy|tablica|latwe/.test(l.id); }), 'Mistrz tabliczki nie powtarza lekcji mnożenia');
+      L.DZIALY.forEach(function (d) {
+        var k = L.wDziale(d.id).map(function (l) { return l.kl; });
+        ok(k.every(function (x, i) { return !i || k[i - 1] <= x; }), d.id + ': lekcje według klas ' + k.join(','));
+        ok(/^kl\. [1-3](–[1-3])?$/.test(L.klasyDzialu(d.id)), d.id + ': ' + L.klasyDzialu(d.id));
+      });
+      var pierwsze = L.DZIALY.map(function (d) { return Math.min.apply(null, L.wDziale(d.id).map(function (l) { return l.kl; })); });
+      ok(pierwsze.every(function (x, i) { return !i || pierwsze[i - 1] <= x; }), 'działy od klasy 1 do 3: ' + pierwsze.join(','));
+    });
+
+    test('ułamki i dane pokazują typowe błędy: nierówne części to nie połowy, skala osi nie zawsze co 1, klucz piktogramu', function () {
+      function sceny(id) { return [].concat.apply([], L.kroki(L.znajdz(id), Util.zZiarnem(1)).map(function (k) { return k.rys ? [].concat(k.rys) : []; })); }
+      var nierowne = sceny('u-polowa').filter(function (s) { return s.typ === 'lk-ulamek' && s.elementy.some(function (e) { return e.czesci && e.x; }); });
+      ok(nierowne.length >= 1, 'połowa: przekreślony podział na nierówne części');
+      ok(sceny('u-czesci').some(function (s) { return s.typ === 'lk-ulamek' && s.elementy.some(function (e) { return e.czesci && e.x; }); }), 'ćwiartka: nierówne kawałki');
+      ok(sceny('d-slupki').some(function (s) { return s.typ === 'lk-wykres' && s.skala === 2 && s.osKolor; }), 'diagram: oś co 2 wyróżniona');
+      ok(sceny('d-slupki').some(function (s) { return s.typ === 'lk-wykres' && s.skala >= 5; }), 'diagram: oś co 5 albo co 10');
+      ok(sceny('d-piktogram').some(function (s) { return s.typ === 'lk-piktogram' && s.klucz > 1 && s.kluczWyr; }), 'piktogram: klucz 1 obrazek = 2');
+      ok(sceny('lb-os').some(function (s) { return s.typ === 'lk-os' && s.krok > 1; }), 'oś liczbowa: kreski co 5');
+      var svg = PodpRysuj.svg(nierowne[0]);
+      ok(/stroke="#d83a3a"/.test(svg), 'czerwony krzyżyk na złym podziale');
+      ok(/<text[^>]*>1<\/text>/.test(PodpRysuj.svg({ typ: 'lk-ulamek', elementy: [{ ks: 'kolo', n: 2, zazn: 1, et: '1/2' }] })), 'ułamek piętrowo: licznik');
+    });
+
+    test('odpowiedzi tekstowe („tak/nie”, znaki <, =, >, ½ ⅓ ¼): wybór działa, zapis po odpowiedzi', function () {
+      zPamiecia(function (kont) {
+        L.otworz('lb-porownaj', kont, { los: Util.zZiarnem(2), auto: false });
+        while (!(L.stan.kroki[L.stan.nr].pytanie && L.stan.kroki[L.stan.nr].pytanie.odp === '<')) L.dalej();
+        var opcje = [].slice.call(kont.querySelectorAll('.lk-opcja'));
+        rowne(opcje.map(function (b) { return b.textContent; }), ['<', '=', '>'], 'stała kolejność znaków');
+        opcje[2].click();
+        ok(kont.querySelector('.lk-dalej').disabled, 'zły znak');
+        opcje[0].click();
+        ok(!kont.querySelector('.lk-dalej').disabled, 'dobry znak');
+        ok(/9 < 12/.test(kont.querySelector('.lk-zapis').textContent), 'zapis po odpowiedzi: ' + kont.querySelector('.lk-zapis').textContent);
+        L.zamknij();
+        L.otworz('u-czesci', kont, { los: Util.zZiarnem(2), auto: false });
+        while (!L.stan.kroki[L.stan.nr].pytanie) L.dalej();
+        ok([].some.call(kont.querySelectorAll('.lk-opcja'), function (b) { return b.textContent === '¼'; }), 'symbole ułamków na przyciskach');
+        ok(/jedna czwarta/.test(L.mowa({ tekst: 'Ile to ¼ z 8?', etap: 'zrob' })), 'mowa czyta ułamki słowami');
+      });
+    });
+
+    test('„Spróbuj sam” z rysunkiem (oś, linijka, wykres): rysunek widać przy zadaniu, wpis sprawdzany', function () {
+      zPamiecia(function (kont) {
+        ['lb-os', 'g-linijka', 'd-slupki', 'd-piktogram', 'u-polowa', 'g-symetria'].forEach(function (id) {
+          L.otworz(id, kont, { los: Util.zZiarnem(4), auto: false });
+          var nr = L.stan.kroki.map(function (k) { return !!k.proba; }).indexOf(true);
+          L.zamknij();
+          L.otworz(id, kont, { los: Util.zZiarnem(4), auto: false, nr: nr });
+          var k = L.stan.kroki[L.stan.nr];
+          ok(k.proba && k.rys && !kont.querySelector('.lk-scena').hidden && kont.querySelector('.lk-scena svg'), id + ': rysunek przy zadaniu');
+          ok(!/NaN|undefined/.test(kont.querySelector('.lk-scena').innerHTML), id + ': rysunek bez NaN');
+          var inp = kont.querySelector('.lk-proba input');
+          inp.value = String(k.proba.odp); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+          ok(!kont.querySelector('.lk-dalej').disabled, id + ': dobra odpowiedź przyjęta');
+          L.zamknij();
+        });
+        przejdzLekcje(kont, 'u-kilka');
+        przejdzLekcje(kont, 'd-tabela');
+      });
     });
   };
 })();

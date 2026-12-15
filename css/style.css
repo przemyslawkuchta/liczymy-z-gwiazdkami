@@ -825,6 +825,9 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .lk-lekcja.zrobiona .lk-nr { background: var(--ok-ramka); }
 .lk-opis { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .lk-krotko { font-size: .85rem; color: var(--tekst-2); }
+.lk-kl { display: inline-block; font-size: .75rem; font-weight: 700; color: #6b4fa0; background: #f1eafc; border-radius: 6px; padding: 0 6px; }
+.lk-kl-dzial { font-size: .85rem; font-weight: 700; color: #6b4fa0; background: #f1eafc; border-radius: 999px; padding: 2px 10px; }
+.lk-wybor .lk-opcja { min-width: 64px; }
 .lk-znak { flex: none; font-size: 1.15rem; white-space: nowrap; }
 
 /* okno lekcji – kartka z zeszytu jak okno podpowiedzi */
