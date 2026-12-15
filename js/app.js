@@ -1294,11 +1294,20 @@
 
   // Suma koralików na liczydle: domyślnie widoczna, rodzic może ją ukryć w panelu.
   function sumaLiczydlaWidoczna() { return Zapis.dane.ustawienia.liczydloSuma !== false; }
+  // Całe liczydło: domyślnie dostępne, rodzic może je wyłączyć (znika przycisk w rogu).
+  function liczydloDostepne() { return Zapis.dane.ustawienia.liczydlo !== false; }
   function odswiezLiczydlo() {
     Abacus.pokazSume(sumaLiczydlaWidoczna());
+    Abacus.zablokuj('rodzic', !liczydloDostepne());
+    $('#panel-liczydlo').checked = liczydloDostepne();
     $('#panel-liczydlo-suma').checked = sumaLiczydlaWidoczna();
+    $('#panel-liczydlo-suma').disabled = !liczydloDostepne();
   }
   App.odswiezLiczydlo = odswiezLiczydlo;
+  $('#panel-liczydlo').addEventListener('change', function (e) {
+    Zapis.ustawienie('liczydlo', e.target.checked);
+    odswiezLiczydlo();
+  });
   $('#panel-liczydlo-suma').addEventListener('change', function (e) {
     Zapis.ustawienie('liczydloSuma', e.target.checked);
     odswiezLiczydlo();

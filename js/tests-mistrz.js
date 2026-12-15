@@ -190,6 +190,48 @@
       });
     });
 
+    test('liczydło w Mistrzu tylko przy powtórce; wyłączone przez rodzica – nigdzie', function () {
+      if (!window.Abacus || !Abacus.zablokuj) { ok(false, 'brak Abacus.zablokuj'); return; }
+      zDanymi(function () {
+        var kont = document.createElement('div');
+        kont.id = 'mistrz-tresc'; kont.style.display = 'none';
+        document.body.appendChild(kont);
+        var stareSounds = window.Sounds; window.Sounds = { dobrze: function () {}, zle: function () {} };
+        var stareEkran = document.body.dataset.ekran;
+        try {
+          document.body.dataset.ekran = 'mistrz';
+          M.stan.imie = 'Ola'; M.stan.liczba = 10; M.stan.tabliczki = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+          M.zacznij();
+          var R = M.stan.runda;
+          ok(!Abacus.dostepne(), 'zwykłe pytanie – bez liczydła');
+          var q = R.pytania[0];
+          M.odpowiedz(String(q.a * q.b + 1), 1500);
+          M.dalej();
+          while (!R.pytania[R.i].powtorka) { ok(!Abacus.dostepne(), 'pytanie ' + (R.i + 1) + ' bez liczydła'); var x = R.pytania[R.i]; M.odpowiedz(String(x.a * x.b), 2000); M.dalej(); }
+          ok(Abacus.dostepne(), 'powtórka – liczydło dostępne');
+          ok(/możesz użyć liczydła/.test(kont.textContent), 'podpowiedź przy powtórce');
+          Abacus.zablokuj('rodzic', true);
+          M.dalej(); R.i--; M.dalej();   // ponowne narysowanie tej samej powtórki
+          ok(!Abacus.dostepne(), 'rodzic wyłączył liczydło – także przy powtórce');
+          ok(!/możesz użyć liczydła/.test(kont.textContent), 'bez podpowiedzi o liczydle');
+          Abacus.zablokuj('rodzic', false);
+          var p = R.pytania[R.i]; M.odpowiedz(String(p.a * p.b), 2000); M.dalej();
+          if (R.i < R.pytania.length && !R.pytania[R.i].powtorka) ok(!Abacus.dostepne(), 'po powtórce znów bez liczydła');
+          document.body.dataset.ekran = 'start';
+          M.odswiezLiczydlo();
+          ok(Abacus.dostepne(), 'poza Mistrzem liczydło wraca');
+          var xhr = new XMLHttpRequest(); xhr.open('GET', 'index.html', false); xhr.send();
+          var chk = new DOMParser().parseFromString(xhr.responseText, 'text/html').getElementById('panel-liczydlo');
+          ok(chk && chk.type === 'checkbox' && chk.closest('.zakladka').dataset.zakl === 'glos', 'przełącznik #panel-liczydlo w panelu rodzica');
+        } finally {
+          window.Sounds = stareSounds; M.stan.runda = null;
+          if (stareEkran == null) delete document.body.dataset.ekran; else document.body.dataset.ekran = stareEkran;
+          Abacus.zablokuj('rodzic', false); Abacus.zablokuj('mistrz', false);
+          kont.remove();
+        }
+      });
+    });
+
     test('ekran startowy: kafelek „Mistrz tabliczki” na końcu działów, wymaga zaznaczonego imienia', function () {
       var xhr = new XMLHttpRequest(); xhr.open('GET', 'index.html', false); xhr.send();
       ok(xhr.responseText.indexOf('<script src="js/mistrz.js"></script>') >= 0 && xhr.responseText.indexOf('css/mistrz.css') >= 0, 'index.html dołącza mistrz.js i mistrz.css');

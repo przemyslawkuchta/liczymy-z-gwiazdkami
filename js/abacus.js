@@ -109,6 +109,7 @@
 
   Abacus.init = function (el, przyciskOtworz) {
     korzen = el;
+    przycisk = przyciskOtworz;
     zbuduj();
     przyciskOtworz.addEventListener('click', function () { Abacus.pokaz(true); });
     korzen.querySelector('.liczydlo-zamknij').addEventListener('click', function () { Abacus.pokaz(false); });
@@ -126,6 +127,20 @@
     var s = korzen.querySelector('.liczydlo-suma');
     if (s) s.hidden = !tak;
   };
+
+  // Dostępność liczydła. Każdy powód blokady osobno („rodzic” – ukryte w panelu,
+  // „mistrz” – Mistrz tabliczki poza powtórką). Liczydło jest dostępne, gdy nic go nie blokuje;
+  // zablokowane – przycisk znika, a otwarte liczydło się chowa.
+  var blokady = {}, przycisk = null;
+  Abacus.zablokuj = function (powod, tak) {
+    if (tak) blokady[powod] = true; else delete blokady[powod];
+    var wolne = Abacus.dostepne();
+    var btn = przycisk || document.getElementById('btn-liczydlo');
+    if (btn) btn.hidden = !wolne;
+    if (!wolne && korzen && korzen.classList.contains('otwarte')) Abacus.pokaz(false);
+    return wolne;
+  };
+  Abacus.dostepne = function () { return Object.keys(blokady).length === 0; };
 
   Abacus.wyzeruj = function () { if (korzen) { L.wyzeruj(stan); odswiez(); } };
 

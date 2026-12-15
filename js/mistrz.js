@@ -241,6 +241,7 @@
     var kont = tresc();
     if (!kont) return;
     stan.runda = null;
+    odswiezLiczydlo();
     kont.innerHTML = '';
     var p = M.podsumowanie(stan.imie);
     kont.appendChild(el('div', { class: 'karta mt-start' }, [
@@ -288,9 +289,21 @@
     renderPytanie();
   };
 
+  // Liczydło w Mistrzu tylko przy powtórce (działanie, w którym był błąd); poza ekranem Mistrza bez zmian.
+  M.liczydloDozwolone = function () {
+    if (document.body.dataset.ekran !== 'mistrz') return true;
+    var R = stan.runda, q = R && R.pytania[R.i];
+    return !!(q && q.powtorka);
+  };
+  function odswiezLiczydlo() {
+    if (window.Abacus && Abacus.zablokuj) Abacus.zablokuj('mistrz', !M.liczydloDozwolone());
+  }
+  M.odswiezLiczydlo = odswiezLiczydlo;
+
   function renderPytanie() {
     var R = stan.runda, kont = tresc();
     if (!R || !kont) return;
+    odswiezLiczydlo();
     if (R.i >= R.pytania.length) return renderKoniec();
     var q = R.pytania[R.i];
     kont.innerHTML = '';
@@ -299,7 +312,7 @@
     var przycisk = el('button', { type: 'button', class: 'btn btn-glowny', id: 'mt-sprawdz', text: 'Sprawdź', onclick: function () { M.odpowiedz(pole.value); } });
     var postep = el('div', { class: 'mt-postep', 'aria-hidden': 'true' }, [el('span', { style: 'width:' + Math.round(100 * R.i / R.pytania.length) + '%' })]);
     kont.appendChild(el('div', { class: 'karta mt-runda' }, [
-      el('p', { class: 'mt-nr', text: 'Pytanie ' + (R.i + 1) + ' z ' + R.pytania.length + (q.powtorka ? ' · powtórka' : '') }),
+      el('p', { class: 'mt-nr', text: 'Pytanie ' + (R.i + 1) + ' z ' + R.pytania.length + (q.powtorka ? ' · powtórka' + (window.Abacus && Abacus.dostepne && Abacus.dostepne() ? ' – możesz użyć liczydła' : '') : '') }),
       postep,
       el('div', { class: 'mt-pytanie' }, [el('span', { text: q.a + ' × ' + q.b + ' =' }), pole]),
       info,
@@ -369,6 +382,7 @@
       ])
     ]));
     stan.runda = null;
+    odswiezLiczydlo();
     if (window.Confetti && R.bledy.length === 0) try { Confetti(window.innerWidth / 2, window.innerHeight / 3, 120); } catch (e) { /* bez konfetti */ }
   }
 
@@ -440,6 +454,8 @@
       if (e.target && e.target.id === 'mt-odp') return;   // obsługuje pole
       e.preventDefault(); M.dalej();
     });
+    // wejście na ekran Mistrza i wyjście z niego – liczydło tylko przy powtórce
+    new MutationObserver(odswiezLiczydlo).observe(document.body, { attributes: true, attributeFilter: ['data-ekran'] });
     // panel rodzica: karta z mapami dzieci pod lekcjami
     new MutationObserver(function () {
       if (document.body.dataset.ekran !== 'panel') return;
