@@ -520,6 +520,21 @@
   });
 
   // ------------------------------------------------------------------
+  grupa('Licznik odwiedzin');
+
+  test('licznik tylko na stronie GitHub Pages (https), nie lokalnie, nie z dysku, nie w APK', function () {
+    ok(window.Licznik, 'brak js/licznik.js');
+    ok(Licznik.czyLiczyc({ protocol: 'https:', hostname: 'przemyslawkuchta.github.io' }), 'strona – liczy');
+    ok(!Licznik.czyLiczyc({ protocol: 'http:', hostname: '127.0.0.1' }), 'lokalny serwer – nie');
+    ok(!Licznik.czyLiczyc({ protocol: 'file:', hostname: '' }), 'z dysku – nie');
+    ok(!Licznik.czyLiczyc({ protocol: 'https:', hostname: 'localhost' }), 'APK (localhost) – nie');
+    ok(!document.querySelector('script[data-goatcounter]'), 'w testach skrypt licznika nie jest dołączany');
+    rowne(Licznik.adres, 'https://liczymy-z-gwiazdkami.goatcounter.com/count');
+    var xhr = new XMLHttpRequest(); xhr.open('GET', 'index.html', false); xhr.send();
+    ok(/<script src="js\/licznik\.js"><\/script>/.test(xhr.responseText), 'index.html dołącza js/licznik.js');
+  });
+
+  // ------------------------------------------------------------------
   grupa('Zapis danych');
 
   test('CSV tablicy: BOM, średnik, przecinek dziesiętny, kolumna z liczbą zadań, bez sesji 10 zadań', function () {
