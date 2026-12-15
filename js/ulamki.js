@@ -4,6 +4,7 @@
      u-nazwij   – jaka część jest zamalowana? (½, ⅓ czy ¼; trudne: 2 kawałki z 8 = ¼, jabłka w grupach),
      u-rowne    – czy podzielono na RÓWNE części? (trudne: czy zamalowana część to naprawdę ½ / ⅓ / ¼?),
      u-zamaluj  – zamaluj ½, ⅓ albo ¼ – dotykając kawałków (na kartce: pokoloruj kredką),
+     u-pizza    – zamaluj ½ … ⅙, ⅔, ⅗, ¾ pizzy (poziom 3: także ½ na pizzy z 6 kawałków, 2/4 z 8),
      u-z-liczby – połowa z 12, ćwiartka z 20 (rozkładamy cukierki po równo na talerze),
      u-porownaj – co większe: połowa czy ćwiartka tej samej pizzy? (trudne: znak <, > albo = bez obrazka).
    Każdy obrazek składa się z „jednostek” (kawałeczki pizzy, kostki czekolady, kratki odcinka, jabłka), a części to grupy
@@ -32,6 +33,20 @@
     4: { sym: '¼', slow: 'jedna czwarta', pot: 'ćwiartka', bier: 'ćwiartkę', bierSlow: 'jedną czwartą', dop: 'ćwiartki' }
   };
   U.OPCJE_NAZW = ['½\njedna druga\n(połowa)', '⅓\njedna trzecia', '¼\njedna czwarta\n(ćwiartka)'];
+
+  // Dowolny ułamek k/d (d do 6) – do zadania „Zamaluj pizzę”: symbol i słownie (mianownik i biernik: „zamaluj dwie trzecie”).
+  var GLIFY = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘', '1/6': '⅙', '5/6': '⅚' };
+  var GORA = ['', '¹', '²', '³', '⁴', '⁵'], DOL = ['', '', '₂', '₃', '₄', '₅', '₆'];
+  var MIAN = { 2: ['druga', 'drugie', 'drugich'], 3: ['trzecia', 'trzecie', 'trzecich'], 4: ['czwarta', 'czwarte', 'czwartych'], 5: ['piąta', 'piąte', 'piątych'], 6: ['szósta', 'szóste', 'szóstych'] };
+  var LICZ = ['', 'jedna', 'dwie', 'trzy', 'cztery', 'pięć'], LICZ_B = ['', 'jedną', 'dwie', 'trzy', 'cztery', 'pięć'];
+  U.ulamek = function (k, d) {
+    var m = MIAN[d], f = k === 1 ? 0 : k < 5 ? 1 : 2;
+    return {
+      sym: GLIFY[k + '/' + d] || (GORA[k] + '⁄' + DOL[d]),
+      slow: LICZ[k] + ' ' + m[f],
+      bier: LICZ_B[k] + ' ' + (k === 1 ? m[0].replace(/a$/, 'ą') : m[f])
+    };
+  };
   var DOP_OBJ = { pizza: 'pizzy', czek: 'czekolady', pasek: 'odcinka', zbior: 'jabłek' };
   var BIER_OBJ = { pizza: 'tę pizzę', czek: 'tę czekoladę', pasek: 'ten odcinek', zbior: 'te jabłka' };
   var JEDN = { pizza: ['kawałek', 'kawałki', 'kawałków'], czek: ['kostka', 'kostki', 'kostek'], pasek: ['kratka', 'kratki', 'kratek'], zbior: ['jabłko', 'jabłka', 'jabłek'] };
@@ -111,7 +126,7 @@
     var k = KOL[o.typ];
     if (opt.grupy) {
       var g = opt.grupy[i];
-      if (opt.grupaMocna != null && g === opt.grupaMocna) return k.zam;
+      if ((opt.grupaMocna != null && g === opt.grupaMocna) || (opt.grupyMocne && opt.grupyMocne.indexOf(g) >= 0)) return k.zam;
       return GRUPY[g % GRUPY.length];
     }
     return zazn(o, opt).indexOf(i) >= 0 ? k.zam : k.tlo;
@@ -212,18 +227,20 @@
   }
   var CUKIERKI = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b'];
   function cukierek(x, y, i, r) {
+    // Papierki zaczynają się pod cukierkiem (czubek w środku kółka) i wystają tylko trochę – każdy cukierek to wyraźna, osobna „kokardka”.
     r = r || 9;
-    var c = CUKIERKI[i % CUKIERKI.length];
-    return '<polygon points="' + n1(x - r) + ',' + n1(y) + ' ' + n1(x - r - 7) + ',' + n1(y - 6) + ' ' + n1(x - r - 7) + ',' + n1(y + 6) + '" fill="' + c + '"/>' +
-      '<polygon points="' + n1(x + r) + ',' + n1(y) + ' ' + n1(x + r + 7) + ',' + n1(y - 6) + ' ' + n1(x + r + 7) + ',' + n1(y + 6) + '" fill="' + c + '"/>' +
+    var c = CUKIERKI[i % CUKIERKI.length], w = Math.round(r * 0.5), h = Math.round(r * 0.6);
+    return '<polygon points="' + n1(x - r * 0.3) + ',' + n1(y) + ' ' + n1(x - r - w) + ',' + n1(y - h) + ' ' + n1(x - r - w) + ',' + n1(y + h) + '" fill="' + c + '" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>' +
+      '<polygon points="' + n1(x + r * 0.3) + ',' + n1(y) + ' ' + n1(x + r + w) + ',' + n1(y - h) + ' ' + n1(x + r + w) + ',' + n1(y + h) + '" fill="' + c + '" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>' +
       '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '" fill="' + c + '" stroke="#fff" stroke-width="1.5"/>';
   }
 
   function kolumnyZbioru(n) { return n <= 6 ? n : n <= 12 ? 6 : n <= 16 ? 8 : 10; }
   function rysZbior(o, opt) {
-    var kol = kolumnyZbioru(o.n), D = 42, X0 = 12, Y0 = 18, W = kol * D + 2 * X0, H = Math.ceil(o.n / kol) * D + Y0 + 4, out = [];
+    // cukierki stoją dalej od siebie (szerokie papierki), żeby łatwo je było policzyć
+    var kol = kolumnyZbioru(o.n), D = o.cuk ? 54 : 42, X0 = 12, Y0 = 18, W = kol * D + 2 * X0, H = Math.ceil(o.n / kol) * (o.cuk ? 44 : D) + Y0 + 4, out = [];
     for (var i = 0; i < o.n; i++) {
-      var m = o.rozsyp ? o.rozsyp[i] : i, x = X0 + (m % kol + 0.5) * D, y = Y0 + (Math.floor(m / kol) + 0.5) * D;
+      var m = o.rozsyp ? o.rozsyp[i] : i, x = X0 + (m % kol + 0.5) * D, y = Y0 + (Math.floor(m / kol) + 0.5) * (o.cuk ? 44 : D);
       var w = o.cuk ? cukierek(x, y, i, 11) : jablko(x, y, 14, wypelnienie(o, opt, i), 'ul-j');
       if (opt.znacz && opt.znacz.indexOf(i) >= 0) w = '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="19" fill="' + ZOLTY + '" fill-opacity=".35"/>' + w;
       if (opt.klik) w = '<rect x="' + n1(x - D / 2) + '" y="' + n1(y - D / 2) + '" width="' + D + '" height="' + D + '" fill="#fff" fill-opacity="0"/>' + w;
@@ -404,6 +421,20 @@
         [{ odp: odp }], { o: o, d: d, zazn: [], polecenieDruk: pol + ' Pokoloruj kawałki kredką.' });
     },
 
+    // Zamaluj k/d pizzy (d do 6). Poziom 1: ½ … ⅙ na pizzy z d kawałkami. Poziom 2: ⅔, ¾, ⅗, ⅚ …, czasem ½ na pizzy
+    // z 4 kawałkami albo 2/4. Poziom 3: na zmianę zwykłe k/d i pizza z większą liczbą kawałków (½ z 6, ⅔ z 6, ¾ z 8, 2/4 z 8).
+    'u-pizza': function (u) {
+      var poz = u.poziom, k, d, n;
+      if (poz === 1) { d = los([2, 3, 4, 5, 6]); k = 1; n = d; }
+      else if (poz === 2 && Util.random() < 0.25) { var r2 = los([[1, 2, 4], [2, 4, 4]]); k = r2[0]; d = r2[1]; n = r2[2]; }
+      else if (poz === 2 || Util.random() < 0.5) { d = los([3, 4, 5, 6]); k = Util.random() < 0.2 ? 1 : li(2, d - 1); n = d; }
+      else { var r3 = los([[1, 2, 4], [1, 2, 6], [1, 2, 8], [2, 4, 8], [2, 4, 4], [1, 3, 6], [2, 3, 6], [1, 4, 8], [3, 4, 8]]); k = r3[0]; d = r3[1]; n = r3[2]; }
+      var F = U.ulamek(k, d), o = obiektRowny('pizza', n), odp = k * n / d;
+      var pol = 'Zamaluj ' + F.sym + ' (' + F.bier + ') pizzy.';
+      return zadanie('u-pizza', 'upz:' + k + '/' + d + ':' + n, pol + ' Dotykaj kawałków.', 'Zamaluj ' + F.bier + ' pizzy. Dotykaj kawałków.',
+        [{ odp: odp }], { o: o, d: d, k: k, zazn: [], polecenieDruk: pol + ' Pokoloruj kawałki kredką.' });
+    },
+
     'u-z-liczby': function (u) {
       var poz = u.poziom, d, n, wariant = 'zwykle';
       if (poz === 1) { d = 2; n = 2 * li(1, 6); }
@@ -485,6 +516,7 @@
       k.appendChild(rys(t.o, { klik: true, zazn: [] }, 'obrazek do zamalowania', 'ul-klik'));
       k.appendChild(el('p', { class: 'ul-info tm-ekran', text: '👆 Dotknij kawałka, żeby go zamalować. Drugie dotknięcie zmazuje.' }));
     },
+    'u-pizza': function (t, i, k) { KARTY['u-zamaluj'](t, i, k); },
     'u-z-liczby': function (t, i, k) {
       if (t.obraz) k.appendChild(el('div', { class: 'ul-rys', html: owin(U.rys({ typ: 'zbior', n: t.n, cuk: true, zam: [] }, {}), { typ: 'zbior' }, 'ul-svg-cuk', t.n + ' cukierków') }));
       k.appendChild(wiersz([etyk(t.et), T.pole(t, i, 0, { dl: 2, aria: 'odpowiedź' })]));
@@ -501,8 +533,9 @@
     }
   };
 
+  var ZAMAL = { 'u-zamaluj': 1, 'u-pizza': 1 };   // zadania, w których dotyka się kawałków
   function odswiez(k, t) {
-    if (t.rodzaj === 'u-zamaluj') {
+    if (ZAMAL[t.rodzaj]) {
       // kopia na kartkę pracy ma pole wyczyszczone (w = null) – wtedy nic nie jest zamalowane
       var gotowe = t.rozwiazane || t.pola[0].dobre, z = t.pola[0].w === null && !gotowe ? [] : (t.zazn || []);
       Array.prototype.forEach.call(k.querySelectorAll('.ul-kaw'), function (g) {
@@ -520,7 +553,7 @@
   U.wartoscZamalowania = function (t) { return (t.zazn || []).length ? t.zazn.length : ''; };
 
   function klik(e, t, k) {
-    if (t.rodzaj !== 'u-zamaluj' || t.pola[0].dobre) return;
+    if (!ZAMAL[t.rodzaj] || t.pola[0].dobre) return;
     var g = e.target.closest && e.target.closest('.ul-kaw[data-tm-klik]');
     if (!g) return;
     var i = +g.dataset.i;
@@ -587,6 +620,22 @@
       return { metoda: { id: 'tm-ul-zamaluj', nazwa: 'Zamalowujemy część' }, kroki: k, zadanie: 'Zamaluj ' + N.sym };
     },
 
+    'u-pizza': function (t) {
+      var o = bezZam(t.o), d = t.d, kk = t.k, F = U.ulamek(kk, d), P = o.n, m = P / d, k = [], gr = U.grupy(o, d), pierwsze = [];
+      for (var i = 0; i < kk; i++) pierwsze.push(i);
+      k.push(krok(F.sym + ' (' + F.slow + '): dół ułamka (' + d + ') mówi, na ile RÓWNYCH części dzielimy pizzę. Góra (' + kk + ') mówi, ile takich części zamalować.', sc(o, { numery: P <= 12 }), [F.sym + ' = ' + kk + ' z ' + d]));
+      if (m === 1) {
+        k.push(krok('Ta pizza ma już ' + d + ' ' + odm(d, ['równy kawałek', 'równe kawałki', 'równych kawałków']) + '. Zamaluj ' + kk + ' z nich – którekolwiek.', sc(o, { zazn: pierwsze }), [kk + ' z ' + d]));
+        if (kk * 2 === d) k.push(krok('Zobacz: zamalowana jest połowa pizzy. ' + F.sym + ' to tyle samo co ½.', sc(o, { zazn: pierwsze, prowadnice: true }), [F.sym + ' = ½']));
+      } else {
+        var grupy = []; for (var g = 0; g < kk; g++) grupy.push(g);
+        k.push(krok('Ta pizza ma ' + P + ' ' + odm(P, JEDN.pizza) + ', a ułamek mówi o ' + d + ' częściach. Połącz kawałki w ' + d + ' równe grupy – każda grupa ma swój kolor.', sc(o, { grupy: gr }), [P + ' : ' + d + ' = ?']));
+        k.push(krok('Zamaluj ' + kk + ' ' + odm(kk, ['całą grupę', 'całe grupy', 'całych grup']) + '. Policz, ile to kawałków.', sc(o, { grupy: gr, grupyMocne: grupy }), [kk + ' ' + odm(kk, ['grupa', 'grupy', 'grup']) + ' po ? = ?']));
+        if (kk * 2 === d || (d === 2 && P > 2)) k.push(krok('Zobacz: zamalowana jest połowa pizzy. ' + (d === 2 ? '½ to tyle samo co ' + U.ulamek(2, 4).sym + ' albo ' + U.ulamek(3, 6).sym + ' – zależy, na ile kawałków pokrojono pizzę.' : F.sym + ' to tyle samo co ½.'), sc(o, { grupy: gr, grupyMocne: grupy }), [F.sym + (d === 2 ? '' : ' = ½')]));
+      }
+      return { metoda: { id: 'tm-ul-pizza', nazwa: 'Zamalowujemy ułamek' }, kroki: k, zadanie: 'Zamaluj ' + F.sym };
+    },
+
     'u-z-liczby': function (t) {
       var d = t.d, N = U.NAZWY[d], n = t.n, m = t.m, k = [], tal = function (o) { var s = { typ: 'tm-ul', co: 'talerze', n: n, g: d }; for (var x in o) s[x] = o[x]; return s; };
       if (t.wariant === 'odwrotne') {
@@ -625,12 +674,13 @@
   T.rejestruj({
     id: 'ulamki', nazwa: 'Ułamki', krotko: 'zadań z ułamków', ikona: '🍕',
     pytanieRodzaje: 'Jakie zadania?', pytaniePoziom: 'Jak trudno?',
-    drobny: 'Połowa (½), trzecia część (⅓) i ćwiartka (¼) na pizzy, czekoladzie, odcinku i jabłkach. Podpowiedź pokazuje krok po kroku: dzielimy na równe części, liczymy, bierzemy. Punkt za zadanie (pół – z podpowiedzią).',
+    drobny: 'Połowa (½), trzecia część (⅓) i ćwiartka (¼) na pizzy, czekoladzie, odcinku i jabłkach, a w „Zamaluj pizzę” także ⅔, ⅗ czy ⅙. Podpowiedź pokazuje krok po kroku: dzielimy na równe części, liczymy, bierzemy. Punkt za zadanie (pół – z podpowiedzią).',
     liczby: [6, 8, 10],   // karty po 2 w rzędzie (ekran i kartka) – zawsze pełne rzędy
     rodzaje: {
       'u-nazwij': { ikona: '🍫', nazwa: 'Jaka to część?', opis: 'Na ile równych części podzielono? Ile zamalowano?', opisFormularz: '½, ⅓ czy ¼ pizzy, czekolady, odcinka albo jabłek jest zamalowane?' },
       'u-rowne': { ikona: '⚖️', nazwa: 'Równe części?', opis: 'Połowa i ćwiartka to zawsze RÓWNE kawałki.', opisFormularz: 'czy podzielono na równe części? nierówne kawałki to nie połówki' },
       'u-zamaluj': { ikona: '🖍️', nazwa: 'Zamaluj część', opis: 'Podziel na równe grupy i zamaluj jedną.', opisFormularz: 'zamaluj ½, ⅓ albo ¼ – dotykając kawałków' },
+      'u-pizza': { ikona: '🍕', nazwa: 'Zamaluj pizzę', opis: 'Dół ułamka – na ile części, góra – ile zamalować.', opisFormularz: 'zamaluj ⅔, ⅗ albo ⅙ pizzy – dotykając kawałków; czasem ½ to 2 kawałki z 4' },
       'u-z-liczby': { ikona: '🍬', nazwa: 'Połowa z liczby', opis: 'Rozłóż po równo na talerze i policz jeden talerz.', opisFormularz: 'połowa z 12, ćwiartka z 20 – rozkładamy cukierki na talerze' },
       'u-porownaj': { ikona: '🔍', nazwa: 'Co większe?', opis: 'Im więcej części, tym mniejszy kawałek.', opisFormularz: 'połowa czy ćwiartka tej samej pizzy – co większe?' }
     },
@@ -639,13 +689,13 @@
       2: { nazwa: 'Średnie', opis: 'więcej kawałków, jabłka, ćwiartka i trzecia część z liczb do 20' },
       3: { nazwa: 'Trudne 💪', opis: 'grupy kawałków, zadania z treścią, porównywanie bez obrazka' }
     },
-    domyslne: { rodzaje: ['u-nazwij', 'u-rowne', 'u-zamaluj', 'u-z-liczby', 'u-porownaj'], poziom: 1, liczba: 8 },
+    domyslne: { rodzaje: ['u-nazwij', 'u-rowne', 'u-zamaluj', 'u-pizza', 'u-z-liczby', 'u-porownaj'], poziom: 1, liczba: 8 },
     generuj: function (r, u) { return GEN[r](u); },
     karta: function (t, i, k) { KARTY[t.rodzaj](t, i, k); },
     odswiez: odswiez, klik: klik,
     klucz: function (k, t) {
-      if (t.rodzaj !== 'u-zamaluj') return;
-      var cel = U.grupa0(t.o, t.d);
+      if (!ZAMAL[t.rodzaj]) return;
+      var cel = t.rodzaj === 'u-pizza' ? powt(0, t.pola[0].odp).map(function (x, i) { return i; }) : U.grupa0(t.o, t.d);
       Array.prototype.forEach.call(k.querySelectorAll('.ul-kaw'), function (g) { g.classList.toggle('ul-wyb', cel.indexOf(+g.dataset.i) >= 0); });
     },
     podpowiedz: function (t) { return PODP[t.rodzaj](t); },
@@ -654,22 +704,23 @@
       if (t.rodzaj === 'u-nazwij') return U.OPCJE_NAZW[o].replace(/\n/g, ' ');
       if (t.rodzaj === 'u-rowne') return t.opcjeTekst[o];
       if (t.rodzaj === 'u-porownaj') return t.znaki ? t.zapA + ' ' + ['<', '>', '='][o] + ' ' + t.zapB : ['A', 'B', 'tyle samo'][o];
-      if (t.rodzaj === 'u-zamaluj') return 'zamaluj ' + o + ' ' + odm(o, BIER[jednostka(t.o)[0]]);
+      if (ZAMAL[t.rodzaj]) return 'zamaluj ' + o + ' ' + odm(o, BIER[jednostka(t.o)[0]]);
       return String(o);
     },
     instrukcja: function (lista) {
       var ma = function (r) { return lista.some(function (t) { return t.rodzaj === r; }); };
       return 'Dotknij dobrej odpowiedzi' + (ma('u-z-liczby') ? ' albo wpisz liczbę w okienko' : '') + '.' +
-        (ma('u-zamaluj') ? ' W zadaniach „Zamaluj” dotykaj kawałków – drugie dotknięcie zmazuje kawałek.' : '') + ' Pamiętaj: ułamek to zawsze RÓWNE części.';
+        (ma('u-zamaluj') || ma('u-pizza') ? ' W zadaniach „Zamaluj” dotykaj kawałków – drugie dotknięcie zmazuje kawałek.' : '') + ' Pamiętaj: ułamek to zawsze RÓWNE części.';
     },
     instrukcjaDruk: function (lista) {
       var ma = function (r) { return lista.some(function (t) { return t.rodzaj === r; }); };
-      return 'Zakreśl dobrą odpowiedź' + (ma('u-z-liczby') ? ' albo wpisz liczbę w okienko' : '') + '.' + (ma('u-zamaluj') ? ' W zadaniach „Zamaluj” pokoloruj kawałki kredką.' : '');
+      return 'Zakreśl dobrą odpowiedź' + (ma('u-z-liczby') ? ' albo wpisz liczbę w okienko' : '') + '.' + (ma('u-zamaluj') || ma('u-pizza') ? ' W zadaniach „Zamaluj” pokoloruj kawałki kredką.' : '');
     },
     cwiczyc: {
       'u-nazwij': 'policz wszystkie równe części – ile ich jest, taki jest dół ułamka (2 – połowa, 3 – trzecia część, 4 – ćwiartka).',
       'u-rowne': 'połowa i ćwiartka to zawsze RÓWNE kawałki – porównuj, ile kostek albo kratek ma każda część.',
       'u-zamaluj': 'podziel kawałki na tyle równych grup, ile mówi dół ułamka, i zamaluj jedną grupę.',
+      'u-pizza': 'dół ułamka mówi, na ile równych części dzielimy, a góra – ile części zamalować (⅔ = 2 z 3).',
       'u-z-liczby': 'rozkładaj po jednym na każdy talerz, aż się skończą – połowa z 12 to 12 : 2.',
       'u-porownaj': 'im na więcej części dzielimy, tym mniejszy kawałek: ½ > ⅓ > ¼.'
     }

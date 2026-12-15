@@ -1301,6 +1301,16 @@
               }
               if (poz === 1) rowne(t.pola[0].odp, 1, 'poziom 1: jeden kawałek');
             }
+            if (r === 'u-pizza') {
+              rowne(o.typ, 'pizza');
+              ok(Ul.rowne(o) && o.zam.length === 0, 'równe kawałki, nic nie zamalowane');
+              rowne(P % t.d, 0, t.klucz + ': kawałki dzielą się na ' + t.d);
+              ok(t.k >= 1 && t.k < t.d || (t.k === 1 && t.d === 2), 'ułamek mniejszy od całości');
+              rowne(t.pola[0].odp, t.k * P / t.d, t.klucz + ': liczba kawałków do zamalowania');
+              ok(P <= 12 && t.d <= 6, 'najwyżej 12 kawałków, mianownik do 6');
+              if (poz === 1) { rowne(t.k, 1, 'poziom 1: jedna część'); rowne(P, t.d, 'poziom 1: tyle kawałków, ile mówi ułamek'); }
+              ok(t.polecenie.indexOf(Ul.ulamek(t.k, t.d).sym) > 0, 'symbol w poleceniu');
+            }
             if (r === 'u-z-liczby') {
               rowne(t.n % t.d, 0, 'dzieli się bez reszty');
               rowne(t.pola[0].odp, t.wariant === 'odwrotne' ? t.n : t.n / t.d);
@@ -1384,12 +1394,40 @@
         rowne(T.liczby(T.def('ulamki')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
       });
 
+      test('ułamki – zamaluj pizzę: dotykanie kawałków, klucz z zamalowanymi, cukierki osobno', function () {
+        var d = T.def('ulamki');
+        var s = Session.nowa('Test', ustTematu('ulamki', { poziom: 3, liczba: 6, rodzaje: ['u-pizza'] }));
+        var t = s.zadania[0], k = Zagadki.karta(t, 0), kaw = function (i) { return k.querySelector('.ul-kaw[data-i="' + i + '"]'); };
+        rowne(k.querySelectorAll('.ul-kaw[data-tm-klik]').length, t.o.n, 'każdy kawałek pizzy do dotykania');
+        for (var i = 0; i < t.pola[0].odp; i++) { d.klik({ target: kaw(i) }, t, k); Session.ustawPole(s, 0, 0, Ul.wartoscZamalowania(t)); }
+        T.odswiez(k, t);
+        rowne(k.querySelectorAll('.ul-kaw.ul-wyb').length, t.pola[0].odp, 'zamalowane kawałki');
+        s.zadania.forEach(function (x, nr) { if (nr) { x.zazn = powtIdx(x.pola[0].odp); Session.ustawPole(s, nr, 0, Ul.wartoscZamalowania(x)); } });
+        ok(Session.sprawdz(s).koniec, 'wszystko dobrze');
+        var ark = Druk.przygotuj(ustTematu('ulamki', { liczba: 6, poziom: 2, rodzaje: ['u-pizza'] }), { numer: 7 });
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        rowne(kont.querySelector('.kartka').querySelectorAll('.ul-wyb').length, 0, 'u ucznia nic nie zamalowane');
+        rowne(kont.querySelector('.kartka-klucz').querySelectorAll('.ul-wyb').length, ark[0].zadania.reduce(function (a, x) { return a + x.pola[0].odp; }, 0), 'klucz: zamalowane kawałki');
+        // cukierki: papierek zaczyna się pod cukierkiem, a sąsiednie cukierki się nie stykają
+        var cuk = Ul.rys({ typ: 'zbior', n: 16, cuk: true, zam: [] }, {}).svg, xs = [];
+        cuk.replace(/<polygon points="([\d.]+),[\d.]+ ([\d.]+),/g, function (m, a, b) { xs.push([+a, +b]); });
+        var c0 = +/<circle cx="([\d.]+)"/.exec(cuk)[1];
+        ok(Math.abs(xs[0][0] - c0) < 11, 'czubek papierka w kółku cukierka');
+        ok(xs[2][1] - xs[1][1] >= 15, 'odstęp między cukierkami: ' + (xs[2][1] - xs[1][1]));
+      });
+      function powtIdx(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+
       test('ułamki: zapis ½ ⅓ ¼ i słownie, odpowiedzi w kluczu', function () {
         rowne([Ul.NAZWY[2].sym, Ul.NAZWY[3].sym, Ul.NAZWY[4].sym], ['½', '⅓', '¼']);
         rowne([Ul.NAZWY[2].pot, Ul.NAZWY[4].pot, Ul.NAZWY[2].slow], ['połowa', 'ćwiartka', 'jedna druga']);
         ok(Ul.OPCJE_NAZW[0].indexOf('połowa') > 0 && Ul.OPCJE_NAZW[2].indexOf('ćwiartka') > 0, 'opcje słownie');
         var t = Ul.GEN['u-zamaluj']({ poziom: 2 });
         ok(/^zamaluj \d+ (kawałek|kawałki|kawałków|kostkę|kostki|kostek|część|części|jabłko|jabłka|jabłek)$/.test(T.odpowiedzTekst(Object.assign(t, { temat: 'ulamki' }))), T.odpowiedzTekst(t));
+        rowne([Ul.ulamek(2, 3).sym, Ul.ulamek(3, 5).sym, Ul.ulamek(1, 6).sym, Ul.ulamek(2, 4).sym], ['⅔', '⅗', '⅙', '²⁄₄']);
+        rowne([Ul.ulamek(1, 3).bier, Ul.ulamek(2, 3).bier, Ul.ulamek(3, 5).slow, Ul.ulamek(5, 6).bier, Ul.ulamek(1, 2).bier], ['jedną trzecią', 'dwie trzecie', 'trzy piąte', 'pięć szóstych', 'jedną drugą']);
+        var tp = Ul.GEN['u-pizza']({ poziom: 2 });
+        ok(/^zamaluj \d+ (kawałek|kawałki|kawałków)$/.test(T.odpowiedzTekst(Object.assign(tp, { temat: 'ulamki' }))), T.odpowiedzTekst(tp));
         var svg = Ul.talerze({ n: 12, g: 2, rozdane: true }).svg;
         rowne((svg.match(/<circle/g) || []).length, 12, 'na talerzach 12 cukierków');
         rowne((Ul.talerze({ n: 12, g: 3, rozdane: true }).svg.match(/<rect/g) || []).length, 3, '3 talerze');
