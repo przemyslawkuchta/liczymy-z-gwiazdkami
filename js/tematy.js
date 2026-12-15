@@ -406,11 +406,11 @@
   T.KOLEJNOSC_DZIALOW = [
     'btn-zadania',
     // klasa 1
-    'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
+    'btn-temat-liczby', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
     // klasa 2
-    'btn-mistrz', 'btn-temat-dwakroki',
+    'btn-mistrz', 'btn-temat-dwakroki', 'btn-temat-ulamki',
     // klasa 3
-    'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-reszta', 'btn-pisemne',
+    'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-reszta', 'btn-temat-wykresy', 'btn-pisemne',
     // wszystkie klasy
     'btn-duza', 'btn-lekcje', 'btn-galeria'
   ];

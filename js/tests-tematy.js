@@ -899,6 +899,121 @@
     }
 
     // ------------------------------------------------------------------
+    if (window.LiczbyTemat) {
+      grupa('Tematy: 🔢 liczby i ich własności (js/liczby.js)');
+      var LBt = LiczbyTemat, ZAKR = { 1: 20, 2: 100, 3: 1000 };
+
+      test('liczby: odpowiedzi poprawne i w zakresie poziomu (do 20 → 100 → 1000)', function () {
+        [1, 2, 3].forEach(function (poz) {
+          Object.keys(T.def('liczby').rodzaje).forEach(function (r) {
+            wiele('liczby', poz, r, 60).forEach(function (t) {
+              t.pola.forEach(function (p) { ok(p.odp === Math.round(p.odp) && p.odp >= 0 && p.odp <= 1000, t.klucz + ': odpowiedź ' + p.odp); });
+              if (r === 'l-parzyste') {
+                if (t.wariant === 'czy') { rowne(t.pola[0].odp, t.n % 2, t.klucz); ok(t.n >= 1 && t.n <= ZAKR[poz], 'zakres'); }
+                if (t.wariant === 'ktora') { var dobre = t.lista.filter(function (n) { return n % 2 === t.szuk; }); rowne(dobre.length, 1, 'jedna dobra'); rowne(t.lista[t.pola[0].odp], dobre[0]); }
+                if (t.wariant === 'nastepna') { var o = t.pola[0].odp; ok(o > t.n && o <= t.n + 2 && o % 2 === t.szuk, t.klucz); }
+                ok(poz > 1 || t.wariant === 'czy', 'poziom 1: tylko „czy parzysta”');
+              }
+              if (r === 'l-ciagi') {
+                ok(t.wyr.every(function (v) { return v >= 0 && v <= ZAKR[poz]; }), 'ciąg w zakresie ' + t.wyr);
+                rowne(t.pola[0].odp, t.wyr[t.brak]);
+                var roz = t.wyr.slice(1).map(function (v, j) { return v - t.wyr[j]; });
+                if (t.typ === 'staly') ok(roz.every(function (x) { return x === t.d && x !== 0; }), 'równe skoki ' + roz);
+                else { rowne(poz, 3, 'skoki rosnące tylko na poziomie 3'); ok(roz.every(function (x, j) { return x === (j + 1) * t.d0; }), 'skoki rosną ' + roz); rowne(t.brak, 5, 'luka na końcu'); }
+                ok(poz > 1 || t.brak === 5, 'poziom 1: pytamy o następną');
+              }
+              if (r === 'l-os') {
+                var maks = t.od + t.ile * t.krok;
+                ok(t.cel > t.od && t.cel < maks && (t.cel - t.od) % t.krok === 0, 'cel na kresce w środku osi');
+                ok(t.etykiety.indexOf(t.cel) < 0, 'cel nie jest podpisany');
+                ok(maks <= ZAKR[poz], 'oś w zakresie');
+                rowne(t.pola[0].odp, t.cel);
+              }
+              if (r === 'l-porownaj') {
+                ok(t.a <= ZAKR[poz] && t.b <= ZAKR[poz], 'zakres');
+                rowne(['<', '=', '>'][t.pola[0].odp], t.a < t.b ? '<' : t.a === t.b ? '=' : '>', t.a + ' ? ' + t.b);
+              }
+              if (r === 'l-zaokr') {
+                ok(t.n % 10 !== 0, 'jest co zaokrąglać');
+                rowne(t.pola[0].odp, t.n % 10 >= 5 ? t.n - t.n % 10 + 10 : t.n - t.n % 10, t.klucz);
+                ok(poz > 1 || t.n % 10 !== 5, 'poziom 1: bez „piątki” w środku');
+              }
+            });
+          });
+        });
+        rowne(Math.round(25 / 10) * 10, 30, '25 → 30 (piątka w górę)');
+      });
+
+      test('liczby: karty, staranne podpowiedzi z rysunkiem, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('liczby', { poziom: poz, liczba: 10 }));
+          rowne(s.zadania.length, 10);
+          s.zadania.forEach(function (t, nr) {
+            bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+            var k = Zagadki.karta(t, nr);
+            var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.lb-os-klik') ? 1 : 0);
+            rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i oś = pola');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj);
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 2, t.rodzaj + ': co najmniej 2 kroki');
+            ok(hp.kroki.filter(function (x) { return x.rys; }).length >= 1, t.rodzaj + ': rysunek');
+            hp.kroki.forEach(function (x) {
+              ok(x.tekst.length > 20, 'krok coś tłumaczy: ' + x.tekst);
+              bezBledow(x.tekst, t.rodzaj); x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek ' + x.rys.co); }
+            });
+          });
+          s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+          ok(Session.sprawdz(s).koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+        });
+      });
+
+      test('liczby – podpowiedzi: pary klocków, ostatnia cyfra, skoki w ciągu, najbliższa dziesiątka', function () {
+        var p7 = LBt.pary({ n: 7 }).svg, p8 = LBt.pary({ n: 8 }).svg;
+        ok(p7.indexOf('bez pary') >= 0 && p7.indexOf('3 pary') >= 0, '7 = 3 pary i 1 bez pary');
+        ok(p8.indexOf('bez pary') < 0 && p8.indexOf('4 pary') >= 0, '8 = 4 pary');
+        var c = { rodzaj: 'l-ciagi', wyr: [3, 8, 13, 18, 23, 28], brak: 5, typ: 'staly', d: 5, pola: [{ odp: 28 }] };
+        var h = T.def('liczby').podpowiedz(c);
+        ok(h.kroki.some(function (x) { return x.tekst.indexOf('+ 5') >= 0; }), 'reguła +5');
+        ok(h.kroki.some(function (x) { return x.zapis.indexOf('23 + 5 = ?') >= 0; }), 'ostatni skok');
+        ok(LBt.ciag({ wyr: c.wyr, brak: 5, ile: 5 }).svg.indexOf('+5') >= 0, 'strzałki z różnicą');
+        var z = T.def('liczby').podpowiedz({ rodzaj: 'l-zaokr', n: 47, pola: [{ odp: 50 }] });
+        ok(z.kroki[1].tekst.indexOf('do 40 jest 7') >= 0 && z.kroki[1].tekst.indexOf('do 50 – 3') >= 0, z.kroki[1].tekst);
+        var z5 = T.def('liczby').podpowiedz({ rodzaj: 'l-zaokr', n: 35, pola: [{ odp: 40 }] });
+        ok(z5.kroki.some(function (x) { return x.tekst.indexOf('w środku') >= 0; }), 'piątka: zaokrąglamy w górę');
+        var por = T.def('liczby').podpowiedz({ rodzaj: 'l-porownaj', a: 347, b: 374, pola: [{ odp: 0 }] });
+        ok(por.kroki.some(function (x) { return x.rys && x.rys.kol === 1; }), 'setki równe – patrzymy na dziesiątki');
+      });
+
+      test('liczby – oś: dotknięcie wybiera najbliższą kreskę, przyciski ◀ ▶, klucz ze strzałką', function () {
+        var d = T.def('liczby'), t = null;
+        for (var i = 0; i < 50 && !t; i++) { var x = d.generuj('l-os', T.ustawienia('liczby', { poziom: 1 })); if (x.tryb === 'zaznacz') t = x; }
+        t.temat = 'liczby'; t.zagadka = true; t.pola.forEach(function (p) { p.w = null; p.zle = false; p.dobre = false; p.wyk = []; });
+        rowne(LBt.wartoscZX(t, LBt.osX(t, 7) + 4), 7, 'blisko kreski 7');
+        rowne(LBt.wartoscZX(t, -50), 0, 'poza osią w lewo – 0');
+        rowne(LBt.wartoscZX(t, 9999), 20, 'poza osią w prawo – 20');
+        var k = Zagadki.karta(t, 0);
+        ok(k.querySelector('.lb-znacznik').style.display === 'none', 'na początku bez strzałki');
+        d.klik({ target: k.querySelector('[data-krok="1"]') }, t, k);
+        ok(t.pola[0].w !== null, 'przycisk ▶ ustawia strzałkę');
+        var w0 = t.pola[0].w;
+        d.klik({ target: k.querySelector('[data-krok="-1"]') }, t, k);
+        rowne(t.pola[0].w, w0 - t.krok, '◀ o jedną kreskę');
+        T.odswiez(k, t);
+        ok(k.querySelector('.lb-znacznik').style.display !== 'none', 'strzałka widoczna');
+        rowne(k.querySelector('.lb-znacznik').getAttribute('transform'), 'translate(' + (Math.round(LBt.osX(t, t.pola[0].w) * 10) / 10) + ',0)');
+        var ark = Druk.przygotuj(ustTematu('liczby', { liczba: 10, poziom: 2, rodzaje: ['l-os'] }), { numer: 5 }), kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var zazn = ark[0].zadania.filter(function (x) { return x.tryb === 'zaznacz'; }).length;
+        rowne([].filter.call(kont.querySelector('.kartka').querySelectorAll('.lb-znacznik'), function (g) { return g.style.display !== 'none'; }).length, 0, 'u ucznia bez strzałek');
+        rowne([].filter.call(kont.querySelector('.kartka-klucz').querySelectorAll('.lb-znacznik'), function (g) { return g.style.display !== 'none'; }).length, zazn, 'w kluczu strzałka nad liczbą');
+        rowne(T.liczby(d), [6, 8, 10], 'pełne rzędy po 2 karty');
+        ok(d.domyslne.rodzaje.indexOf('l-zaokr') < 0, 'zaokrąglanie (klasa 3) nie jest domyślne');
+      });
+    }
+
+    // ------------------------------------------------------------------
     if (window.Wykresy) {
       grupa('Tematy: 📊 odczytywanie danych (js/wykresy.js)');
       var Wy = Wykresy;
@@ -1024,6 +1139,138 @@
         rowne(T.liczby(T.def('wykresy')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
         ok(T.def('wykresy').poziomy[1].nazwa === 'Proste' && T.def('wykresy').poziomy[2].nazwa === 'Średnie', 'poziomy bez numerów klas');
         ok(!/klas/.test(JSON.stringify(T.def('wykresy').poziomy)), 'bez „klasa” w opisie poziomów');
+      });
+    }
+
+    // ------------------------------------------------------------------
+    if (window.Ulamki) {
+      grupa('Tematy: 🍕 ułamki (js/ulamki.js)');
+      var Ul = Ulamki;
+
+      test('ułamki: odpowiedzi zgadzają się z obrazkiem na każdym poziomie', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('ulamki', poz, function (t, r) {
+            odpOk(t);
+            var o = t.o, P = o ? Ul.ileCzesci(o) : 0;
+            if (r === 'u-nazwij') {
+              ok(Ul.rowne(o), 'części równe');
+              rowne(t.pola[0].odp, [2, 3, 4].indexOf(t.d), 'odpowiedź = mianownik');
+              rowne(o.zam.length * t.d, P, t.klucz + ': zamalowana 1 z ' + t.d + ' równych części');
+              if (poz === 1) rowne(P, t.d, 'poziom 1: tyle kawałków, ile mówi ułamek');
+              var gr = Ul.grupy(o, t.d), g = gr[o.zam[0]];
+              ok(o.typ === 'zbior' || o.zam.every(function (i) { return gr[i] === g; }), 'zamalowana jedna cała grupa');
+            }
+            if (r === 'u-rowne') {
+              rowne(Ul.rowne(o), t.rownyPodzial, t.klucz);
+              rowne(t.pola[0].odp, t.rownyPodzial ? 0 : 1);
+              rowne(P, t.p, 'liczba części');
+              rowne(o.zam.length, poz === 3 ? 1 : 0, 'zamalowane tylko na trudnym');
+              if (poz === 1) { rowne(P, 2, 'poziom 1: dwie części'); var c = o.czesci; ok(t.rownyPodzial || Math.max(c[0], c[1]) >= 2 * Math.min(c[0], c[1]), 'poziom 1: wyraźnie nierówne'); }
+            }
+            if (r === 'u-zamaluj') {
+              rowne(P % t.d, 0, 'da się podzielić na ' + t.d);
+              rowne(t.pola[0].odp, P / t.d, 'odpowiedź = liczba kawałków do zamalowania');
+              var gz = Ul.grupy(o, t.d);
+              for (var g2 = 0; g2 < t.d; g2++) rowne(gz.filter(function (x) { return x === g2; }).length, P / t.d, 'grupy równe');
+              if (o.typ === 'czek' && o.kom) {
+                var g0 = Ul.grupa0(o, t.d), kol = {}, rz = {};
+                g0.forEach(function (i) { kol[i % o.k] = 1; rz[Math.floor(i / o.k)] = 1; });
+                ok(Object.keys(kol).length * o.w === g0.length || Object.keys(rz).length * o.k === g0.length, 'grupa to całe kolumny albo rzędy');
+              }
+              if (poz === 1) rowne(t.pola[0].odp, 1, 'poziom 1: jeden kawałek');
+            }
+            if (r === 'u-z-liczby') {
+              rowne(t.n % t.d, 0, 'dzieli się bez reszty');
+              rowne(t.pola[0].odp, t.wariant === 'odwrotne' ? t.n : t.n / t.d);
+              ok(t.n <= [0, 12, 20, 40][poz], 'zakres poziomu ' + poz + ': ' + t.n);
+              if (poz === 1) rowne(t.d, 2, 'poziom 1: tylko połowa');
+              ok(!t.obraz || t.n <= 24, 'obrazek tylko dla małych liczb');
+            }
+            if (r === 'u-porownaj') {
+              var va = Ul.wartosc(t.a), vb = Ul.wartosc(t.b);
+              if (t.znaki) { rowne(poz, 3); rowne(['<', '>', '='][t.pola[0].odp], va < vb ? '<' : va > vb ? '>' : '='); }
+              else rowne(t.pola[0].odp, va > vb ? 0 : va < vb ? 1 : 2);
+              if (poz === 1) rowne([t.a.d, t.b.d].sort().join(), '2,4', 'poziom 1: połowa i ćwiartka');
+            }
+          });
+        });
+      });
+
+      test('ułamki: karty, podpowiedzi z rysunkiem, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('ulamki', { poziom: poz, liczba: 10 }));
+          rowne(s.zadania.length, 10);
+          s.zadania.forEach(function (t, nr) {
+            bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+            ok(!/[½⅓¼]/.test(t.mowa), 'mowa bez symboli: ' + t.mowa);
+            var k = Zagadki.karta(t, nr);
+            var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.ul-klik') ? 1 : 0);
+            rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i kawałki = pola');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj + ' odpowiedź');
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 2, t.rodzaj + ': kroki');
+            ok(hp.kroki.some(function (x) { return x.rys; }), t.rodzaj + ': rysunek');
+            hp.kroki.forEach(function (x) {
+              bezBledow(x.tekst, t.rodzaj); x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek ' + t.rodzaj); }
+            });
+          });
+          s.zadania.forEach(function (t, nr) {
+            if (t.rodzaj === 'u-zamaluj') { t.zazn = Ul.grupa0(t.o, t.d); Session.ustawPole(s, nr, 0, Ul.wartoscZamalowania(t)); } else rozwiaz(s, nr);
+          });
+          var w = Session.sprawdz(s);
+          ok(w.koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+        });
+      });
+
+      test('ułamki – zamaluj: dotykanie kawałków, zła liczba do poprawy, potem dobra', function () {
+        var d = T.def('ulamki');
+        var s = Session.nowa('Test', ustTematu('ulamki', { poziom: 2, liczba: 6, rodzaje: ['u-zamaluj'] }));
+        var t = s.zadania[0], k = Zagadki.karta(t, 0), kaw = function (i) { return k.querySelector('.ul-kaw[data-i="' + i + '"]'); };
+        var klik = function (i) { d.klik({ target: kaw(i) }, t, k); Session.ustawPole(s, 0, 0, Ul.wartoscZamalowania(t)); T.odswiez(k, t); };
+        rowne(k.querySelectorAll('.ul-kaw[data-tm-klik]').length, Ul.ileCzesci(t.o), 'każdy kawałek do dotykania');
+        var P = Ul.ileCzesci(t.o), cel = P / t.d;
+        for (var i = 0; i <= cel; i++) klik(i);   // o jeden za dużo
+        ok(kaw(0).classList.contains('ul-wyb'), 'zamalowany');
+        rowne(t.pola[0].w, cel + 1);
+        klik(cel);
+        rowne(t.pola[0].w, cel, 'drugie dotknięcie zmazuje');
+        klik(cel);
+        s.zadania.forEach(function (x, nr) { if (nr) { x.zazn = Ul.grupa0(x.o, x.d); Session.ustawPole(s, nr, 0, Ul.wartoscZamalowania(x)); } });
+        var w = Session.sprawdz(s);
+        ok(w.zle.indexOf(0) >= 0 && t.doPoprawy, 'za dużo zamalowane – do poprawy');
+        klik(cel);
+        rowne(t.pola[0].w, cel, 'dobra liczba kawałków');
+        w = Session.sprawdz(s);
+        ok(t.rozwiazane && w.koniec, 'poprawione – koniec');
+        T.odswiez(k, t);
+        rowne(k.querySelectorAll('.ul-kaw.ul-wyb').length, cel, 'zamalowanie zostaje');
+        rowne(k.querySelectorAll('.ul-kaw[data-tm-klik]').length, 0, 'zablokowane');
+      });
+
+      test('ułamki – wydruk: puste obrazki u ucznia, zamalowane w kluczu, karty po 2 w rzędzie', function () {
+        var ark = Druk.przygotuj(ustTematu('ulamki', { liczba: 10, poziom: 3, rodzaje: ['u-zamaluj', 'u-nazwij'] }), { numer: 55 });
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var uczen = kont.querySelector('.kartka'), klucz = kont.querySelector('.kartka-klucz');
+        rowne(uczen.querySelectorAll('.ul-wyb').length, 0, 'u ucznia nic nie zamalowane');
+        var cele = ark[0].zadania.filter(function (t) { return t.rodzaj === 'u-zamaluj'; }).reduce(function (a, t) { return a + t.pola[0].odp; }, 0);
+        ok(cele > 0, 'są zadania „zamaluj”');
+        rowne(klucz.querySelectorAll('.ul-wyb').length, cele, 'klucz: zamalowane kawałki');
+        ok(uczen.textContent.indexOf('Pokoloruj') >= 0, 'na kartce: pokoloruj kredką');
+        rowne(T.liczby(T.def('ulamki')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
+      });
+
+      test('ułamki: zapis ½ ⅓ ¼ i słownie, odpowiedzi w kluczu', function () {
+        rowne([Ul.NAZWY[2].sym, Ul.NAZWY[3].sym, Ul.NAZWY[4].sym], ['½', '⅓', '¼']);
+        rowne([Ul.NAZWY[2].pot, Ul.NAZWY[4].pot, Ul.NAZWY[2].slow], ['połowa', 'ćwiartka', 'jedna druga']);
+        ok(Ul.OPCJE_NAZW[0].indexOf('połowa') > 0 && Ul.OPCJE_NAZW[2].indexOf('ćwiartka') > 0, 'opcje słownie');
+        var t = Ul.GEN['u-zamaluj']({ poziom: 2 });
+        ok(/^zamaluj \d+ (kawałek|kawałki|kawałków|kostkę|kostki|kostek|część|części|jabłko|jabłka|jabłek)$/.test(T.odpowiedzTekst(Object.assign(t, { temat: 'ulamki' }))), T.odpowiedzTekst(t));
+        var svg = Ul.talerze({ n: 12, g: 2, rozdane: true }).svg;
+        rowne((svg.match(/<circle/g) || []).length, 12, 'na talerzach 12 cukierków');
+        rowne((Ul.talerze({ n: 12, g: 3, rozdane: true }).svg.match(/<rect/g) || []).length, 3, '3 talerze');
       });
     }
 

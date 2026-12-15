@@ -1299,6 +1299,40 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .kartka .geo-kom { border-color: #999; }
 .kartka .geo-kom.geo-dana, .kartka .geo-kom.geo-wyb, .kartka .geo-os { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
+
+/* ---------- 🔢 Liczby i ich własności (js/liczby.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */
+.formularz.tryb-temat[data-temat="liczby"] .karta-temat[data-temat="liczby"] { display: block; }
+.lista-zadan.lista-temat-liczby { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista-zadan.lista-temat-liczby { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lb-rys { display: flex; justify-content: center; width: 100%; }
+.lb-svg { max-width: 100%; height: auto; display: block; }
+.lb-os-svg { width: 520px; }
+.lb-os-klik { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.lb-gotowe .lb-os-klik { cursor: default; }
+.lb-znacznik { transition: transform .15s ease; }
+@media (prefers-reduced-motion: reduce) { .lb-znacznik { transition: none; } }
+.lb-kroki { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: -4px; }
+.lb-krok { min-width: 46px; min-height: 40px; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+.lb-krok-info { font-size: .85rem; color: #5b6475; }
+.lb-gotowe .lb-kroki { display: none; }
+.lb-liczba { font-size: 2.6rem; font-weight: 800; color: var(--glowny-ciemny, #1f4fa8); line-height: 1.1; }
+.lb-opcje-liczby { grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
+.lb-opcje-liczby .opcja.tm-opcja { font-size: 1.5rem; font-weight: 700; min-height: 50px; }
+.lb-ciag { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 3px; font-size: 1.5rem; font-weight: 700; }
+.lb-wyraz { min-width: 1.4em; text-align: center; }
+.lb-przecinek { color: #8a93a6; margin-right: 2px; }
+.lb-ciag .odp.tm-pole { width: 2.3em; height: 1.5em; font-size: 1.5rem; }
+.lb-zaokr { font-size: 1.9rem; gap: 6px 10px; }
+.lb-zaokr .odp.tm-pole { font-size: 1.7rem; }
+.lb-luka { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6em; padding: 0 .2em; border: 2px dashed #aab4c5; border-radius: 10px; color: var(--glowny-ciemny); }
+.lb-odp .odp.tm-pole { width: 2.6em; }
+@media (max-width: 420px) { .lb-ciag { font-size: 1.3rem; } .lb-ciag .odp.tm-pole { font-size: 1.3rem; } .lb-liczba { font-size: 2.2rem; } }
+.kartka .dr-zagadki.dr-temat-liczby { grid-template-columns: repeat(2, 1fr); }
+.kartka .lb-svg { width: 100%; }
+.kartka .lb-ciag { font-size: 1.25rem; }
+.kartka .lb-liczba { font-size: 1.8rem; color: #111; }
+.kartka .lb-luka { border-color: #888; }
+
 /* ---------- 📊 Odczytywanie danych (js/wykresy.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */
 .formularz.tryb-temat[data-temat="wykresy"] .karta-temat[data-temat="wykresy"] { display: block; }
 .lista-zadan.lista-temat-wykresy { grid-template-columns: minmax(0, 1fr); }
@@ -1326,9 +1360,47 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .wy-wiersz .odp.tm-pole { width: 1.9em; height: 1.35em; font-size: 1.6rem; }
 .kartka .dr-zagadki.dr-temat-wykresy { grid-template-columns: repeat(2, 1fr); }
 .kartka .wy-svg { max-width: 100%; }
-.kartka .wy-svg-slupki { width: 280px; }
-.kartka .wy-svg-pikto { width: 280px; }
-.kartka .wy-svg-tabela { width: 260px; }
+.kartka .wy-svg-slupki { width: 100%; max-width: 420px; }
+.kartka .wy-svg-pikto { width: 100%; max-width: 420px; }
+.kartka .wy-svg-tabela { width: 100%; max-width: 420px; }
 .kartka .wy-tab { max-width: 300px; font-size: .9rem; }
 .kartka .wy-ster { display: none; }
 .kartka .wy-nagl, .kartka .wy-metka, .kartka .wy-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ---------- 🍕 Ułamki (js/ulamki.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */
+.formularz.tryb-temat[data-temat="ulamki"] .karta-temat[data-temat="ulamki"] { display: block; }
+.lista-zadan.lista-temat-ulamki { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista-zadan.lista-temat-ulamki { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ul-rys { display: flex; justify-content: center; width: 100%; }
+.ul-svg { width: var(--ul-w, 300px); max-width: 100%; height: auto; display: block; }   /* --ul-w ustawia ulamki.js wg rysunku */
+.ul-klik { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ul-klik .ul-kaw { cursor: pointer; outline: none; }
+.ul-klik .ul-kaw.ul-gotowe { cursor: default; }
+@media (hover: hover) { .ul-klik .ul-kaw[data-tm-klik]:hover .ul-j { fill: #ffe6a8; } }
+.ul-svg .ul-kaw.ul-wyb .ul-j, .ul-svg .ul-kaw.ul-wyb:hover .ul-j { fill: var(--ul-zam); }
+.ul-klik .ul-kaw:focus-visible .ul-j { stroke: #2b59c3; stroke-width: 5; }
+.ul-info { margin: 0; font-size: .9rem; color: #5b6475; text-align: center; }
+.ul-odp { gap: 8px 12px; }
+.ul-et { font-size: 1.3rem; font-weight: 700; }
+.tm-opcje-ul { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 460px; }
+.tm-opcje-ul .opcja.tm-opcja { display: block; white-space: pre-line; font-size: .95rem; line-height: 1.25; padding: 6px 4px; }
+.tm-opcje-ul .opcja.tm-opcja::first-line { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+.tm-opcje-ul2 { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 460px; }
+.tm-opcje-ul2.ul-op3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tm-opcje-ul2 .opcja.tm-opcja { min-height: 52px; }
+.tm-opcje-ul-znak { grid-template-columns: repeat(3, 4rem); justify-content: center; }
+.tm-opcje-ul-znak .opcja.tm-opcja { font-size: 2rem; font-weight: 800; }
+.ul-wzor { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 2.6rem; font-weight: 800; flex-wrap: wrap; }
+.ul-kratka { display: inline-flex; align-items: center; justify-content: center; width: 3.2rem; height: 3.2rem; border: 3px dashed #8a93a6; border-radius: 10px; color: #8a93a6; font-size: 2rem; }
+@media (max-width: 520px) {
+  .tm-opcje-ul .opcja.tm-opcja { font-size: .82rem; }
+  .tm-opcje-ul2.ul-op3 { grid-template-columns: 1fr; }
+  .ul-wzor { font-size: 2.2rem; }
+}
+.kartka .dr-zagadki.dr-temat-ulamki { grid-template-columns: repeat(2, 1fr); }
+.kartka .ul-svg { width: calc(var(--ul-w, 300px) * .72); max-width: 100%; }
+.kartka .tm-opcje-ul .opcja.tm-opcja { font-size: .8rem; }
+.kartka .tm-opcje-ul .opcja.tm-opcja::first-line { font-size: 1.4rem; }
+.kartka .ul-wzor { font-size: 1.8rem; }
+.kartka .ul-kratka { width: 2.4rem; height: 2.4rem; font-size: 1.4rem; }
+.kartka .ul-svg, .kartka .tm-opcja { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
