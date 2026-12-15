@@ -1298,3 +1298,37 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .kartka .geo-siatka { --kom: 6mm; }
 .kartka .geo-kom { border-color: #999; }
 .kartka .geo-kom.geo-dana, .kartka .geo-kom.geo-wyb, .kartka .geo-os { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ---------- 📊 Odczytywanie danych (js/wykresy.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */
+.formularz.tryb-temat[data-temat="wykresy"] .karta-temat[data-temat="wykresy"] { display: block; }
+.lista-zadan.lista-temat-wykresy { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista-zadan.lista-temat-wykresy { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wy-rys { display: flex; justify-content: center; width: 100%; }
+.wy-svg { max-width: 100%; height: auto; display: block; }
+.wy-svg-slupki { width: 440px; }
+.wy-svg-pikto { width: 430px; }
+.wy-svg-tabela { width: 400px; }
+.wy-svg-rysuj { touch-action: none; user-select: none; -webkit-user-select: none; }
+.wy-svg-rysuj .wy-kol { cursor: pointer; }
+.wy-svg-rysuj .wy-kol:focus-visible { outline: none; stroke: #2b59c3; stroke-width: 3; }
+.wy-ster { display: flex; justify-content: center; gap: 12px; }
+.wy-zm { min-width: 6.5rem; font-weight: 700; }
+.wy-metka { display: inline-flex; align-items: center; gap: 8px; background: #fff6d6; border: 2px solid #f0d27a; border-radius: 10px; padding: 4px 14px; font-size: 1.25rem; font-weight: 700; }
+.wy-metka-l { font-size: 1.5rem; }
+.wy-kreski { display: block; max-width: 100%; height: auto; }
+.tm-opcje-wy { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 360px; margin-left: auto; margin-right: auto; }
+.tm-opcje-wy .opcja.tm-opcja { font-size: 1.1rem; min-height: 46px; }
+.wy-tab { width: 100%; max-width: 380px; border: 2px solid #232a36; border-radius: 4px; }
+.wy-tytul { text-align: center; font-weight: 700; padding: 4px 6px; }
+.wy-wiersz { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) auto; align-items: center; gap: 6px; border-top: 1.3px solid #232a36; padding: 4px 8px; font-weight: 700; }
+.wy-nagl { background: #e8eef9; font-size: .9rem; }
+.wy-et { font-size: 1.05rem; }
+.wy-wiersz .odp.tm-pole { width: 1.9em; height: 1.35em; font-size: 1.6rem; }
+.kartka .dr-zagadki.dr-temat-wykresy { grid-template-columns: repeat(2, 1fr); }
+.kartka .wy-svg { max-width: 100%; }
+.kartka .wy-svg-slupki { width: 280px; }
+.kartka .wy-svg-pikto { width: 280px; }
+.kartka .wy-svg-tabela { width: 260px; }
+.kartka .wy-tab { max-width: 300px; font-size: .9rem; }
+.kartka .wy-ster { display: none; }
+.kartka .wy-nagl, .kartka .wy-metka, .kartka .wy-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

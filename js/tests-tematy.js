@@ -899,6 +899,135 @@
     }
 
     // ------------------------------------------------------------------
+    if (window.Wykresy) {
+      grupa('Tematy: 📊 odczytywanie danych (js/wykresy.js)');
+      var Wy = Wykresy;
+
+      test('dane: odpowiedź zgadza się z wykresem, skala i obrazki pasują do poziomu', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wszystkie('wykresy', poz, function (t, r) {
+            odpOk(t);
+            var d = t.d, w = d.wart;
+            ok(d.kat.length >= 3 && d.kat.length === w.length, 'kategorie i wartości');
+            rowne(w.filter(function (v, i) { return w.indexOf(v) === i; }).length, w.length, 'wartości różne – najwięcej i najmniej jednoznaczne');
+            ok(w.every(function (v) { return v > 0 && v <= d.M; }), 'wartości mieszczą się na osi: ' + w + ' / ' + d.M);
+            var m = Wy.MOTYWY[d.motyw];
+            if (m.suma) ok(Wy.MOTYWY[d.motyw].suma >= w.reduce(function (a, b) { return a + b; }, 0), 'pogoda: najwyżej 30 dni');
+            if (d.typ === 'slupki') {
+              ok(d.M / d.s <= 10, 'najwyżej 10 kresek na osi');
+              if (poz === 1) rowne(d.s, 1, 'proste: skala co 1');
+              if (poz === 2 && r === 'w-slupki') ok([2, 5].indexOf(d.s) >= 0 && w.every(function (v) { return v % d.s === 0; }), 'średnie: co 2 / co 5, słupki na kreskach');
+              if (poz === 3 && r === 'w-slupki' && d.s !== 5) ok(w.some(function (v) { return v % d.s; }), 'trudne: słupek między kreskami');
+              if (r === 'w-slupki' && poz < 3) ok(w.every(function (v) { return v % d.s === 0; }), 'na kreskach');
+            }
+            if (d.typ === 'pikto') {
+              rowne(d.s, { 1: 1, 2: 2 }[poz] || d.s, 'obrazek = ' + d.s);
+              if (poz === 3) ok([5, 10].indexOf(d.s) >= 0, 'trudne: 1 obrazek = 5 albo 10');
+              ok(w.every(function (v) { return v % d.s === 0 && v / d.s <= 8; }), 'całe obrazki, najwyżej 8 w rzędzie');
+            }
+            if (t.pyt === 'ile') rowne(t.pola[0].odp, w[t.a]);
+            if (t.pyt === 'naj') rowne(t.pola[0].odp, w.indexOf(Math.max.apply(null, w)));
+            if (t.pyt === 'najm') rowne(t.pola[0].odp, w.indexOf(Math.min.apply(null, w)));
+            if (t.pyt === 'roz') { rowne(t.pola[0].odp, w[t.a] - w[t.b]); ok(t.pola[0].odp > 0, 'o ile więcej – dodatnie'); }
+            if (t.pyt === 'raz') rowne(t.pola[0].odp, w[t.a] + w[t.b]);
+            if (t.pyt === 'wsz') rowne(t.pola[0].odp, w.reduce(function (a, b) { return a + b; }, 0));
+            if (poz === 1) ok(['roz', 'raz', 'wsz'].indexOf(t.pyt) < 0, 'proste: tylko ile i najwięcej / najmniej');
+            if (t.wariant === 'kreski') rowne(t.pola.map(function (p) { return p.odp; }), w, 'kreski → tabela');
+            if (t.wariant === 'slupek') { rowne(t.pola[0].odp, w[d.brak]); ok(w[d.brak] % d.s === 0, 'słupek do dorysowania kończy się na kresce'); }
+            ok(t.polecenie.indexOf('undefined') < 0 && /[?.]$/.test(t.polecenie), t.polecenie);
+          });
+        });
+      });
+
+      test('dane: karty, podpowiedzi krok po kroku z rysunkiem, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('wykresy', { poziom: poz, liczba: 10 }));
+          rowne(s.zadania.length, 10);
+          s.zadania.forEach(function (t, nr) {
+            bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+            var k = Zagadki.karta(t, nr);
+            var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.wy-kol') ? 1 : 0);
+            rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i słupek = pola');
+            ok(k.querySelector('svg'), 'rysunek na karcie');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj + ' odpowiedź');
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 2, t.rodzaj + ': kroki');
+            ok(hp.kroki.filter(function (x) { return x.rys; }).length >= 2, t.rodzaj + ': rysunki w podpowiedzi');
+            hp.kroki.forEach(function (x) {
+              bezBledow(x.tekst, t.rodzaj); x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek ' + t.rodzaj); }
+            });
+            if (t.d.typ === 'slupki' && t.rodzaj === 'w-slupki') ok(hp.kroki[0].tekst.indexOf('skal') >= 0, 'najpierw skala');
+            if (t.d.typ === 'pikto') ok(hp.kroki[0].tekst.indexOf('legend') >= 0, 'najpierw legenda');
+            if (t.pyt === 'roz') ok(hp.kroki.some(function (x) { return x.zapis.some(function (z) { return z.indexOf('−') > 0; }); }), 'o ile więcej = odejmowanie');
+            if (t.pyt === 'raz') ok(hp.kroki.some(function (x) { return x.zapis.some(function (z) { return z.indexOf('+') > 0; }); }), 'ile razem = dodawanie');
+          });
+          s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+          var w = Session.sprawdz(s);
+          ok(w.koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+          rowne(s.zadania.filter(function (t) { return t.punkty === 1; }).length, 10, 'punkt za każde zadanie');
+        });
+      });
+
+      test('dane: podświetlenie w podpowiedzi – słupek, linia do osi, klamra „o ile więcej”', function () {
+        var d = { typ: 'slupki', tytul: 'T', kolL: 'L', kolN: 'N', jedn: ['dziecko', 'dzieci', 'dzieci'], kat: [{ et: 'a', ik: '' }, { et: 'b', ik: '' }, { et: 'c', ik: '' }], wart: [7, 4, 10], s: 2, M: 20 };
+        var zwykly = Wy.slupki(d, {}).svg, podsw = Wy.slupki(d, { podsw: [0], linia: [0], osZazn: [6, 8] }).svg, roz = Wy.slupki(d, { roznica: [2, 1] }).svg;
+        ok(podsw.length > zwykly.length && podsw.indexOf('#e0a800') > 0, 'żółte podświetlenie');
+        ok(roz.indexOf('o ile?') > 0, 'klamra różnicy');
+        ok(Wy.slupki(d, { skala: true }).svg.indexOf('>+2<') > 0, 'skala: strzałki „+2”');
+        rowne((zwykly.match(/class="wy-slupek"/g) || []).length, 3, 'trzy słupki');
+        rowne(Wy.kreski(0, 0, 13, 20).w, 2 * 40 + 3 * 7, '13 = dwie piątki i 3 kreski');
+        ok(Wy.tabela({ kat: d.kat, wart: [12, 3, 5], kreski: true, tytul: 'T', kolN: 'N', kolL: 'L' }, { licz: [0] }).svg.indexOf('>10<') > 0, 'liczenie piątkami: 5, 10');
+      });
+
+      test('dane – dorysuj słupek: dotyk ustawia wysokość na kresce, zły do poprawy, potem dobry', function () {
+        var s = null;
+        for (var pr = 0; pr < 40 && !s; pr++) {
+          var x = Session.nowa('Test', ustTematu('wykresy', { poziom: 3, liczba: 6, rodzaje: ['w-uzupelnij'] }));
+          if (x.zadania.some(function (t) { return t.wariant === 'slupek'; })) s = x;
+        }
+        ok(s, 'jest zadanie ze słupkiem');
+        var nr = s.zadania.map(function (t) { return t.wariant; }).indexOf('slupek'), t = s.zadania[nr], d = t.d, k = Zagadki.karta(t, nr);
+        {
+          ok(k.querySelector('.wy-kol'), 'pusta kolumna do dotykania');
+          rowne(Wy.ustawSlupek(t, k, d.s * 1.4, s), d.s, 'zaokrągla do kreski');
+          rowne(t.pola[0].w, d.s);
+          var zla = d.wart[d.brak] === d.s ? 2 * d.s : d.s;
+          Wy.ustawSlupek(t, k, zla, s);
+          T.def('wykresy').klik({ target: k.querySelector('.wy-zm[data-wy="1"]'), type: 'click' }, t, k);
+          rowne(t.pola[0].w, zla + d.s, '▲ – o jedną kreskę wyżej');
+          Wy.ustawSlupek(t, k, zla, s);
+          s.zadania.forEach(function (x, j) { if (j !== nr) rozwiaz(s, j); });
+          var w = Session.sprawdz(s);
+          ok(w.zle.indexOf(nr) >= 0 && t.doPoprawy, 'zły słupek – do poprawy');
+          T.odswiez(k, t);
+          ok(k.querySelector('.wy-svg-rysuj').innerHTML.indexOf('#d64545') > 0, 'zły słupek na czerwono');
+          Wy.ustawSlupek(t, k, d.wart[d.brak], s);
+          w = Session.sprawdz(s);
+          ok(t.rozwiazane && w.koniec, 'poprawiony – koniec');
+          T.odswiez(k, t);
+          ok(!k.querySelector('.wy-kol'), 'po rozwiązaniu zablokowane');
+        }
+      });
+
+      test('dane – wydruk: pusta kolumna u ucznia, słupek i liczby w kluczu, pełne rzędy po 2 karty', function () {
+        var ark = Druk.przygotuj(ustTematu('wykresy', { liczba: 10, poziom: 3 }), { numer: 99 });
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var uczen = kont.querySelector('.kartka'), klucz = kont.querySelector('.kartka-klucz');
+        rowne(uczen.querySelectorAll('.tm-karta').length, 10);
+        rowne(uczen.querySelectorAll('.tm-karta button').length, 0, 'bez przycisków');
+        var sl = ark[0].zadania.filter(function (t) { return t.wariant === 'slupek'; }).length;
+        rowne(uczen.querySelectorAll('.wy-svg-rysuj .wy-slupek').length, sl * (ark[0].zadania.filter(function (t) { return t.wariant === 'slupek'; })[0] ? ark[0].zadania.filter(function (t) { return t.wariant === 'slupek'; })[0].d.kat.length - 1 : 0), 'u ucznia brak słupka');
+        if (sl) rowne(klucz.querySelectorAll('.wy-svg-rysuj .wy-slupek').length, sl * ark[0].zadania.filter(function (t) { return t.wariant === 'slupek'; })[0].d.kat.length, 'w kluczu słupek dorysowany');
+        rowne(T.liczby(T.def('wykresy')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
+        ok(T.def('wykresy').poziomy[1].nazwa === 'Proste' && T.def('wykresy').poziomy[2].nazwa === 'Średnie', 'poziomy bez numerów klas');
+        ok(!/klas/.test(JSON.stringify(T.def('wykresy').poziomy)), 'bez „klasa” w opisie poziomów');
+      });
+    }
+
+    // ------------------------------------------------------------------
     grupa('Tematy: formularz i wydruk');
 
     test('formularz: karta każdego tematu, zapis i odczyt ustawień, błąd bez rodzaju', function () {
