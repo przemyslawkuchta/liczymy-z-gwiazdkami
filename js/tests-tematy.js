@@ -1014,6 +1014,128 @@
     }
 
     // ------------------------------------------------------------------
+    if (window.Termometr) {
+      grupa('Tematy: 🌡️ termometr (js/termometr.js)');
+      var TRt = Termometr;
+      var bezMinusa = function (s, co) { ok(!/[−-]\s?\d/.test(String(s)), (co || '') + ': liczba ujemna w treści – ' + s); };
+
+      test('termometr: odpowiedzi poprawne, temperatury na kreskach skali, mróz tylko słowami', function () {
+        [1, 2, 3].forEach(function (poz) {
+          Object.keys(T.def('termometr').rodzaje).forEach(function (r) {
+            wiele('termometr', poz, r, 80).forEach(function (t) {
+              var s = t.s;
+              bezMinusa(t.polecenie, t.klucz); bezMinusa(t.mowa, t.klucz); bezMinusa(t.polecenieDruk || '', t.klucz);
+              t.pola.forEach(function (p) { ok(p.odp === Math.round(p.odp) && (r === 'tr-ustaw' || p.odp >= 0), t.klucz + ': odpowiedź ' + p.odp); });
+              ok(poz === 3 || r === 'tr-mroz' || s.od === 0, t.klucz + ': poziom 1–2 bez mrozu (poza „mróz czy ciepło”)');
+              ok(s.krok === (poz === 1 ? 1 : poz === 2 ? 2 : s.krok), 'krok skali poziomu');
+              var naSkali = function (v) { return v > s.od && v < s.do && v % s.krok === 0 && v !== 0; };
+              if (r === 'tr-odczyt' || (r === 'tr-mroz' && t.wariant === 'czytaj')) {
+                ok(naSkali(t.v), 'temperatura na kresce: ' + t.v);
+                rowne(t.pola[0].odp, Math.abs(t.v));
+                if (t.znakowe) rowne(t.pola[1].odp, t.v < 0 ? 1 : 0, 'ciepła / mrozu');
+              }
+              if (r === 'tr-ustaw') { ok(naSkali(t.v), 'cel na kresce'); rowne(t.pola[0].odp, t.v); ok(t.v < 0 ? t.polecenie.indexOf('mrozu') >= 0 : /stop(ień|nie|ni)/.test(t.polecenie), t.polecenie); }
+              if (r === 'tr-mroz' && t.wariant === 'ktory') {
+                rowne(t.wart[t.pola[0].odp], -t.n, 'dobry termometr pokazuje mróz');
+                ok(t.wart.indexOf(t.n) >= 0, 'pułapka: tyle samo stopni ciepła');
+                ok(t.wart.every(naSkali), 'trzy różne termometry na skali');
+                rowne(t.wart.filter(function (v, j) { return t.wart.indexOf(v) === j; }).length, 3);
+              }
+              if (r === 'tr-porownaj') {
+                ok(naSkali(t.a) && naSkali(t.b) && Math.abs(t.a - t.b) >= 2 * s.krok, 'dwie różne temperatury');
+                rowne([t.a, t.b][t.pola[0].odp], Math.max(t.a, t.b), 'cieplej tam, gdzie wyżej');
+                rowne(t.pola[1].odp, Math.abs(t.a - t.b), 'o ile stopni');
+              }
+              if (r === 'tr-zmiana') {
+                ok(naSkali(t.a) && naSkali(t.e), 'start i koniec na skali: ' + t.polecenie);
+                if (/oile/.test(t.wariant)) rowne(t.pola[0].odp, t.e - t.a, t.polecenie); else rowne(t.pola[0].odp, Math.abs(t.e), t.polecenie);
+                if (poz === 3) ok(t.a * t.e < 0, 'poziom 3: przez zero – ' + t.polecenie);
+                else ok(t.a > 0 && t.e > 0, 'poziom 1–2: bez mrozu');
+              }
+            });
+          });
+        });
+      });
+
+      test('termometr: karty, podpowiedzi krok po kroku z rysunkiem, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('termometr', { poziom: poz, liczba: 12 }));
+          rowne(s.zadania.length, 12);
+          s.zadania.forEach(function (t, nr) {
+            var k = Zagadki.karta(t, nr);
+            var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.tr-klik') ? 1 : 0);
+            rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i słupek = pola');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            ok(!/>-\d/.test(k.innerHTML), t.rodzaj + ': podpisy termometru bez minusa');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj);
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 3, t.rodzaj + ': co najmniej 3 kroki');
+            ok(hp.kroki.filter(function (x) { return x.rys; }).length >= 2, t.rodzaj + ': rysunki');
+            hp.kroki.forEach(function (x) {
+              ok(x.tekst.length > 20, 'krok coś tłumaczy: ' + x.tekst);
+              bezBledow(x.tekst, t.rodzaj); bezMinusa(x.tekst, t.rodzaj);
+              x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); ok(!/(^|[^\d ] ?)[−-]\d/.test(z), 'zapis bez liczby ujemnej: ' + z); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek'); ok(!/>-\d/.test(svg), 'rysunek bez minusa'); }
+            });
+          });
+          s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+          ok(Session.sprawdz(s).koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+        });
+      });
+
+      test('termometr – podpowiedzi: skala co 2, liczenie pod zerem w dół, przez zero dodajemy', function () {
+        var d = T.def('termometr');
+        var t2 = { rodzaj: 'tr-odczyt', s: { od: 0, do: 40, krok: 2, co: 10 }, v: 26, pola: [{ odp: 26 }] };
+        var h = d.podpowiedz(t2);
+        ok(h.kroki[0].tekst.indexOf('2 stopnie, a nie 1') >= 0, 'skala co 2: ' + h.kroki[0].tekst);
+        ok(h.kroki.some(function (x) { return x.zapis.indexOf('30 − 4 = ?') >= 0 || x.zapis.indexOf('20 + 6 = ?') >= 0; }), 'liczenie od podpisu');
+        var tm = { rodzaj: 'tr-mroz', wariant: 'czytaj', znakowe: true, s: { od: -10, do: 10, krok: 1, co: 5 }, v: -7, pola: [{ odp: 7 }, { odp: 1 }] };
+        h = d.podpowiedz(tm);
+        ok(h.kroki.some(function (x) { return /POD zerem/.test(x.tekst); }), 'mróz pod zerem');
+        ok(h.kroki.some(function (x) { return x.zapis.indexOf('5 + 2 = ?') >= 0; }), 'od podpisu 5 w dół: 5 + 2');
+        var tz = { rodzaj: 'tr-zmiana', wariant: 'oile0', s: { od: -10, do: 20, krok: 1, co: 5 }, a: -3, e: 4, d: 7, start: 'rano', koniec: 'poł.', polecenie: 'x', pola: [{ odp: 7 }] };
+        h = d.podpowiedz(tz);
+        ok(h.kroki.some(function (x) { return x.zapis.indexOf('3 + 4 = ?') >= 0; }), 'przez zero: 3 + 4');
+        var tp = { rodzaj: 'tr-porownaj', s: { od: -20, do: 30, krok: 2, co: 10 }, a: -12, b: -4, para: TRt.PARY[0], pola: [{ odp: 1 }, { odp: 8 }] };
+        h = d.podpowiedz(tp);
+        ok(/CIEPLEJ niż/.test(h.kroki[0].tekst), 'mróz: mniej stopni mrozu to cieplej');
+        ok(h.kroki.some(function (x) { return x.zapis.indexOf('12 − 4 = ?') >= 0; }), 'dwa mrozy: 12 − 4');
+        var svg = TRt.rys({ od: -10, do: 10, krok: 1, co: 5, t: -3 }).svg;
+        ok(svg.indexOf('mróz') >= 0 && svg.indexOf('ciepło') >= 0, 'pola „mróz” i „ciepło” podpisane słowami');
+        ok(!/>-\d/.test(svg), 'pod zerem podpisy bez minusa');
+      });
+
+      test('termometr – słupek: dotknięcie wybiera kreskę, przyciski ▲ ▼, klucz ze słupkiem', function () {
+        var d = T.def('termometr');
+        var t = d.generuj('tr-ustaw', T.ustawienia('termometr', { poziom: 1 }));
+        t.temat = 'termometr'; t.zagadka = true; t.pola.forEach(function (p) { p.w = null; p.zle = false; p.dobre = false; p.wyk = []; });
+        var g = TRt.geo(t.s);
+        rowne(TRt.wartoscZY(t, g.y(7) + 3), 7, 'blisko kreski 7');
+        rowne(TRt.wartoscZY(t, -100), t.s.do, 'nad termometrem – góra skali');
+        rowne(TRt.wartoscZY(t, 9999), t.s.od, 'pod termometrem – dół skali');
+        var k = Zagadki.karta(t, 0);
+        ok(k.querySelector('.tr-klik').classList.contains('tr-nieruszone'), 'na początku słupek pusty');
+        d.klik({ target: k.querySelector('[data-krok="1"]') }, t, k);
+        rowne(t.pola[0].w, t.s.od + t.s.krok, '▲ z pustego: pierwsza kreska');
+        d.klik({ target: k.querySelector('[data-krok="1"]') }, t, k);
+        d.klik({ target: k.querySelector('[data-krok="-1"]') }, t, k);
+        rowne(t.pola[0].w, t.s.od + t.s.krok, '▼ o jedną kreskę');
+        T.odswiez(k, t);
+        rowne(+k.querySelector('.tr-slupek').getAttribute('y'), Math.round(g.y(t.pola[0].w) * 10) / 10, 'słupek przy kresce');
+        var ark = Druk.przygotuj(ustTematu('termometr', { liczba: 9, poziom: 3, rodzaje: ['tr-ustaw'] }), { numer: 7 }), kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var yUcz = [].map.call(kont.querySelector('.kartka').querySelectorAll('.tr-slupek'), function (r) { return +r.getAttribute('y'); });
+        var yKl = [].map.call(kont.querySelector('.kartka-klucz').querySelectorAll('.tr-slupek'), function (r) { return +r.getAttribute('y'); });
+        rowne(yUcz.length, 9, 'na kartce 9 termometrów');
+        ok(yUcz.every(function (y, j) { return y > yKl[j]; }), 'u ucznia słupki puste, w kluczu – do właściwej kreski');
+        ark[0].zadania.forEach(function (z, j) { rowne(yKl[j], Math.round(TRt.geo(z.s).y(z.pola[0].odp) * 10) / 10, 'klucz: ' + z.polecenie); });
+        rowne(T.liczby(d), [6, 9, 12], 'pełne rzędy po 3 karty');
+        ok(T.KOLEJNOSC_DZIALOW.indexOf('btn-temat-termometr') === T.KOLEJNOSC_DZIALOW.indexOf('btn-temat-ulamki') + 1, 'kafelek po ułamkach (koniec klasy 2)');
+        ok(window.Lekcje && Lekcje.wDziale('termometr').length >= 3, 'lekcje „Termometr”');
+      });
+    }
+
+    // ------------------------------------------------------------------
     if (window.Wykresy) {
       grupa('Tematy: 📊 odczytywanie danych (js/wykresy.js)');
       var Wy = Wykresy;

@@ -1509,3 +1509,43 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .kartka .wz-zbior-paski .wz-por { padding: 2px 34px 2px 4px; }
 .kartka .tm-wzory .wz-svg, .kartka .wz-pudlo, .kartka .wz-np { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .kartka .wz-luka.wz-aktywna { box-shadow: none; }
+
+/* ---------- 🌡️ Termometr (js/termometr.js) – karty po 3 w rzędzie (szeroki ekran i kartka), na telefonie jedna pod drugą ---------- */
+.formularz.tryb-temat[data-temat="termometr"] .karta-temat[data-temat="termometr"] { display: block; }
+.lista-zadan.lista-temat-termometr { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .lista-zadan.lista-temat-termometr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .lista-zadan.lista-temat-termometr { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 600px) { .lista-temat-termometr .tm-polecenie-wiersz { min-height: 4.9rem; align-items: center; } }
+.tr-rys { display: flex; justify-content: center; width: 100%; }
+.tr-svg { max-width: 100%; height: auto; display: block; }
+.tr-svg-1 { width: 150px; }
+.tr-svg-znaki { width: 200px; }
+.tr-svg-2 { width: 220px; }
+.tr-svg-3 { width: 300px; }
+.tr-klik { cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tr-kroki { user-select: none; -webkit-user-select: none; }
+.tr-klik .tr-slupek, .tr-klik .tr-uchwyt { transition: y .12s ease, height .12s ease, cy .12s ease; }
+.tr-ciagnie .tr-slupek, .tr-ciagnie .tr-uchwyt { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tr-klik .tr-slupek, .tr-klik .tr-uchwyt { transition: none; } }
+.tr-nieruszone .tr-uchwyt { stroke-dasharray: 4 3; }
+.tr-zle .tr-uchwyt { stroke: #8e5cc9; }
+.tr-gotowe .tr-klik { cursor: default; }
+.tr-gotowe .tr-uchwyt { display: none; }
+.tr-kroki { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px; }
+.tr-krok { min-width: 46px; min-height: 40px; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+.tr-krok-info { font-size: .85rem; color: #5b6475; }
+.tr-gotowe .tr-kroki { display: none; }
+.tr-odp { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tr-odp .odp.tm-pole { width: 2.4em; }
+.tr-st { font-size: 1.35rem; font-weight: 700; }
+.tr-opcje { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 300px; margin-left: auto; margin-right: auto; }
+.tr-opcje-3 { grid-template-columns: repeat(3, 1fr); max-width: 260px; }
+.tr-opcje .opcja.tm-opcja { font-size: 1.05rem; min-height: 44px; }
+.tr-opcje-3 .opcja.tm-opcja { font-size: 1.4rem; font-weight: 800; }
+.kartka .dr-zagadki.dr-temat-termometr { grid-template-columns: repeat(3, 1fr); }
+/* na kartce wszystkie termometry tej samej wysokości (szerokość z proporcji rysunku) */
+.kartka .tr-svg { width: auto; height: 56mm; max-width: 100%; }
+.kartka .tr-uchwyt { display: none; }
+.kartka .tr-st { font-size: 1.1rem; }
+.kartka .tr-opcje .opcja.tm-opcja { font-size: .9rem; min-height: 0; }
+.kartka .tr-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

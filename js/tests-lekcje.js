@@ -41,6 +41,7 @@
       if (r.typ === 'lk-piktogram') return r.wiersze[p.i].n * r.klucz;
       if (r.typ === 'lk-tabela') return r.wiersze[p.i][1];
       if (r.typ === 'lk-wykres') return r.dane[p.i].v;
+      if (r.typ === 'tm-termo') return Math.abs(r.t);   // termometr: stopnie (mróz bez minusa)
       if (r.typ === 'tm-wz') {   // wzory: policz w pudełku / miejsce w kolejce / numer obrazka, z którym rytm się powtarza
         if (p.licz) return r.el.filter(function (x) { return x[p.licz.c] === p.licz.v; }).length;
         var wart = function (x) { return x.pasek || x.r || 1; };

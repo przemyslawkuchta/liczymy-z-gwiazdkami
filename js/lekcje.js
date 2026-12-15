@@ -32,7 +32,8 @@
     { id: 'mnozenie', nazwa: 'Mnożenie', ikona: '✖️' },
     { id: 'tabliczka', nazwa: 'Mistrz tabliczki – sztuczki', ikona: '🏅' },
     { id: 'dzielenie', nazwa: 'Dzielenie', ikona: '➗' },
-    { id: 'ulamki', nazwa: 'Ułamki', ikona: '🍕' }
+    { id: 'ulamki', nazwa: 'Ułamki', ikona: '🍕' },
+    { id: 'termometr', nazwa: 'Termometr', ikona: '🌡️' }
   ];
   // klasy lekcji czterech działań (nowe lekcje mają kl w danych)
   var KLASY = {
@@ -1281,6 +1282,128 @@
     }
   });
 
+  // ============ TERMOMETR (termometr.js rysuje scenę „tm-termo”) ============
+  // Bez liczb ujemnych: pod zerem podpisy są niebieskie i bez minusa, w treści – „stopnie mrozu”.
+
+  var TER1 = { od: 0, do: 20, krok: 1, co: 5 }, TER2 = { od: 0, do: 40, krok: 2, co: 10 }, TERM = { od: -10, do: 10, krok: 1, co: 5 };
+  function ter(skala, o) { var s = sc('tm-termo', { od: skala.od, do: skala.do, krok: skala.krok, co: skala.co, t: null }); if (o) for (var x in o) s[x] = o[x]; return s; }
+  function terKilka(skala, lista) { return sc('tm-termo', { skala: 1.2, lista: lista.map(function (o) { var s = ter(skala, o); delete s.typ; return s; }) }); }
+  // skoki co jedną kreskę od z do na (łuki przy rurce)
+  function terSkoki(skala, z, na) { var t = [], kr = na > z ? skala.krok : -skala.krok; for (var v = z; v !== na; v += kr) t.push({ z: v, na: v + kr }); return t; }
+  function terStopnie(n) { return n + ' ' + Odmiana.odm(n, 'stopień', 'stopnie', 'stopni'); }
+  function terByly(n) { return Odmiana.odm(n, 'był', 'były', 'było'); }
+
+  lekcja({
+    id: 'tr-czytam', dzial: 'termometr', kl: 2, nazwa: 'Termometr – jak go czytać?', krotko: 'Patrz na czubek słupka.',
+    regula: 'Najpierw sprawdzam, co ile są kreski. Potem patrzę na czubek czerwonego słupka i liczę kreski od najbliższego podpisu.',
+    obrazek: function () { return ter(TER1, { t: 13, znaki: [{ v: 13, et: 'czubek' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Termometr mierzy temperaturę – mówi, jak jest ciepło albo zimno. Gdy robi się cieplej, czerwony słupek rośnie. Gdy robi się zimniej – maleje.',
+          terKilka(TER1, [{ t: 6, pod: 'rano' }, { t: 15, pod: 'w południe' }])),
+        K('pokaz', 'Temperaturę mierzymy w stopniach. Liczby obok kresek to podpisy: 0, 5, 10, 15, 20. Od 10 do 15 jest 5 małych kroków, więc jedna kreska to 1 stopień.',
+          ter(TER1, { skoki: terSkoki(TER1, 10, 15), grupy: [{ z: 10, na: 15, et: '5°' }] })),
+        K('pokaz', 'Temperaturę odczytujemy zawsze przy CZUBKU słupka – tam, gdzie czerwony słupek się kończy. Nie patrzymy na kulkę na dole.',
+          ter(TER1, { t: 13, znaki: [{ v: 13, et: 'czubek' }] })),
+        K('pokaz', 'Najbliższy podpis to 10. Od niego liczymy kreski w górę: 11, 12, 13. Termometr pokazuje 13 stopni.',
+          ter(TER1, { t: 13, skoki: terSkoki(TER1, 10, 13), znaki: [{ v: 13, et: '13' }] }), ['10 + 3 = 13', '13 stopni, krótko: 13°']),
+        K('zapis', 'Czytanie termometru w trzech krokach.', null, ['1. Co ile są kreski?', '2. Gdzie jest czubek słupka?', '3. Liczę kreski od najbliższego podpisu.']),
+        P('zrob', 'Ile stopni pokazuje ten termometr?', ter(TER1, { t: 8 }), [], 8, { odczyt: true, wybor: [8, 7, 12] }),
+        K('pokaz', 'Częsty błąd: przeczytać podpis, który jest blisko czubka, i nie policzyć kresek. Tu blisko jest podpis 15, ale czubek jest 2 kreski niżej. Liczymy w dół: 14, 13. To 13 stopni, a nie 15.',
+          ter(TER1, { t: 13, skoki: terSkoki(TER1, 15, 13), znaki: [{ v: 13, et: '13' }] })),
+        P('zrob', 'A ten termometr? Policz kreski od najbliższego podpisu.', ter(TER1, { t: 17 }), [], 17, { odczyt: true, wybor: [17, 15, 18] })
+      ];
+    },
+    proba: function (los) {
+      var v;
+      do { v = los1(los, 1, 19); } while (v % 5 === 0);
+      return { zad: 'Ile stopni pokazuje termometr? ?', odp: v, fakt: true, klucz: 'tr1:' + v, rys: ter(TER1, { t: v }) };
+    }
+  });
+
+  lekcja({
+    id: 'tr-skala2', dzial: 'termometr', kl: 2, nazwa: 'Skala co 2 stopnie', krotko: 'Licz stopnie, nie kreski!',
+    regula: 'Gdy od 0 do 10 jest tylko 5 kresek, każda kreska to 2 stopnie. Wtedy liczę dwójkami: 2, 4, 6, 8, 10.',
+    obrazek: function () { return ter(TER2, { skoki: terSkoki(TER2, 0, 10), grupy: [{ z: 0, na: 10, et: '10°' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Nie każdy termometr ma kreski co 1 stopień. Na tym termometrze podpisy są co 10: 0, 10, 20, 30, 40. Kresek jest mniej – trzeba uważać!', ter(TER2, { t: 26 })),
+        K('pokaz', 'Od 0 do 10 jest tylko 5 kroków. Gdyby każda kreska była jednym stopniem, doszlibyśmy do 5, a nie do 10. Więc każda kreska to 2 stopnie.',
+          ter(TER2, { skoki: terSkoki(TER2, 0, 10), grupy: [{ z: 0, na: 10, et: '10°' }] }), ['10 : 5 = 2', 'jedna kreska = 2 stopnie']),
+        K('pokaz', 'Liczymy dwójkami od podpisu 20 w górę: 22, 24, 26. Czubek jest przy 26 – termometr pokazuje 26 stopni.',
+          ter(TER2, { t: 26, skoki: terSkoki(TER2, 20, 26), znaki: [{ v: 26, et: '26' }] }), ['20 + 2 + 2 + 2 = 26']),
+        K('zapis', 'Częsty błąd: policzyć kreski zamiast stopni. Od 20 są 3 kreski – ale to nie 23 stopnie!', null, ['3 kreski × 2 stopnie = 6 stopni', '20 + 6 = 26 – dobrze', '20 + 3 = 23 – źle']),
+        P('zrob', 'Ile stopni pokazuje termometr? Pamiętaj: kreska to 2 stopnie.', ter(TER2, { t: 14 }), [], 14, { odczyt: true, wybor: [14, 12, 16] }),
+        P('zrob', 'A tu? Czubek jest tuż pod podpisem 30.', ter(TER2, { t: 28 }), [], 28, { odczyt: true, wybor: [28, 29, 26] })
+      ];
+    },
+    proba: function (los) {
+      var v;
+      do { v = 2 * los1(los, 1, 19); } while (v % 10 === 0);
+      return { zad: 'Ile stopni pokazuje termometr? Kreska to 2 stopnie. ?', odp: v, fakt: true, klucz: 'tr2:' + v, rys: ter(TER2, { t: v }) };
+    }
+  });
+
+  lekcja({
+    id: 'tr-mroz', dzial: 'termometr', kl: 3, nazwa: 'Mróz – poniżej zera', krotko: 'Pod zerem liczymy w dół.',
+    regula: 'Nad zerem jest ciepło, pod zerem – mróz. Pod zerem liczę od zera w dół: im niżej czubek, tym większy mróz.',
+    obrazek: function () { return ter(TERM, { t: -3, skoki: terSkoki(TERM, 0, -3), znaki: [{ v: -3, et: '3 mrozu' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Zimą bywa tak zimno, że woda zamarza w lód. Wtedy czubek słupka schodzi poniżej zera. Mówimy: jest mróz.',
+          terKilka(TERM, [{ t: 4, pod: 'jesień' }, { t: -4, pod: 'zima' }])),
+        K('pokaz', 'Zero to granica. Nad zerem – ciepło, pod zerem – mróz. Pod zerem podpisy rosną w DÓŁ: 0, 5, 10. Im niżej, tym zimniej.',
+          ter(TERM, { znaki: [{ v: 0, et: 'zero', kol: '#2e7d4f' }] })),
+        K('pokaz', 'Ten czubek jest 3 kreski pod zerem. Od zera liczymy w dół: 1, 2, 3. To 3 stopnie mrozu.',
+          ter(TERM, { t: -3, skoki: terSkoki(TERM, 0, -3), znaki: [{ v: -3, et: '3' }] }), ['3 stopnie mrozu']),
+        K('pokaz', 'Uwaga, pułapka! Ten drugi termometr pokazuje 3 stopnie CIEPŁA – czubek jest 3 kreski NAD zerem. Ta sama liczba, ale zupełnie inna pogoda!',
+          terKilka(TERM, [{ t: 3, pod: 'ciepło' }, { t: -3, pod: 'mróz' }])),
+        K('zapis', 'Jak to powiedzieć i zapisać?', null, ['3 stopnie mrozu – czubek 3 kreski pod zerem', '3 stopnie ciepła – czubek 3 kreski nad zerem', '0 stopni – czubek dokładnie na zerze']),
+        K('pokaz', 'Częsty błąd: pod zerem liczyć w górę, jak przy cieple. Tu czubek jest 2 kreski NAD podpisem 10. Ale pod zerem w górę jest cieplej, więc stopni mrozu ubywa: 9, 8. To 8 stopni mrozu, a nie 12.',
+          ter(TERM, { t: -8, skoki: terSkoki(TERM, -10, -8), znaki: [{ v: -8, et: '8' }] })),
+        P('zrob', 'Ile stopni mrozu pokazuje termometr?', ter(TERM, { t: -6 }), [], 6, { odczyt: true, wybor: [6, 4, 7] }),
+        P('zrob', 'Ciepło czy mróz?', ter(TERM, { t: 7 }), [], 'ciepło', wyb(['ciepło', 'mróz'], { staly: true, poDobrej: 'Brawo! Czubek jest nad zerem – to 7 stopni ciepła.' }))
+      ];
+    },
+    proba: function (los) {
+      var v;
+      do { v = los1(los, 1, 9); } while (v === 5);
+      return { zad: 'Ile stopni mrozu pokazuje termometr? ?', odp: v, fakt: true, klucz: 'trm:' + v, rys: ter(TERM, { t: -v }) };
+    }
+  });
+
+  lekcja({
+    id: 'tr-oile', dzial: 'termometr', kl: 3, nazwa: 'O ile cieplej? Liczymy kreski', krotko: 'Przez zero – do zera i od zera.',
+    regula: 'O ile cieplej, liczę kreski od jednego czubka do drugiego. Gdy przechodzę przez zero, liczę do zera i od zera – i dodaję.',
+    obrazek: function () { return ter(TERM, { znaki: [{ v: -3, et: 'rano' }, { v: 4, et: 'poł.', kol: '#2e7d4f' }], skoki: terSkoki(TERM, -3, 4), grupy: [{ z: -3, na: 0, et: '3', kol: '#2b59c3' }, { z: 0, na: 4, et: '4' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Rano było chłodno, a w południe cieplej. O ile stopni się ociepliło? Termometr pomoże to policzyć.',
+          terKilka(TER1, [{ t: 4, pod: 'rano' }, { t: 11, pod: 'w południe' }])),
+        K('pokaz', 'Zaznaczamy oba czubki na jednym termometrze i liczymy kreski od niższego do wyższego: od 4 do 11 jest 7 kresek.',
+          ter(TER1, { znaki: [{ v: 4, et: 'rano' }, { v: 11, et: 'poł.', kol: '#2e7d4f' }], skoki: terSkoki(TER1, 4, 11), grupy: [{ z: 4, na: 11, et: '7' }] }), ['11 − 4 = 7', 'ociepliło się o 7 stopni']),
+        P('zrob', 'Rano było 6 stopni, a w południe 14 stopni. O ile stopni się ociepliło?', ter(TER1, { znaki: [{ v: 6, et: 'rano' }, { v: 14, et: 'poł.', kol: '#2e7d4f' }] }), ['14 − 6 = ?'], 8, { wybor: [8, 7, 20] }),
+        K('pokaz', 'A teraz przez zero! Rano były 3 stopnie mrozu, w południe 4 stopnie ciepła. Liczymy w dwóch częściach: od czubka do zera są 3 kreski, od zera do drugiego czubka – 4 kreski.',
+          ter(TERM, { znaki: [{ v: -3, et: 'rano' }, { v: 4, et: 'poł.', kol: '#2e7d4f' }], skoki: terSkoki(TERM, -3, 4), grupy: [{ z: -3, na: 0, et: '3', kol: '#2b59c3' }, { z: 0, na: 4, et: '4' }] }),
+          ['3 + 4 = 7', 'ociepliło się o 7 stopni']),
+        K('zapis', 'Częsty błąd: odjąć mniejszą liczbę od większej i powiedzieć „1 stopień”. Przez zero liczymy kreski do zera i od zera – i dodajemy.', null, ['4 − 3 = 1 – źle', '3 + 4 = 7 – dobrze']),
+        P('zrob', 'Rano były 2 stopnie mrozu, a w południe 5 stopni ciepła. O ile stopni się ociepliło?', ter(TERM, { znaki: [{ v: -2, et: 'rano' }, { v: 5, et: 'poł.', kol: '#2e7d4f' }] }), ['2 + 5 = ?'], 7, { wybor: [7, 3, 6] }),
+        P('zrob', 'Wieczorem były 3 stopnie ciepła. W nocy ochłodziło się o 5 stopni. Ile stopni mrozu było w nocy?', null, ['5 − 3 = ?'], 2, { wybor: [2, 8, 3] })
+      ];
+    },
+    proba: function (los) {
+      var a, b;
+      if (los() < 0.5) {
+        a = los1(los, 1, 12); b = los1(los, a + 3, 19);
+        return { zad: 'Rano ' + terByly(a) + ' ' + terStopnie(a) + ', a w południe ' + terStopnie(b) + '. O ile stopni się ociepliło? ?', odp: b - a, dzialanie: b + ' − ' + a,
+          rys: ter(TER1, { znaki: [{ v: a, et: 'rano' }, { v: b, et: 'poł.', kol: '#2e7d4f' }] }) };
+      }
+      a = los1(los, 1, 7); b = los1(los, 1, 8);
+      return { zad: 'Rano ' + terByly(a) + ' ' + terStopnie(a) + ' mrozu, a w południe ' + terStopnie(b) + ' ciepła. O ile stopni się ociepliło? ?', odp: a + b, dzialanie: a + ' + ' + b,
+        rys: ter(TERM, { znaki: [{ v: -a, et: 'rano' }, { v: b, et: 'poł.', kol: '#2e7d4f' }] }) };
+    }
+  });
+
   // ------------------------------------------------------------------ składanie lekcji
 
   L.znajdz = function (id) { return LISTA.filter(function (l) { return l.id === id; })[0] || null; };
@@ -1331,7 +1454,7 @@
       if (!k.pytanie.wybor) k.pytanie.wybor = L.wybory(k.pytanie.odp, los);
       else if (!k.pytanie.staly) k.pytanie.wybor = tasuj(k.pytanie.wybor, los);
     });
-    var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ', wzory: 'Teraz Ty! Przyjrzyj się dokładnie. ' }[l.dzial];
+    var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ', wzory: 'Teraz Ty! Przyjrzyj się dokładnie. ', termometr: 'Teraz Ty! Przyjrzyj się termometrowi. ' }[l.dzial];
     proby.forEach(function (z, i) {
       var k = K('sam', (i === 0 ? (wstep || 'Teraz Ty! Policz sam – w pamięci, na palcach albo na liczydle. ') : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', z.rys || null, []);
       k.proba = z;
@@ -1871,7 +1994,7 @@
   // żeby na telefonie rysunek nie był malutki. Szerokość treści odczytujemy z przesunięcia części sceny w SVG.
   var PRZYCINANE = { kropki: 1, talerze: 1, klocki: 1, 'lk-jablka': 1, liczydlo: 1, dlonie: 0,
     'lk-figury': 1, 'lk-linijka': 1, 'lk-obwod': 1, 'lk-kratki': 1, 'lk-ulamek': 1, 'lk-ulamek-opis': 1, 'lk-ciag': 1,
-    'lk-wykres': 1, 'lk-piktogram': 1, 'lk-tabela': 1, 'tm-wz': 1 };
+    'lk-wykres': 1, 'lk-piktogram': 1, 'lk-tabela': 1, 'tm-wz': 1, 'tm-termo': 1 };
   function przycinana(rys) { return (Array.isArray(rys) ? rys : [rys]).every(function (s) { return PRZYCINANE[s.typ]; }); }
   function szerokoscTresci(svg) {
     var W = +(svg.match(/viewBox="0 0 ([\d.]+)/) || [0, 0])[1], min = W;

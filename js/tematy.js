@@ -408,7 +408,7 @@
     // klasa 1
     'btn-temat-liczby', 'btn-temat-wzory', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
     // klasa 2
-    'btn-mistrz', 'btn-temat-dwakroki', 'btn-temat-ulamki',
+    'btn-mistrz', 'btn-temat-dwakroki', 'btn-temat-ulamki', 'btn-temat-termometr',
     // klasa 3
     'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-reszta', 'btn-temat-wykresy', 'btn-pisemne',
     // wszystkie klasy
