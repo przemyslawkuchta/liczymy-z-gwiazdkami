@@ -41,6 +41,19 @@
       if (r.typ === 'lk-piktogram') return r.wiersze[p.i].n * r.klucz;
       if (r.typ === 'lk-tabela') return r.wiersze[p.i][1];
       if (r.typ === 'lk-wykres') return r.dane[p.i].v;
+      if (r.typ === 'tm-wz') {   // wzory: policz w pudełku / miejsce w kolejce / numer obrazka, z którym rytm się powtarza
+        if (p.licz) return r.el.filter(function (x) { return x[p.licz.c] === p.licz.v; }).length;
+        var wart = function (x) { return x.pasek || x.r || 1; };
+        if (p.miejsce) return r.el.filter(function (x) { return wart(x) <= wart(r.el[r.zazn[0]]); }).length;
+        var id = function (x) { return JSON.stringify([x.e, x.f, x.k, x.r]); }, j = r.el.map(function (x) { return !!x.luka; }).indexOf(true);
+        var dobre = r.opcje.map(function (o, n) {
+          var c = r.el.map(id); c[j] = id(o);
+          for (var q = 1; 2 * q <= c.length; q++) if (c.every(function (x, i) { return i < q || x === c[i - q]; })) return n + 1;
+          return 0;
+        }).filter(Boolean);
+        if (dobre.length !== 1) throw new Error('rytm bez jednej odpowiedzi: ' + p.klucz);
+        return dobre[0];
+      }
       throw new Error('nieznana scena: ' + r.typ);
     }
     function rozwiaz(p) {

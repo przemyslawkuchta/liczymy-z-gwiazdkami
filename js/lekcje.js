@@ -26,6 +26,7 @@
     { id: 'dodawanie', nazwa: 'Dodawanie', ikona: '➕' },
     { id: 'odejmowanie', nazwa: 'Odejmowanie', ikona: '➖' },
     { id: 'liczby', nazwa: 'Liczby i ich własności', ikona: '🔢' },
+    { id: 'wzory', nazwa: 'Wzory i porządki', ikona: '🔴' },
     { id: 'geometria', nazwa: 'Geometria', ikona: '📐' },
     { id: 'dane', nazwa: 'Odczytywanie danych', ikona: '📊' },
     { id: 'mnozenie', nazwa: 'Mnożenie', ikona: '✖️' },
@@ -1119,6 +1120,167 @@
     }
   });
 
+  // ============ WZORY I PORZĄDKI (kl. 1) – rysunki: scena „tm-wz” z js/wzory.js ============
+  function wk(f, k, r) { var x = { f: f, k: k }; if (r) x.r = r; return x; }
+  function wem(e, nz, kat, r) { var x = { e: e, nz: nz, kat: kat }; if (r) x.r = r; return x; }
+  function wzR(el, o) { return sc('tm-wz', Object.assign({ el: el }, o || {})); }
+  function luk() { return { luka: true, et: '?' }; }
+  // ciąg według wzoru: ciagWz('ABB', [a, b], 9) → a b b a b b a b b
+  function ciagWz(wzor, el, dl) { var t = []; for (var i = 0; i < dl; i++) t.push(el['ABCD'.indexOf(wzor[i % wzor.length])]); return t; }
+  function ramkiWz(dl, p) { var r = []; for (var a = 0, c = 0; a < dl; a += p, c++) r.push([a, Math.min(dl, a + p) - 1, c, a + p > dl]); return r; }
+  var WZ_KOL = ['cz', 'ni', 'zo', 'zi'], WZ_KSZ = ['kolo', 'kwadrat', 'trojkat', 'gwiazda', 'serce'];
+  var WZ_EMOJI = [[wem('🍎', 'jabłko', 'owoce'), wem('🍌', 'banan', 'owoce'), wem('🍇', 'winogrona', 'owoce'), wem('🍓', 'truskawka', 'owoce')],
+    [wem('🐶', 'pies', 'zwierzeta'), wem('🐱', 'kot', 'zwierzeta'), wem('🐰', 'królik', 'zwierzeta'), wem('🐸', 'żaba', 'zwierzeta')],
+    [wem('🚗', 'auto', 'pojazdy'), wem('🚌', 'autobus', 'pojazdy'), wem('🚲', 'rower', 'pojazdy'), wem('🚂', 'pociąg', 'pojazdy')]];
+  // trzy różne elementy do rytmu (kolory, kształty albo obrazki)
+  function wzTrzy(los) {
+    var r = los1(los, 0, 2);
+    if (r === 0) { var f = losZ(los, WZ_KSZ); return tasuj(WZ_KOL, los).slice(0, 3).map(function (k) { return wk(f, k); }); }
+    if (r === 1) { var k = losZ(los, ['cz', 'ni', 'zi']); return tasuj(WZ_KSZ, los).slice(0, 3).map(function (f) { return wk(f, k); }); }
+    return tasuj(losZ(los, WZ_EMOJI), los).slice(0, 3);
+  }
+  function wzId(x) { return x.luka ? '?' : (x.e || x.f + x.k) + (x.r || ''); }
+  // „Spróbuj sam”: rytm z jednym okienkiem (na końcu albo w środku) i trzy ponumerowane obrazki do wyboru
+  function probaRytm(los, wSrodku) {
+    var wz = losZ(los, ['AB', 'AB', 'ABB', 'AAB', 'ABC']), el3 = wzTrzy(los), p = wz.length;
+    var dl = wSrodku ? Math.max(7, 3 * p) : Math.max(6, 2 * p + 1) + los1(los, 0, 1), seq = ciagWz(wz, el3, wSrodku ? dl : dl + 1);
+    var j = wSrodku ? los1(los, 1, dl - 2) : dl, dobry = seq[j];
+    var opcje = tasuj(el3, los);
+    seq[j] = luk();
+    return { zad: (wSrodku ? 'Który obrazek pasuje w puste okienko?' : 'Który obrazek będzie dalej?') + ' Wpisz jego numer: ?', odp: opcje.indexOf(dobry) + 1, fakt: true,
+      rys: wzR(seq, { opcje: opcje, R: 26 }), klucz: seq.map(wzId).join() + '|' + opcje.map(wzId).join() };
+  }
+
+  var CZK = wk('kolo', 'cz'), NIK = wk('kolo', 'ni'), ZOK = wk('kolo', 'zo');
+  var ZOKO = wk('kolo', 'zo'), NIKW = wk('kwadrat', 'ni');
+  lekcja({
+    id: 'wzl-rytm', dzial: 'wzory', kl: 1, nazwa: 'Co to jest rytm?', krotko: 'Szukamy kawałka, który się powtarza.',
+    regula: 'Rytm to kawałek, który się powtarza. Znajdź ten kawałek, zaznacz go palcem i powtarzaj CAŁY kawałek od początku – nie tylko ostatni obrazek.',
+    obrazek: function () { return wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: ramkiWz(9, 3) }); },
+    kroki: function () {
+      var abb = ciagWz('ABB', [ZOKO, NIKW], 7);
+      return [
+        K('poco', 'Popatrz na te koraliki: czerwony, niebieski, czerwony, niebieski… Ciągle powtarza się to samo. Takie powtarzanie to rytm. Rytm jest w piosenkach, w szlaczkach w zeszycie i na koralach.', wzR(ciagWz('AB', [CZK, NIK], 8))),
+        K('pokaz', 'Patrzymy od początku: czerwony, niebieski. I znowu: czerwony, niebieski. Ten kawałek się powtarza. Zaznaczamy każdy kawałek ramką.', wzR(ciagWz('AB', [CZK, NIK], 8), { ramki: ramkiWz(8, 2) })),
+        K('pokaz', 'Kawałek może być dłuższy: kółko, kwadrat, kwadrat. Zaznacz palcem pierwszy kawałek i sprawdź, czy dalej jest tak samo.', wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: [[0, 2, 0]] })),
+        K('pokaz', 'Tak – wszystkie kawałki są takie same. Każda ramka to kółko i dwa kwadraty.', wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: ramkiWz(9, 3) })),
+        K('pokaz', 'Co będzie dalej? Ostatni kawałek się urwał: jest kółko i jeden kwadrat. Brakuje w nim jeszcze jednego kwadratu.', wzR(abb.concat([luk()]), { ramki: ramkiWz(8, 3) })),
+        K('zapis', 'Rytm można zapisać literami. Takie same obrazki – ta sama litera.', wzR(ciagWz('ABB', [ZOKO, NIKW], 6), { pod: ['A', 'B', 'B', 'A', 'B', 'B'] }), ['kółko, kwadrat, kwadrat → A B B', 'A B B | A B B | A B B …']),
+        K('pokaz', 'Uwaga, częsty błąd! Ktoś patrzy tylko na ostatni obrazek i powtarza go: kwadrat, kwadrat, kwadrat… To źle! Powtarzamy CAŁY kawałek: kółko, kwadrat, kwadrat.',
+          wzR(ciagWz('ABB', [ZOKO, NIKW], 6).concat([NIKW, NIKW]), { pod: ['', '', '', '', '', '', '✗', '✗'], podKol: '#d64545', ramki: ramkiWz(6, 3) })),
+        P('zrob', 'Co będzie dalej? Wpisz numer obrazka.', wzR(ciagWz('AB', [wk('serce', 'cz'), wk('gwiazda', 'zo')], 7).concat([luk()]), { opcje: [wk('serce', 'cz'), wk('kolo', 'ni'), wk('gwiazda', 'zo')], R: 26 }), [], 3,
+          { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Serce, gwiazdka – i znowu serce, gwiazdka.' }),
+        P('zrob', 'A tu? Najpierw znajdź kawałek, który się powtarza.', wzR(ciagWz('ABC', WZ_EMOJI[0].slice(0, 3), 8).concat([luk()]), { opcje: [WZ_EMOJI[0][1], WZ_EMOJI[0][2], WZ_EMOJI[0][0]], R: 26 }), [], 2,
+          { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Jabłko, banan, winogrona – i znowu od początku.' }),
+        P('zrob', 'Uważaj – pieski są dwa! Co będzie dalej?', wzR(ciagWz('AAB', WZ_EMOJI[1].slice(0, 2), 7).concat([luk()]), { opcje: [WZ_EMOJI[1][1], WZ_EMOJI[1][0], WZ_EMOJI[1][2]], R: 26 }), [], 2,
+          { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Pies, pies, kot – i znowu pies.' })
+      ];
+    },
+    proba: function (los) { return probaRytm(los, false); }
+  });
+
+  lekcja({
+    id: 'wzl-brak', dzial: 'wzory', kl: 1, nazwa: 'Czego brakuje w rytmie?', krotko: 'To samo miejsce w innym kawałku.',
+    regula: 'Gdy w środku rytmu brakuje obrazka, zaznaczam kawałki ramkami. Brakuje tego, co stoi na tym samym miejscu w innym kawałku.',
+    obrazek: function () { var s = ciagWz('ABC', [CZK, ZOK, NIK], 9); s[4] = luk(); return wzR(s, { ramki: ramkiWz(9, 3), zazn: [1], strz: [[1, 4]] }); },
+    kroki: function () {
+      var s = ciagWz('ABC', [CZK, ZOK, NIK], 9); s[4] = luk();
+      return [
+        K('poco', 'Ktoś zgubił jeden koralik z korali! Korale mają rytm, więc możemy odgadnąć, jaki koralik był w tym miejscu.', wzR(s)),
+        K('pokaz', 'Najpierw szukamy kawałka, który się powtarza: czerwony, żółty, niebieski. Zaznaczamy kawałki ramkami.', wzR(s, { ramki: ramkiWz(9, 3) })),
+        K('pokaz', 'Okienko jest w drugiej ramce, na drugim miejscu. Patrzymy na drugie miejsce w pierwszej ramce: tam jest żółty koralik.', wzR(s, { ramki: ramkiWz(9, 3), zazn: [1], strz: [[1, 4]] })),
+        K('pokaz', 'Sprawdzamy w trzeciej ramce: na drugim miejscu też jest żółty. Brakuje żółtego koralika!', wzR(s, { ramki: ramkiWz(9, 3), zazn: [1, 7] })),
+        K('zapis', 'Tak szukamy brakującego obrazka – w trzech krokach.', null, ['1. Szukam kawałka, który się powtarza.', '2. Zaznaczam kawałki ramkami.', '3. Patrzę na to samo miejsce w innym kawałku.']),
+        K('pokaz', 'Uwaga, częsty błąd! Nie wstawiaj tego samego, co stoi tuż obok okienka. Obok stoi niebieski – ale na tym miejscu w kawałku jest żółty.',
+          wzR(s, { ramki: ramkiWz(9, 3), zazn: [3], pod: ['', '', '', '✗', '', '', '', '', ''], podKol: '#d64545' })),
+        P('zrob', 'Czego brakuje? Wpisz numer obrazka.', wzR([wk('gwiazda', 'zo'), wk('serce', 'cz'), wk('gwiazda', 'zo'), luk(), wk('gwiazda', 'zo'), wk('serce', 'cz'), wk('gwiazda', 'zo')],
+          { opcje: [wk('gwiazda', 'zo'), wk('serce', 'cz'), wk('kolo', 'ni')], R: 26 }), [], 2, { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Gwiazdka, serce – i znowu gwiazdka, serce.' }),
+        P('zrob', 'A tu? Kawałek ma trzy obrazki.', wzR([WZ_EMOJI[2][0], WZ_EMOJI[2][1], WZ_EMOJI[2][1], WZ_EMOJI[2][0], luk(), WZ_EMOJI[2][1], WZ_EMOJI[2][0], WZ_EMOJI[2][1], WZ_EMOJI[2][1]],
+          { opcje: [WZ_EMOJI[2][0], WZ_EMOJI[2][2], WZ_EMOJI[2][1]], R: 26 }), [], 3, { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Auto, autobus, autobus – w każdej ramce tak samo.' }),
+        P('zrob', 'Liczby też mają rytm: 2, 4, ?, 8, 10. Jaka liczba się zgubiła?', null, ['4 + 2 = ?'], 6)
+      ];
+    },
+    proba: function (los) { return probaRytm(los, true); }
+  });
+
+  var ZBIOR = [wk('kolo', 'cz'), wk('kwadrat', 'ni'), wk('kwadrat', 'cz'), wk('kolo', 'ni'), wk('kolo', 'cz'), wk('kwadrat', 'cz'), wk('kwadrat', 'ni')];
+  function wgCechy(lista, c, v) { return lista.filter(function (x) { return x[c] === v; }); }
+  lekcja({
+    id: 'wzl-sortuj', dzial: 'wzory', kl: 1, nazwa: 'Sortujemy według jednej cechy', krotko: 'Kolor albo kształt – nie oba naraz.',
+    regula: 'Sortuję według jednej cechy – tej, o którą pyta zadanie. Gdy sortuję według koloru, kształt nie ma znaczenia. Na koniec sprawdzam każde pudełko.',
+    obrazek: function () { return wzR([], { grupy: [{ et: 'czerwone', el: wgCechy(ZBIOR, 'k', 'cz') }, { et: 'niebieskie', el: wgCechy(ZBIOR, 'k', 'ni') }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'Po zabawie trzeba posprzątać klocki. Mama mówi: czerwone do jednego pudełka, niebieskie do drugiego. To jest sortowanie – układamy rzeczy według jednej cechy.', wzR(ZBIOR)),
+        K('pokaz', 'Sortujemy według koloru. Patrzymy tylko na kolor: wszystkie czerwone idą razem, wszystkie niebieskie – razem.',
+          wzR([], { grupy: [{ et: 'czerwone', el: wgCechy(ZBIOR, 'k', 'cz') }, { et: 'niebieskie', el: wgCechy(ZBIOR, 'k', 'ni') }] })),
+        K('pokaz', 'Te same klocki można posortować inaczej – według kształtu. Teraz kolor nie ma znaczenia: kółka razem, kwadraty razem.',
+          wzR([], { grupy: [{ et: 'kółka', el: wgCechy(ZBIOR, 'f', 'kolo') }, { et: 'kwadraty', el: wgCechy(ZBIOR, 'f', 'kwadrat') }] })),
+        K('pokaz', 'Uwaga, częsty błąd! Ktoś zrobił pudełko „czerwone kółka” i pudełko „niebieskie kwadraty”. A czerwony kwadrat i niebieskie kółko nie mają gdzie iść! Sortujemy według JEDNEJ cechy, nie dwóch naraz.',
+          wzR([], { grupy: [{ et: 'czerwone kółka', el: [wk('kolo', 'cz'), wk('kolo', 'cz')] }, { et: 'niebieskie kwadraty', el: [wk('kwadrat', 'ni'), wk('kwadrat', 'ni')] }, { et: 'gdzie?', el: [wk('kwadrat', 'cz'), wk('kolo', 'ni')] }] })),
+        K('pokaz', 'Można też sortować według tego, co to jest: owoce do koszyka, zwierzęta na łąkę.',
+          wzR([], { grupy: [{ et: 'owoce', el: [WZ_EMOJI[0][0], WZ_EMOJI[0][1], WZ_EMOJI[0][2]] }, { et: 'zwierzęta', el: [WZ_EMOJI[1][0], WZ_EMOJI[1][1], WZ_EMOJI[1][2]] }] })),
+        K('zapis', 'Jak sortować – w trzech krokach.', null, ['1. Na co patrzę? Kolor, kształt, czy co to jest?', '2. Biorę po kolei każdy obrazek.', '3. Sprawdzam: w pudełku wszystko ma tę samą cechę.']),
+        P('zrob', 'Sortujemy według koloru. Do którego pudełka włożysz żółty kwadrat?',
+          [wzR([wk('kwadrat', 'zo')], { zazn: [0] }), wzR([], { grupy: [{ et: 'czerwone', el: [wk('kwadrat', 'cz'), wk('kwadrat', 'cz')] }, { et: 'żółte', el: [wk('kolo', 'zo'), wk('kolo', 'zo')] }] })], [], 'żółte',
+          wyb(['czerwone', 'żółte'], { staly: true, poDobrej: 'Brawo! Sortujemy według koloru – kształt nie ma znaczenia.' })),
+        P('zrob', 'Sortujemy według kształtu. Gdzie pójdzie niebieskie kółko?',
+          [wzR([wk('kolo', 'ni')], { zazn: [0] }), wzR([], { grupy: [{ et: 'kółka', el: [wk('kolo', 'cz'), wk('kolo', 'zo')] }, { et: 'trójkąty', el: [wk('trojkat', 'ni'), wk('trojkat', 'ni')] }] })], [], 'kółka',
+          wyb(['kółka', 'trójkąty'], { staly: true, poDobrej: 'Brawo! Sortujemy według kształtu – kolor nie ma znaczenia.' })),
+        P('zrob', 'Co nie pasuje do pudełka „owoce”?', wzR([], { grupy: [{ et: 'owoce', el: [WZ_EMOJI[0][0], WZ_EMOJI[0][1], WZ_EMOJI[2][0], WZ_EMOJI[0][2]] }] }), [], 'auto',
+          wyb(['jabłko', 'auto', 'banan'], { staly: true, poDobrej: 'Brawo! Auto to pojazd, a nie owoc.' }))
+      ];
+    },
+    proba: function (los) {
+      var ks = tasuj(['cz', 'ni', 'zo'], los).slice(0, los1(los, 2, 3)), fs = tasuj(WZ_KSZ, los).slice(0, los1(los, 2, 3)), el = [];
+      for (var i = 0; i < 8; i++) el.push(wk(fs[los1(los, 0, fs.length - 1)], ks[los1(los, 0, ks.length - 1)]));
+      var kolor = los() < 0.5, v = kolor ? losZ(los, ks) : losZ(los, fs), c = kolor ? 'k' : 'f';
+      var nazwa = kolor ? { cz: 'czerwone', ni: 'niebieskie', zo: 'żółte' }[v] : { kolo: 'kółka', kwadrat: 'kwadraty', trojkat: 'trójkąty', gwiazda: 'gwiazdki', serce: 'serca' }[v];
+      return { zad: 'Sortujemy według ' + (kolor ? 'koloru' : 'kształtu') + '. Ile obrazków trafi do pudełka „' + nazwa + '”? ?', odp: wgCechy(el, c, v).length, fakt: true,
+        rys: wzR(el, { R: 26 }), licz: { c: c, v: v }, klucz: el.map(wzId).join() + c + v };
+    }
+  });
+
+  var MIS = function (r) { return wem('🐻', 'miś', 'zwierzeta', r); };
+  lekcja({
+    id: 'wzl-porzadek', dzial: 'wzory', kl: 1, nazwa: 'Od najmniejszego do największego', krotko: 'Szukam najmniejszego z tych, które zostały.',
+    regula: 'Porządkuję tak: szukam najmniejszego i stawiam go jako pierwszego. Potem spośród tych, które zostały, znowu szukam najmniejszego – i tak do końca. W liczbach najpierw porównuję dziesiątki.',
+    obrazek: function () { return wzR([MIS(0.4), MIS(0.6), MIS(0.8), MIS(1)], { pod: ['1', '2', '3', '4'] }); },
+    kroki: function () {
+      var nieul = [MIS(0.8), MIS(0.4), MIS(1), MIS(0.6)];
+      return [
+        K('poco', 'Misie idą na spacer – od najmniejszego do największego. Tak samo ustawiamy się na WF-ie według wzrostu.', wzR([MIS(0.4), MIS(0.6), MIS(0.8), MIS(1)])),
+        K('pokaz', 'Tu misie stoją bez porządku. Szukamy najmniejszego – on stanie pierwszy.', wzR(nieul, { zazn: [1], pod: ['', '1', '', ''] })),
+        K('pokaz', 'Z tych, które zostały, znowu szukamy najmniejszego – to numer 2. Potem numer 3, a największy na końcu.', wzR(nieul, { pod: ['3', '1', '4', '2'] })),
+        K('pokaz', 'Paski porównujemy od tej samej kreski. Patrzymy, gdzie się kończą – albo liczymy kratki.', wzR([{ pasek: 6, k: 'ni' }, { pasek: 3, k: 'cz' }, { pasek: 8, k: 'zi' }], { paski: true, pod: ['2', '1', '3'] })),
+        K('pokaz', 'Liczby też porządkujemy. Najpierw patrzymy na dziesiątki: 19 ma jedną dziesiątkę, a 31 – trzy. Uwaga: 13 i 31 to różne liczby! Ważne, która cyfra stoi pierwsza.',
+          wzR([{ liczba: 31 }, { liczba: 13 }, { liczba: 19 }, { liczba: 30 }], { pod: ['4', '1', '2', '3'] })),
+        K('zapis', 'Ułożone liczby zapisujemy po kolei, od najmniejszej.', null, ['13, 19, 30, 31']),
+        K('pokaz', 'Uwaga, częsty błąd! Zadanie mówi „od najmniejszego”, a ktoś zaczyna od największego. Zawsze przeczytaj, od czego zacząć.', wzR([MIS(1), MIS(0.8), MIS(0.6), MIS(0.4)], { pod: ['✗', '', '', ''], podKol: '#d64545' })),
+        P('zrob', 'Który pasek jest najkrótszy? Wpisz jego numer.', wzR([{ pasek: 7, k: 'cz' }, { pasek: 9, k: 'ni' }, { pasek: 4, k: 'zi' }], { paski: true, pod: ['1', '2', '3'] }), [], 3,
+          { wybor: [1, 2, 3], staly: true, odczyt: true, poDobrej: 'Brawo! Zielony pasek kończy się najwcześniej.' }),
+        P('zrob', 'Która liczba będzie pierwsza, gdy ułożysz je od najmniejszej: 42, 24, 40?', wzR([{ liczba: 42 }, { liczba: 24 }, { liczba: 40 }]), [], 24,
+          { wybor: [42, 24, 40], staly: true, odczyt: true, poDobrej: 'Brawo! 24 ma tylko 2 dziesiątki – jest najmniejsza.' }),
+        P('zrob', 'Na którym miejscu stanie zaznaczony miś, gdy ustawisz misie od najmniejszego?', wzR([MIS(0.6), MIS(1), MIS(0.4), MIS(0.8)], { zazn: [3] }), [], 3,
+          { wybor: [1, 2, 3, 4], staly: true, odczyt: true, poDobrej: 'Brawo! Dwa misie są mniejsze, więc ten stanie trzeci.' })
+      ];
+    },
+    proba: function (los) {
+      var paski = los() < 0.5, n = los1(los, 3, 4), el;
+      if (paski) {
+        var dl = tasuj([2, 3, 4, 5, 6, 7, 8, 9], los).slice(0, n), kol = tasuj(['cz', 'ni', 'zo', 'zi'], los);
+        el = dl.map(function (d, i) { return { pasek: d, k: kol[i] }; });
+      } else {
+        var baza = losZ(los, [MIS(1), wk('gwiazda', 'zo'), wk('kolo', 'ni'), wem('🐰', 'królik', 'zwierzeta')]), wiel = tasuj(n === 3 ? [0.45, 0.72, 1] : [0.4, 0.6, 0.8, 1], los);
+        el = wiel.map(function (r) { var x = Object.assign({}, baza); x.r = r; return x; });
+      }
+      var z = los1(los, 0, n - 1), v = el.map(function (x) { return x.pasek || x.r; });
+      return { zad: 'Na którym miejscu stanie zaznaczony ' + (paski ? 'pasek, gdy ułożysz paski od najkrótszego' : 'obrazek, gdy ułożysz od najmniejszego') + '? ?',
+        odp: v.filter(function (x) { return x <= v[z]; }).length, fakt: true, miejsce: true,
+        rys: wzR(el, paski ? { paski: true, zazn: [z] } : { zazn: [z], R: 30 }), klucz: v.join() + ':' + z };
+    }
+  });
+
   // ------------------------------------------------------------------ składanie lekcji
 
   L.znajdz = function (id) { return LISTA.filter(function (l) { return l.id === id; })[0] || null; };
@@ -1169,7 +1331,7 @@
       if (!k.pytanie.wybor) k.pytanie.wybor = L.wybory(k.pytanie.odp, los);
       else if (!k.pytanie.staly) k.pytanie.wybor = tasuj(k.pytanie.wybor, los);
     });
-    var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ' }[l.dzial];
+    var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ', wzory: 'Teraz Ty! Przyjrzyj się dokładnie. ' }[l.dzial];
     proby.forEach(function (z, i) {
       var k = K('sam', (i === 0 ? (wstep || 'Teraz Ty! Policz sam – w pamięci, na palcach albo na liczydle. ') : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', z.rys || null, []);
       k.proba = z;
@@ -1709,7 +1871,7 @@
   // żeby na telefonie rysunek nie był malutki. Szerokość treści odczytujemy z przesunięcia części sceny w SVG.
   var PRZYCINANE = { kropki: 1, talerze: 1, klocki: 1, 'lk-jablka': 1, liczydlo: 1, dlonie: 0,
     'lk-figury': 1, 'lk-linijka': 1, 'lk-obwod': 1, 'lk-kratki': 1, 'lk-ulamek': 1, 'lk-ulamek-opis': 1, 'lk-ciag': 1,
-    'lk-wykres': 1, 'lk-piktogram': 1, 'lk-tabela': 1 };
+    'lk-wykres': 1, 'lk-piktogram': 1, 'lk-tabela': 1, 'tm-wz': 1 };
   function przycinana(rys) { return (Array.isArray(rys) ? rys : [rys]).every(function (s) { return PRZYCINANE[s.typ]; }); }
   function szerokoscTresci(svg) {
     var W = +(svg.match(/viewBox="0 0 ([\d.]+)/) || [0, 0])[1], min = W;

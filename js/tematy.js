@@ -406,7 +406,7 @@
   T.KOLEJNOSC_DZIALOW = [
     'btn-zadania',
     // klasa 1
-    'btn-temat-liczby', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
+    'btn-temat-liczby', 'btn-temat-wzory', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
     // klasa 2
     'btn-mistrz', 'btn-temat-dwakroki', 'btn-temat-ulamki',
     // klasa 3

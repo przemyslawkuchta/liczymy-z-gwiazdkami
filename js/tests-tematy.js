@@ -1275,6 +1275,198 @@
     }
 
     // ------------------------------------------------------------------
+    if (window.Wzory) {
+      grupa('Tematy: 🔴🔵🔵 wzory i porządki (js/wzory.js)');
+      var Wz = Wzory;
+      var idy = function (l) { return l.map(Wz.id); };
+
+      test('rytm: jedna dobra odpowiedź (tylko jedno wypełnienie okienek powtarza wzór), poziomy', function () {
+        [1, 2, 3].forEach(function (poz) {
+          ['wz-rytm', 'wz-brak'].forEach(function (r) {
+            wiele('wzory', poz, r, 60).forEach(function (t) {
+              odpOk(t);
+              rowne(t.pola.length, t.luki.length, t.klucz + ': pole na każde okienko');
+              ok(t.luki.every(function (j) { return j >= 0 && j < t.seq.length; }), 'okienka w ciągu');
+              if (t.liczby) {
+                ok(poz > 1, 'liczby dopiero od średnich');
+                var v = t.seq.map(function (x) { return x.liczba; });
+                ok(v.every(function (x, i) { return i === 0 || x - v[i - 1] === t.krok; }), 'stały skok ' + t.krok + ': ' + v);
+                ok(v.every(function (x) { return x >= 0 && x <= 100; }), 'liczby 0–100: ' + v);
+                rowne(t.pola.map(function (p) { return p.odp; }), t.luki.map(function (j) { return v[j]; }), 'odpowiedź = liczby w okienkach');
+                if (poz === 2) ok(t.krok > 0, 'średnie: liczby rosną');
+                return;
+              }
+              var pal = idy(t.paleta), w = Wz.wypelnienia(idy(t.seq), t.luki, pal);
+              rowne(w.length, 1, t.klucz + ': dokładnie jedno wypełnienie daje rytm');
+              rowne(w[0], t.pola.map(function (p) { return p.odp; }), 'to jest dobra odpowiedź');
+              rowne(pal.filter(function (x, i) { return pal.indexOf(x) === i; }).length, pal.length, 'obrazki do wyboru różne');
+              ok(pal.length >= 3 && pal.length <= 4, '3–4 obrazki do wyboru');
+              rowne(Wz.okres(idy(t.seq)), t.wzor.length, 'kawałek, który się powtarza = wzór ' + t.wzor);
+              if (r === 'wz-rytm') {
+                ok(t.luki[0] >= 2 * t.wzor.length, 'przed okienkiem widać co najmniej dwa całe kawałki');
+                rowne(t.luki[t.luki.length - 1], t.seq.length - 1, 'okienka na końcu');
+              }
+              if (poz === 1) { ok(['AB', 'AAB', 'ABB'].indexOf(t.wzor) >= 0, 'proste: krótkie wzory'); rowne(t.luki.length, 1, 'proste: jedno okienko'); }
+              if (poz === 3 && r === 'wz-rytm') rowne(t.luki.length, 2, 'trudne: dwa okienka');
+              ok(t.seq.length <= 11, 'najwyżej 11 obrazków w rzędzie');
+            });
+          });
+        });
+        rowne(Wz.okres(['a', 'b', 'a', 'b', 'a']), 2);
+        rowne(Wz.okres(['a', 'b', 'b', 'a', 'b']), null, 'za krótko na dwa kawałki');
+      });
+
+      test('co nie pasuje: dokładnie jeden odstający, w jednej cesze', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wiele('wzory', poz, 'wz-niepasuje', 80).forEach(function (t) {
+            var o = Wz.odstajace(t.el);
+            rowne(o.length, 1, t.klucz + ': jedna cecha z jednym innym');
+            rowne(o[0] && o[0].i, t.pola[0].odp, 'odstający = odpowiedź');
+            rowne(o[0] && o[0].cecha, t.cecha, 'cecha ' + t.cecha);
+            rowne(t.el.length, poz === 3 ? 5 : 4, 'liczba obrazków');
+            if (poz === 1) ok(['kolor', 'ksztalt'].indexOf(t.cecha) >= 0, 'proste: kolor albo kształt');
+            rowne(t.opcje.length, t.el.length, 'opcja na każdy obrazek');
+          });
+        });
+      });
+
+      test('sortowanie: każdy obrazek do jednego pudełka (wg cechy), w pudełku co najmniej 2, wyżej druga cecha się zmienia', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wiele('wzory', poz, 'wz-sortuj', 60).forEach(function (t) {
+            var kl = { kolor: 'k', ksztalt: 'f', rodzaj: 'kat' }[t.cecha];
+            t.el.forEach(function (x, j) { rowne(t.pudla[t.pola[j].odp].v, x[kl], t.klucz + ': obrazek ' + j + ' w swoim pudełku'); });
+            t.pudla.forEach(function (p, b) { ok(t.pola.filter(function (q) { return q.odp === b; }).length >= 2, 'pudełko ' + p.et + ': co najmniej 2'); });
+            rowne(t.pudla.length, poz === 3 ? 3 : 2, 'liczba pudełek');
+            rowne(t.el.length, { 1: 6, 2: 8, 3: 9 }[poz], 'liczba obrazków');
+            if (poz > 1 && t.cecha !== 'rodzaj') {
+              var inna = t.cecha === 'kolor' ? 'f' : 'k';
+              ok(t.el.some(function (x) { return x[inna] !== t.el[0][inna]; }), 'druga cecha się zmienia (pułapka: sortuj według jednej)');
+            }
+            if (poz === 1 && t.cecha !== 'rodzaj') ok(t.el.every(function (x) { return x[t.cecha === 'kolor' ? 'f' : 'k'] === t.el[0][t.cecha === 'kolor' ? 'f' : 'k']; }), 'proste: tylko jedna cecha się zmienia');
+          });
+        });
+      });
+
+      test('porządek: numery 1…n zgodne z wielkością, długością albo liczbą; nie ułożone od razu', function () {
+        [1, 2, 3].forEach(function (poz) {
+          wiele('wzory', poz, 'wz-porzadek', 60).forEach(function (t) {
+            var n = t.el.length, r = t.pola.map(function (p) { return p.odp; }), v = t.el.map(Wz.wartosc);
+            rowne(r.slice().sort(), r.map(function (x, i) { return i + 1; }), t.klucz + ': numery 1…' + n);
+            rowne(v.filter(function (x, i) { return v.indexOf(x) === i; }).length, n, 'różne wartości');
+            t.el.forEach(function (x, i) { t.el.forEach(function (y, j) { if (r[i] < r[j]) ok(t.mal ? v[i] > v[j] : v[i] < v[j], 'kolejność ' + v[i] + ' / ' + v[j]); }); });
+            ok(r.some(function (x, i) { return x !== i + 1; }), 'nie są już ułożone');
+            rowne(n, { 1: 3, 2: 4 }[poz] || n, 'liczba rzeczy');
+            if (poz < 3) ok(!t.mal, 'od najmniejszego');
+            if (t.typ === 'liczba') ok(v.every(function (x) { return x >= 10 && x <= 99; }), 'liczby dwucyfrowe');
+          });
+        });
+      });
+
+      test('wzory: karty, podpowiedzi z rysunkiem, polecenia do czytania, wynik w sesji', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('wzory', { poziom: poz, liczba: 10 }));
+          rowne(s.zadania.length, 10);
+          s.zadania.forEach(function (t, nr) {
+            bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
+            ok(t.mowa && t.mowa.length > 10, 'polecenie do czytania na głos');
+            var k = Zagadki.karta(t, nr), pola;
+            if (t.rodzaj === 'wz-rytm' || t.rodzaj === 'wz-brak') pola = t.liczby ? k.querySelectorAll('input.odp').length : k.querySelectorAll('.wz-luka[data-luka]').length;
+            else if (t.rodzaj === 'wz-niepasuje') pola = k.querySelector('.tm-opcja') ? 1 : 0;
+            else if (t.rodzaj === 'wz-sortuj') pola = k.querySelectorAll('.wz-stol .wz-sort').length;
+            else pola = k.querySelectorAll('.wz-por').length;
+            rowne(pola, t.pola.length, t.rodzaj + ': elementy do dotykania = pola');
+            ok(k.querySelector('svg'), 'obrazki na karcie');
+            bezBledow(k.innerHTML, t.rodzaj + ' karta');
+            bezBledow(T.odpowiedzTekst(t), t.rodzaj + ' odpowiedź');
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 2, t.rodzaj + ': kroki');
+            ok(hp.kroki.some(function (x) { return x.rys; }), t.rodzaj + ': rysunek w podpowiedzi');
+            hp.kroki.forEach(function (x) {
+              bezBledow(x.tekst, t.rodzaj); x.zapis.forEach(function (z) { bezBledow(z, t.rodzaj); });
+              if (x.rys) { var svg = PodpRysuj.svg(x.rys); ok(svg.indexOf('<svg') === 0, 'rysunek'); bezBledow(svg, 'rysunek ' + t.rodzaj); }
+            });
+            if (t.rodzaj === 'wz-rytm' && !t.liczby) ok(hp.kroki.some(function (x) { return /cały kawałek/.test(x.tekst); }), 'błąd: powtarzanie tylko ostatniego obrazka');
+            if (t.rodzaj === 'wz-sortuj') ok(hp.kroki[0].tekst.indexOf('jedną cechę') >= 0, 'sortuj według jednej cechy');
+          });
+          s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+          var w = Session.sprawdz(s);
+          ok(w.koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+          rowne(s.zadania.filter(function (t) { return t.punkty === 1; }).length, 10, 'punkt za każde zadanie');
+        });
+      });
+
+      test('wzory – dotyk: okienka rytmu, pudełka, numery kolejki; zły do poprawy, potem dobrze', function () {
+        var d = T.def('wzory'), s = null;
+        for (var pr = 0; pr < 60 && !s; pr++) {
+          var x = Session.nowa('Test', ustTematu('wzory', { poziom: 3, liczba: 10, rodzaje: ['wz-rytm', 'wz-sortuj', 'wz-porzadek'] }));
+          if (x.zadania.some(function (t) { return t.rodzaj === 'wz-rytm' && !t.liczby; })) s = x;
+        }
+        ok(s, 'jest rytm z obrazkami');
+        var klik = function (k, t, sel) { Wz.klik({ target: k.querySelector(sel), type: 'click' }, t, k, s); };
+        var nr = s.zadania.map(function (t) { return t.rodzaj === 'wz-rytm' && !t.liczby; }).indexOf(true), t = s.zadania[nr], k = Zagadki.karta(t, nr);
+        var zla = (t.pola[0].odp + 1) % t.paleta.length;
+        klik(k, t, '.wz-opc[data-wybor="' + zla + '"]');
+        rowne(t.pola[0].w, zla, 'obrazek z palety trafia do pierwszego okienka');
+        rowne(t.aktywna, 1, 'potem aktywne drugie okienko');
+        ok(k.querySelector('.wz-luka[data-luka="0"] svg'), 'obrazek widać w okienku');
+        klik(k, t, '.wz-opc[data-wybor="' + t.pola[1].odp + '"]');
+        rowne(t.pola[1].w, t.pola[1].odp, 'drugie okienko');
+        klik(k, t, '.wz-luka[data-luka="0"]');
+        rowne(t.pola[0].w, null, 'dotknięcie okienka – cofa');
+        klik(k, t, '.wz-opc[data-wybor="' + zla + '"]');
+        rowne(t.pola[0].w, zla, 'znowu wpisane do pustego okienka');
+
+        var ns = s.zadania.map(function (q) { return q.rodzaj; }).indexOf('wz-sortuj'), ts = s.zadania[ns], ks = Zagadki.karta(ts, ns);
+        klik(ks, ts, '.wz-sort[data-i="0"]');
+        rowne(ts.wyb, 0, 'obrazek wybrany');
+        ok(ks.querySelector('.wz-sort[data-i="0"]').classList.contains('wz-wybrany'), 'wybrany podświetlony');
+        klik(ks, ts, '.wz-pudlo[data-pudlo="' + ts.pola[0].odp + '"]');
+        rowne(ts.pola[0].w, ts.pola[0].odp, 'w pudełku');
+        ok(ks.querySelectorAll('.wz-pudlo')[ts.pola[0].odp].querySelector('.wz-sort[data-i="0"]'), 'obrazek widać w pudełku');
+        rowne(ts.wyb, null, 'wybór zdjęty');
+
+        var np = s.zadania.map(function (q) { return q.rodzaj; }).indexOf('wz-porzadek'), tp = s.zadania[np], kp = Zagadki.karta(tp, np);
+        klik(kp, tp, '.wz-por[data-i="2"]'); klik(kp, tp, '.wz-por[data-i="0"]');
+        rowne([tp.pola[2].w, tp.pola[0].w], [1, 2], 'numery po kolei');
+        klik(kp, tp, '.wz-por[data-i="2"]');
+        rowne(tp.pola[2].w, null, 'drugie dotknięcie cofa numer');
+        klik(kp, tp, '.wz-por[data-i="1"]');
+        rowne(tp.pola[1].w, 1, 'wolny numer 1 wraca');
+        ok(kp.querySelector('.wz-miejsce-el svg'), 'kolejka u góry pokazuje ułożone');
+
+        s.zadania.forEach(function (q, j) { if (j !== nr) rozwiaz(s, j); });
+        var w = Session.sprawdz(s);
+        ok(w.zle.indexOf(nr) >= 0 && t.doPoprawy, 'zły rytm – do poprawy');
+        T.odswiez(k, t);
+        ok(k.querySelector('.wz-luka.wz-zla'), 'złe okienko na czerwono');
+        klik(k, t, '.wz-luka[data-luka="0"]');
+        klik(k, t, '.wz-opc[data-wybor="' + t.pola[0].odp + '"]');
+        w = Session.sprawdz(s);
+        ok(t.rozwiazane && w.koniec, 'poprawione – koniec');
+        d.klik({ target: k.querySelector('.wz-opc'), type: 'click' }, t, k);
+        rowne(t.pola[0].w, t.pola[0].odp, 'po rozwiązaniu nic się nie zmienia');
+      });
+
+      test('wzory – wydruk: puste okienka u ucznia, odpowiedzi w kluczu, pełne rzędy po 2 karty', function () {
+        var ark = Druk.przygotuj(ustTematu('wzory', { liczba: 10, poziom: 2 }), { numer: 77 });
+        var kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        var uczen = kont.querySelector('.kartka'), klucz = kont.querySelector('.kartka-klucz'), z = ark[0].zadania;
+        rowne(uczen.querySelectorAll('.tm-karta').length, 10);
+        rowne(uczen.querySelectorAll('.wz-luka.wz-pelna').length, 0, 'u ucznia puste okienka');
+        ok([].every.call(uczen.querySelectorAll('.wz-litera, .wz-ranga'), function (e) { return e.textContent === ''; }), 'u ucznia puste kratki na litery i numery');
+        var luki = z.filter(function (t) { return t.paleta; }).reduce(function (a, t) { return a + t.luki.length; }, 0);
+        rowne(klucz.querySelectorAll('.wz-luka.wz-pelna').length, luki, 'w kluczu obrazki w okienkach');
+        var so = z.filter(function (t) { return t.rodzaj === 'wz-sortuj'; }).reduce(function (a, t) { return a + t.el.length; }, 0);
+        rowne([].filter.call(klucz.querySelectorAll('.wz-litera'), function (e) { return /^[ABC]$/.test(e.textContent); }).length, so, 'w kluczu litery pudełek');
+        var po = z.filter(function (t) { return t.rodzaj === 'wz-porzadek'; }).reduce(function (a, t) { return a + t.el.length; }, 0);
+        rowne([].filter.call(klucz.querySelectorAll('.wz-ranga'), function (e) { return /^\d$/.test(e.textContent); }).length, po, 'w kluczu numery kolejności');
+        rowne(T.liczby(T.def('wzory')), [6, 8, 10], 'parzyste liczby zadań – pełne rzędy po 2 karty');
+        ok(['Proste', 'Średnie'].every(function (n, i) { return T.def('wzory').poziomy[i + 1].nazwa === n; }) && !/klas/.test(JSON.stringify(T.def('wzory').poziomy)), 'poziomy bez numerów klas');
+        rowne(T.KOLEJNOSC_DZIALOW.indexOf('btn-temat-wzory'), T.KOLEJNOSC_DZIALOW.indexOf('btn-temat-liczby') + 1, 'kafelek zaraz po „Liczbach” (klasa 1)');
+      });
+    }
+
     grupa('Tematy: formularz i wydruk');
 
     test('formularz: karta każdego tematu, zapis i odczyt ustawień, błąd bez rodzaju', function () {
