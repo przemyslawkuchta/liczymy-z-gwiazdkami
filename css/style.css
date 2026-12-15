@@ -1398,7 +1398,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .ul-wzor { font-size: 2.2rem; }
 }
 .kartka .dr-zagadki.dr-temat-ulamki { grid-template-columns: repeat(2, 1fr); }
-.kartka .ul-svg { width: calc(var(--ul-w, 300px) * .72); max-width: 100%; }
+.kartka .ul-svg { width: calc(var(--ul-w, 300px) * .85); max-width: 100%; }
 .kartka .tm-opcje-ul .opcja.tm-opcja { font-size: .8rem; }
 .kartka .tm-opcje-ul .opcja.tm-opcja::first-line { font-size: 1.4rem; }
 .kartka .ul-wzor { font-size: 1.8rem; }

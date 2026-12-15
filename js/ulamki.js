@@ -503,7 +503,8 @@
 
   function odswiez(k, t) {
     if (t.rodzaj === 'u-zamaluj') {
-      var gotowe = t.rozwiazane || t.pola[0].dobre, z = t.zazn || [];
+      // kopia na kartkę pracy ma pole wyczyszczone (w = null) – wtedy nic nie jest zamalowane
+      var gotowe = t.rozwiazane || t.pola[0].dobre, z = t.pola[0].w === null && !gotowe ? [] : (t.zazn || []);
       Array.prototype.forEach.call(k.querySelectorAll('.ul-kaw'), function (g) {
         var wyb = z.indexOf(+g.dataset.i) >= 0;
         g.classList.toggle('ul-wyb', wyb);
