@@ -890,6 +890,9 @@
   }
 
   var lista = $('#lista-zadan');
+  document.addEventListener('liczydlo-ruch', function () {
+    if (App.sesja && document.body.dataset.ekran === 'zadania') Session.liczydloRuch(App.sesja);
+  });
 
   lista.addEventListener('input', function (e) {
     if (e.target.matches('input.brudnopis-pole')) {
@@ -911,6 +914,7 @@
     var cyfra = inp.classList.contains('pis-cyfra');
     var czyste = inp.value.replace(/\D/g, '').slice(cyfra ? -1 : 0, cyfra ? undefined : 3);
     if (czyste !== inp.value) inp.value = czyste;
+    if (czyste !== '') Session.poWpisaniu(App.sesja, +inp.dataset.nr);
     if (inp.dataset.pole != null) Session.ustawPole(App.sesja, +inp.dataset.nr, +inp.dataset.pole, czyste);
     else Session.ustawOdpowiedz(App.sesja, +inp.dataset.nr, czyste);
     odswiezSesje();

@@ -95,6 +95,8 @@
       var r = +k.dataset.r, i = +k.dataset.i;
       L.kliknij(stan, r, i);
       if (window.Sounds) Sounds.klik();
+      // dla Mistrza tabliczki i sesji: wynik policzony na liczydle nie podnosi opanowania
+      document.dispatchEvent(new CustomEvent('liczydlo-ruch'));
       odswiez();
       // po przesunięciu pokazujemy podgląd dla koralika pod kursorem (tylko mysz)
       if (e.pointerType === 'mouse' || e.detail) setTimeout(function () { if (k.matches(':hover')) pokazPodglad(r, i); else wyczyscPodglad(); }, 260);

@@ -125,7 +125,7 @@
       if (!t || t.typ !== 'mnozenie' || t.tekst || t.zagadka || t.duza) return;
       // pierwsza próba: dobrze – proby === 0; źle – proby właśnie wzrosło do 1
       if (dobrze ? t.proby !== 0 : t.proby !== 1) return;
-      if (t.podpowiedz && dobrze) return;   // z podpowiedzią – nie podnosi opanowania
+      if ((t.podpowiedz || t.liczydlo) && dobrze) return;   // z podpowiedzią albo na liczydle – nie podnosi opanowania
       if (M.zapiszOdpowiedz(s.imie, t.a, t.b, dobrze, null, t.poziom === 1 ? 0.5 : 1)) ile++;
     }
     (r.dobre || []).forEach(function (i) { dodaj(i, true); });
@@ -321,6 +321,7 @@
     pole.addEventListener('input', function () { pole.value = pole.value.replace(/\D/g, '').slice(0, 3); });
     pole.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); M.odpowiedz(pole.value); } });
     R.czeka = false;
+    R.liczydlo = false;
     R.start = Date.now();
     pole.focus({ preventScroll: true });
   }
@@ -335,7 +336,8 @@
     if (tekst === '') { if (info) { info.textContent = 'Wpisz wynik.'; info.className = 'mt-info'; } return null; }
     var q = R.pytania[R.i], dobrze = +tekst === q.a * q.b;
     var ms = msTest != null ? msTest : Date.now() - R.start;
-    M.zapiszOdpowiedz(stan.imie, q.a, q.b, dobrze, ms, 1);
+    // dobry wynik policzony na liczydle (powtórka) nie podnosi opanowania; błąd liczy się zawsze
+    if (!(dobrze && R.liczydlo)) M.zapiszOdpowiedz(stan.imie, q.a, q.b, dobrze, ms, 1);
     var pole = document.getElementById('mt-odp'), przycisk = document.getElementById('mt-sprawdz');
     if (dobrze) {
       R.dobre++;
@@ -472,6 +474,10 @@
     }).observe(document.body, { attributes: true, attributeFilter: ['data-ekran'] });
   }
   M.init = init;
+  // ruch koralików w trakcie pytania: dobry wynik nie podniesie opanowania (liczone na liczydle)
+  document.addEventListener('liczydlo-ruch', function () {
+    if (document.body.dataset.ekran === 'mistrz' && stan.runda) stan.runda.liczydlo = true;
+  });
 
   window.Mistrz = M;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

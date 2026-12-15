@@ -90,6 +90,46 @@
       });
     });
 
+    test('liczydło: dobry wynik policzony na liczydle nie podnosi opanowania (sesja i powtórka w Mistrzu)', function () {
+      zDanymi(function () {
+        // sesja: ruch koralików oznacza najbliższe wpisane zadanie, tylko jedno
+        var s = { imie: 'Ola', zadania: [
+          { typ: 'mnozenie', a: 6, b: 7, proby: 0 }, { typ: 'mnozenie', a: 3, b: 4, proby: 0 }, { typ: 'mnozenie', a: 8, b: 9, proby: 1 }] };
+        Session.poWpisaniu(s, 0);
+        ok(!s.zadania[0].liczydlo, 'bez ruchu koralików – nie oznacza');
+        Session.liczydloRuch(s); Session.poWpisaniu(s, 1); Session.poWpisaniu(s, 0);
+        ok(s.zadania[1].liczydlo && !s.zadania[0].liczydlo, 'oznaczone tylko zadanie wpisane zaraz po liczydle');
+        s.zadania[2].liczydlo = true;
+        rowne(M.zSesji(s, { dobre: [0, 1], zle: [2] }), 2, '6×7 dobrze bez liczydła, 8×9 błąd (liczy się mimo liczydła)');
+        var f = M.fakty('Ola');
+        ok(f['6x7'] && f['6x7'].p > 0, 'bez liczydła podnosi');
+        ok(!f['3x4'], 'na liczydle – nie zapisane');
+        ok(f['8x9'] && f['8x9'].zle === 1, 'błąd zapisany');
+        // Mistrz: powtórka policzona na liczydle
+        var kont = document.createElement('div'); kont.id = 'mistrz-tresc'; kont.style.display = 'none'; document.body.appendChild(kont);
+        var stareSounds = window.Sounds; window.Sounds = { dobrze: function () {}, zle: function () {} };
+        var stareEkran = document.body.dataset.ekran;
+        try {
+          document.body.dataset.ekran = 'mistrz';
+          M.stan.imie = 'Ola'; M.stan.liczba = 10; M.stan.tabliczki = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+          M.zacznij();
+          var R = M.stan.runda, q = R.pytania[0];
+          M.odpowiedz(String(q.a * q.b + 1), 1500); M.dalej();
+          while (!R.pytania[R.i].powtorka) { var x = R.pytania[R.i]; M.odpowiedz(String(x.a * x.b), 2000); M.dalej(); }
+          var przed = JSON.stringify(M.fakty('Ola')[q.k]);
+          document.dispatchEvent(new CustomEvent('liczydlo-ruch'));
+          M.odpowiedz(String(q.a * q.b), 1500);
+          rowne(JSON.stringify(M.fakty('Ola')[q.k]), przed, 'powtórka na liczydle – bez zmiany koloru');
+          M.dalej();
+          ok(!R.liczydlo, 'następne pytanie – znów bez znacznika liczydła');
+        } finally {
+          window.Sounds = stareSounds; M.stan.runda = null; kont.remove();
+          if (stareEkran == null) delete document.body.dataset.ekran; else document.body.dataset.ekran = stareEkran;
+          Abacus.zablokuj('mistrz', false);
+        }
+      });
+    });
+
     test('app.js wywołuje Mistrz.zSesji po sprawdzeniu sesji', function () {
       var xhr = new XMLHttpRequest(); xhr.open('GET', 'js/app.js', false); xhr.send();
       var t = xhr.responseText, i = t.indexOf('var r = Session.sprawdz(App.sesja);');

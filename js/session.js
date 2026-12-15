@@ -29,6 +29,7 @@
       t.wartosc = null;        // aktualna odpowiedź dziecka (liczba) albo null
       t.proby = 0;             // liczba błędnych sprawdzeń
       t.podpowiedz = false;    // czy użyto „Jak to policzyć?” (za pierwszym razem 0,5 pkt zamiast 1)
+      t.liczydlo = false;      // czy odpowiedź wpisano po liczeniu na liczydle (nie podnosi opanowania w Mistrzu tabliczki)
       t.metoda = null;         // id metody podpowiedzi przypisanej do zadania (hints.js) – stała po wznowieniu
       t.rozwiazane = false;
       t.punkty = null;
@@ -79,6 +80,14 @@
     var t = s.zadania[0], dobre = 0, puste = 0;
     t.pola.forEach(function (p) { if (p.dobre) dobre++; else if (p.w === null || p.zle) puste++; });
     return { pol: t.pola.length, dobre: dobre, puste: puste };
+  };
+
+  // Liczydło: ruch koralików „czeka” na najbliższą wpisaną odpowiedź – to zadanie liczono na liczydle.
+  Session.liczydloRuch = function (s) { if (s) s.liczydloCzeka = true; };
+  Session.poWpisaniu = function (s, nr) {
+    if (!s || !s.liczydloCzeka || !s.zadania[nr]) return;
+    s.zadania[nr].liczydlo = true;
+    s.liczydloCzeka = false;
   };
 
   Session.ustawOdpowiedz = function (s, nr, wartosc) {
