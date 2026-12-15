@@ -528,6 +528,8 @@
     ok(!Licznik.czyLiczyc({ protocol: 'http:', hostname: '127.0.0.1' }), 'lokalny serwer – nie');
     ok(!Licznik.czyLiczyc({ protocol: 'file:', hostname: '' }), 'z dysku – nie');
     ok(!Licznik.czyLiczyc({ protocol: 'https:', hostname: 'localhost' }), 'APK (localhost) – nie');
+    ok(!Licznik.czyLiczyc({ protocol: 'https:', hostname: 'przemyslawkuchta.github.io', pathname: '/liczymy-z-gwiazdkami/tests.html' }), 'strona z testami – nie');
+    ok(Licznik.czyLiczyc({ protocol: 'https:', hostname: 'przemyslawkuchta.github.io', pathname: '/liczymy-z-gwiazdkami/' }), 'strona główna – liczy');
     ok(!document.querySelector('script[data-goatcounter]'), 'w testach skrypt licznika nie jest dołączany');
     rowne(Licznik.adres, 'https://liczymy-z-gwiazdkami.goatcounter.com/count');
     var xhr = new XMLHttpRequest(); xhr.open('GET', 'index.html', false); xhr.send();

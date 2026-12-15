@@ -9,7 +9,8 @@
     HOST: 'przemyslawkuchta.github.io',
     KOD: 'liczymy-z-gwiazdkami',          // nazwa konta GoatCounter: https://liczymy-z-gwiazdkami.goatcounter.com
     czyLiczyc: function (loc) {
-      return !!loc && loc.protocol === 'https:' && loc.hostname === Licznik.HOST;
+      // strona z testami (tests.html) się nie liczy – to nie są odwiedziny
+      return !!loc && loc.protocol === 'https:' && loc.hostname === Licznik.HOST && !/tests\.html$/.test(loc.pathname || '');
     }
   };
   Licznik.adres = 'https://' + Licznik.KOD + '.goatcounter.com/count';
