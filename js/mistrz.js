@@ -371,7 +371,17 @@
     var odpowiedzi = R.pytania.length, p = M.podsumowanie(stan.imie);
     kont.innerHTML = '';
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    var bledy = R.bledy.length ? el('p', { class: 'mt-bledy', text: 'Do powtórki: ' + R.bledy.map(function (b) { return b.a + ' × ' + b.b + ' = ' + (b.a * b.b); }).filter(function (x, i, t) { return t.indexOf(x) === i; }).join(' · ') }) : el('p', { text: 'Bez ani jednego błędu! 🌟' });
+    // „Do powtórki”: każde działanie w osobnej pastylce (bez rozrywania w środku); 3 × 8 i 8 × 3 – jedna pastylka
+    var juz = {}, pastylki = [];
+    R.bledy.forEach(function (b) {
+      var k = M.klucz(b.a, b.b);
+      if (juz[k]) return;
+      juz[k] = true;
+      pastylki.push(el('li', { class: 'mt-bl', text: b.a + ' × ' + b.b + ' = ' + (b.a * b.b) }));
+    });
+    var bledy = pastylki.length
+      ? el('div', { class: 'mt-bledy' }, [el('p', { class: 'mt-bledy-tytul', text: 'Do powtórki:' }), el('ul', { class: 'mt-bledy-lista' }, pastylki)])
+      : el('p', { text: 'Bez ani jednego błędu! 🌟' });
     kont.appendChild(el('div', { class: 'karta mt-koniec' }, [
       el('h2', { text: '🏅 Koniec rundy!' }),
       el('p', { class: 'mt-licznik' }, [el('b', { text: 'Dobrze: ' + R.dobre + ' z ' + odpowiedzi }), document.createTextNode(' · opanowane: ' + p.opanowane + ' z 55')]),

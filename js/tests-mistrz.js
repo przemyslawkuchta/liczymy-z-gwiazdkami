@@ -225,7 +225,11 @@
           rowne(R.i, 2);
           while (M.stan.runda) { var x = R.pytania[R.i]; M.odpowiedz(String(x.a * x.b), 2000); M.dalej(); }
           ok(/Koniec rundy/.test(kont.textContent) && kont.querySelector('.mt-mapa'), 'koniec z mapą');
-          ok(/Do powtórki: /.test(kont.textContent), 'lista do powtórki');
+          ok(/Do powtórki:/.test(kont.textContent), 'lista do powtórki');
+          var past = kont.querySelectorAll('.mt-bledy-lista .mt-bl');
+          rowne(past.length, 1, 'jedno złe działanie (i jego powtórka w odwrotnej kolejności) – jedna pastylka');
+          rowne(past[0].textContent, q2.a + ' × ' + q2.b + ' = ' + (q2.a * q2.b));
+          ok(!/·/.test(kont.querySelector('.mt-bledy').textContent), 'bez kropek „·” między działaniami');
         } finally { window.Sounds = stareSounds; M.stan.runda = null; kont.remove(); }
       });
     });

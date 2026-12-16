@@ -42,7 +42,11 @@
 .mt-info { min-height: 1.6em; font-size: 1.2rem; font-weight: 700; margin: 6px 0 10px; }
 .mt-dobrze { color: #2e7d32; }
 .mt-zle { color: #c62828; }
-.mt-bledy { font-weight: 700; color: #c62828; }
+.mt-bledy { margin: 10px 0; }
+.mt-bledy-tytul { margin: 0 0 8px; font-weight: 700; color: #c62828; }
+.mt-bledy-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.mt-bl { white-space: nowrap; font-weight: 800; font-size: 1.15rem; color: #b71c1c; background: #ffebee;
+  border: 2px solid #ef9a9a; border-radius: 999px; padding: 6px 14px; font-variant-numeric: tabular-nums; }
 
 /* panel rodzica */
 .mt-panel-dziecko { margin: 8px 0; }
