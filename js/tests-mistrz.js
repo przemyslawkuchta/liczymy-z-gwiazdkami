@@ -26,7 +26,7 @@
     });
 
     test('opanowanie: szybka dobra odpowiedź podnosi bardziej niż wolna, błąd obniża; ✓ od 85%', function () {
-      var szybko = M.poOdpowiedzi(null, true, 2000, 1, 1), wolno = M.poOdpowiedzi(null, true, 12000, 1, 1), sesja = M.poOdpowiedzi(null, true, null, 1, 1);
+      var szybko = M.poOdpowiedzi(null, true, 2000, 1, 1), wolno = M.poOdpowiedzi(null, true, 20000, 1, 1), sesja = M.poOdpowiedzi(null, true, null, 1, 1);
       ok(szybko.p > sesja.p && sesja.p > wolno.p && wolno.p > 0, 'szybko ' + szybko.p + ' > sesja ' + sesja.p + ' > wolno ' + wolno.p);
       rowne([szybko.n, szybko.ok, szybko.zle, szybko.d], [1, 1, 0, 1]);
       var zle = M.poOdpowiedzi(szybko, false, 3000, 1, 2);

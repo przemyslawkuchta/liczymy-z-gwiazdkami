@@ -24,8 +24,8 @@
   var M = {
     OPANOWANE: 0.85,          // od tylu pole ma ✓ i liczy się jako opanowane
     STOPNIE: 12,              // stopnie koloru: 0 = czerwony … 11 = zielony
-    SZYBKO_MS: 4000,          // odpowiedź do 4 s – szybka
-    SREDNIO_MS: 8000,         // do 8 s – zwykła; wolniej – mały przyrost
+    SZYBKO_MS: 8000,          // odpowiedź do 8 s – szybka (małe dziecko wolniej wpisuje)
+    SREDNIO_MS: 16000,        // do 16 s – zwykła; wolniej – mały przyrost
     LICZBY: [10, 20]
   };
 
