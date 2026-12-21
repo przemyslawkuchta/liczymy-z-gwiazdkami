@@ -195,7 +195,7 @@ body.liczydlo-otwarte .btn-klawiatura { right: 556px; }
 .klawiatura.bez-animacji { transition: none; }
 @media (prefers-reduced-motion: reduce) { .klawiatura { transition: none; } }
 .klawisz { height: 64px; font: inherit; font-size: 1.7rem; font-weight: 700; border: 2px solid var(--szary); border-radius: 14px; background: #fff; cursor: pointer; color: var(--tekst); }
-.klawisz:active { background: #e8f1fd; }
+.klawisz:active, .klawisz.wcisniety { background: #e8f1fd; }
 .klawisz-cofnij { background: #fff3e0; }
 .klawisz-dalej { background: var(--glowny); border-color: var(--glowny); color: #fff; font-size: 1.1rem; }
 

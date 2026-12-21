@@ -12,6 +12,9 @@
   var POLE = 'input.odp, input.pis-przen';
   var Keypad = { wlaczona: true }, el, aktywne = null, widoczna = false, obecne = null, czasPrzewijania = null;
   var PRZYCISKI = ['.wycisz', '.btn-liczydlo', '.btn-klawiatura'];   // klawiatura nigdy na nich nie staje
+  // Chwila ostatniego dotknięcia klawisza. Niektóre tablety po dotknięciu klawisza same zabierają polu fokus – wtedy
+  // klawiatura nie może zniknąć (zgłoszenie rodzica, 21.12.2026: po pierwszej cyfrze na szczycie piramidy znikała).
+  var czasKlawisza = 0, OCHRONA_MS = 1000;
   var MARGINES = 12, ODSTEP = 14, ZASIEG = 230;
 
   function wpisz(znak) {
@@ -33,7 +36,7 @@
       var r = cel.getBoundingClientRect(), h = document.documentElement.clientHeight;
       if (r.top < 60 || r.bottom > h - 60) cel.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
-    else if (z || aktywne) (z || aktywne).blur();
+    else if (z || aktywne) { czasKlawisza = 0; (z || aktywne).blur(); }   // koniec pól – klawiatura ma się schować
   };
 
   // ------------------------------------------------------------ wybór miejsca (czysta funkcja)
@@ -210,6 +213,14 @@
     else if (a && a.matches && a.matches(POLE)) pokaz(a);
   };
 
+  // Pole straciło fokus: po dotknięciu klawisza oddajemy fokus polu, w innym razie chowamy klawiaturę.
+  Keypad.poUtracieFokusu = function () {
+    var a = document.activeElement, p = aktywne;
+    if (a && a.matches(POLE)) return;
+    if (p && p.isConnected && !p.disabled && Date.now() - czasKlawisza < OCHRONA_MS) { p.focus({ preventScroll: true }); return; }
+    ukryj();
+  };
+
   function poPrzewinieciu() {
     if (!widoczna) return;
     clearTimeout(czasPrzewijania);
@@ -229,9 +240,22 @@
     el.addEventListener('pointerdown', function (e) {
       var b = e.target.closest('.klawisz');
       e.preventDefault();
+      czasKlawisza = Date.now();
       if (!b) return;
+      b.classList.add('wcisniety');
+      setTimeout(function () { b.classList.remove('wcisniety'); }, 150);
       if (b.dataset.z === 'Dalej') Keypad.dalej(); else wpisz(b.dataset.z);
     });
+    // samo pointerdown nie wszędzie wystarcza: bez touchstart/mousedown przeglądarka tabletu nie zrobi z dotknięcia
+    // „kliknięcia” zabierającego fokus
+    ['touchstart', 'touchend', 'mousedown'].forEach(function (z) {
+      el.addEventListener(z, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    });
+    ['pointerup', 'pointercancel'].forEach(function (z) {
+      el.addEventListener(z, function () { if (czasKlawisza) czasKlawisza = Date.now(); });   // także po długim przytrzymaniu
+    });
+    // dotknięcie poza klawiaturą to prawdziwe wyjście z pola
+    document.addEventListener('pointerdown', function (e) { if (!el.contains(e.target)) czasKlawisza = 0; }, true);
     // tryb wpisywania ustawiamy jeszcze przed fokusem (dotknięcie pola) – wtedy telefon wie, czy otworzyć swoją klawiaturę
     document.addEventListener('pointerdown', function (e) {
       if (e.target.matches && e.target.matches(POLE)) e.target.inputMode = Keypad.trybWpisu();
@@ -244,9 +268,7 @@
     });
     document.addEventListener('focusout', function (e) {
       if (e.target === aktywne) {
-        setTimeout(function () {
-          if (!document.activeElement || !document.activeElement.matches(POLE)) ukryj();
-        }, 0);
+        setTimeout(Keypad.poUtracieFokusu, 0);
       }
     });
     window.addEventListener('scroll', poPrzewinieciu, { passive: true });

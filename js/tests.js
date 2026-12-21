@@ -2420,6 +2420,29 @@
     Keypad.wlacz(bylo);
   });
 
+  test('tablet zabiera polu fokus po dotknięciu klawisza – klawiatura zostaje, można wpisać drugą cyfrę', function () {
+    var bylo = Keypad.wlaczona, kl = document.createElement('div'), pole = document.createElement('input');
+    kl.className = 'klawiatura'; kl.hidden = true;
+    pole.className = 'odp'; pole.maxLength = 3;
+    document.body.appendChild(kl); document.body.appendChild(pole);
+    var zdarz = function (gdzie, n) { gdzie.dispatchEvent(new Event(n, { bubbles: true, cancelable: true })); };
+    var klawisz = function (z) { zdarz(kl.querySelector('[data-z="' + z + '"]'), 'pointerdown'); };
+    Keypad.wlaczona = true;
+    Keypad.init(kl);
+    pole.focus({ preventScroll: true }); zdarz(pole, 'focusin');
+    ok(!kl.hidden, 'klawiatura widoczna');
+    ['1', '⌫', '2'].forEach(function (z) {
+      klawisz(z); pole.blur(); Keypad.poUtracieFokusu();
+      ok(!kl.hidden, 'po „' + z + '” klawiatura zostaje');
+      ok(document.activeElement === pole, 'po „' + z + '” pole znów aktywne');
+    });
+    klawisz('5');
+    rowne(pole.value, '25', 'druga cyfra wpisana');
+    zdarz(document.body, 'pointerdown'); pole.blur(); Keypad.poUtracieFokusu();
+    ok(kl.hidden, 'dotknięcie poza klawiaturą – chowa się');
+    kl.remove(); pole.remove(); Keypad.wlaczona = bylo;
+  });
+
   // ------------------------------------------------------------------
   grupa('Dzielenie');
 
