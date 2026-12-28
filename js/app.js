@@ -118,6 +118,7 @@
     co.textContent = App.wybrane ? ', ' + App.wybrane : '';
     if (App.wybrane) { info.hidden = true; info.classList.remove('uwaga'); }
     $('#ekran-start').classList.toggle('bez-imienia', !App.wybrane);
+    if (window.Klasy) Klasy.odswiezStart(App.wybrane);
   }
 
   // Dział wybrany na ekranie startowym: potrzebne zaznaczone imię, inaczej komunikat (nic się nie uruchamia).
@@ -288,11 +289,14 @@
   function trybPrzestrzen() { return App.tryb === 'przestrzen' && !!window.Przestrzen; }
   function trybTematu() { return !!(window.Tematy && Tematy.jest(App.tryb)); }   // tematy z klas 1–3 (tematy.js): zegar, pieniądze
 
+  // Ustawienia na początek: podpowiedź dla klasy dziecka (js/klasy.js) albo zwykłe domyślne.
+  function dzialaniaNaStart(d) { return (d && window.Klasy && Klasy.dzialania(d)) || Util.kopia(DOMYSLNE); }
+
   function renderFormularz() {
     var karta = trybKarty();
     var d = karta ? null : Zapis.dziecko(App.dziecko);
     var zapisane = karta ? Zapis.dane.ustawienia.karta : (d && d.ustawienia);
-    var u = zapisane ? Util.kopia(zapisane) : Util.kopia(DOMYSLNE);
+    var u = zapisane ? Util.kopia(zapisane) : dzialaniaNaStart(d);
     var duzy = trybDuzy();
     formularz.classList.toggle('tryb-duza', duzy);
     formularz.classList.toggle('tryb-karta', karta);
@@ -317,7 +321,7 @@
     }
     $('#naglowek-zegar').textContent = duzy || prz ? '4. Zegar' : '5. Zegar';
     if (window.Przestrzen && formularz['pr-liczba']) Przestrzen.wypelnijFormularz(formularz, u.przestrzen);
-    if (tm) { $('#naglowek-zegar').textContent = '4. Czas liczenia'; Tematy.wypelnijFormularz(formularz, App.tryb, u.tematy && u.tematy[App.tryb]); }
+    if (tm) { $('#naglowek-zegar').textContent = '4. Czas liczenia'; Tematy.wypelnijFormularz(formularz, App.tryb, (u.tematy && u.tematy[App.tryb]) || (d && window.Klasy && Klasy.temat(d, App.tryb))); }
     if (window.Pisemne && formularz['pis-zakres']) {
       var pu = Pisemne.ustawienia(u.pisemne);
       $$('input[name=pis-op]', formularz).forEach(function (c) { c.checked = pu.dzialania.indexOf(c.value) >= 0; });
@@ -455,7 +459,7 @@
     var u = walidujFormularz();
     if (!u) return;
     if (trybKarty()) return przygotujKarte(u);
-    var d = Zapis.dziecko(App.dziecko), stare = (d && d.ustawienia) ? d.ustawienia : DOMYSLNE, zapamietaj;
+    var d = Zapis.dziecko(App.dziecko), stare = (d && d.ustawienia) ? d.ustawienia : dzialaniaNaStart(d), zapamietaj;
     if (u.temat) {
       // tematy z klas 1–3: własne ustawienia (ust.tematy[id]); zwykłe ustawienia dziecka zostają bez zmian (poza zegarem)
       zapamietaj = Util.kopia(stare);
@@ -597,6 +601,7 @@
   function wznowSesje(s) {
     App.tryb = s.duza ? 'duza' : s.pisemne ? 'pisemne' : s.przestrzen ? 'przestrzen' : 'zadania';
     if (s.temat) App.tryb = s.temat;
+    s.zakonczona = false;   // sesja, której wynik się nie zapisał (pełna pamięć), da się zakończyć jeszcze raz
     App.sesja = s;
     App.dziecko = s.imie;
     renderSesje();
@@ -650,7 +655,7 @@
     else if (App.zegarId) { App.ostatniTick = Date.now(); App.ostatniRuch = Date.now(); }   // po powrocie liczymy od nowa, bez przerwy
   });
 
-  function renderSesje() {
+  function renderSesje(odKarty) {   // odKarty – którą kartę przeczytać na głos (domyślnie pierwszą nierozwiązaną)
     var s = App.sesja;
     ustawImie(s.imie);
     $('#zegar').hidden = !s.ustawienia.zegar;
@@ -698,10 +703,66 @@
       }
       lista.appendChild(t.zagadka ? Zagadki.karta(t, i) : t.tekst ? kartaTekstowa(t, i) : kartaZadania(t, i));
     });
+    // numery: podobne zadanie (po „Pokaż rozwiązanie”) nie przesuwa numeracji
+    var lp = 0;
+    $$('#lista-zadan .zadanie').forEach(function (k) {
+      var t = s.zadania[+k.dataset.nr], nr = $('.nr', k);
+      if (!t.blizniak) { lp++; if (nr) nr.textContent = lp + '.'; return; }
+      k.classList.add('blizniak');
+      if (nr) nr.textContent = '🌱';
+      k.insertBefore(Util.el('p', { class: 'blizniak-info', text: '🌱 Podobne zadanie. Zrób je od razu dobrze, a odzyskasz stracony punkt!' }), k.firstChild);
+    });
     pokazEkran('zadania');
     odswiezSesje();
     startZegara();
+    if (window.Klasy) Klasy.startSesji(odKarty);
   }
+
+  // Po błędzie: łagodna zachęta do podpowiedzi (od pierwszej pomyłki nic już nie kosztuje), po trzech próbach – „Pokaż rozwiązanie”.
+  function odswiezPomoc(karta, t, i) {
+    var p = $('.po-bledzie', karta), pod = $('.btn-podp', karta);
+    var tekst = t.pokazane ? '👀 To jest rozwiązanie: ' + rozwiazanieTekst(t)
+      : t.rozwiazane || !t.proby ? ''
+      : Session.moznaPokazac(t) ? 'To trudne zadanie. Możesz zobaczyć rozwiązanie' + (t.duza || t.blizniak ? '.' : ' i zrobić podobne.')
+      : Session.taSamaZla(t) ? 'Ta odpowiedź już była. Spróbuj innej albo kliknij 💡.'
+      : 'Prawie! Kliknij 💡 – teraz podpowiedź nie zabiera już punktów.';
+    if (pod) pod.classList.toggle('zacheta', !!t.proby && !t.rozwiazane);
+    if (!tekst) { if (p) p.remove(); return; }
+    if (!p) { p = Util.el('div', { class: 'po-bledzie' }); karta.appendChild(p); }
+    var stan = (t.pokazane ? 'p' : Session.moznaPokazac(t) ? 'm' : 'z') + tekst;
+    if (p.dataset.stan === stan) return;
+    p.dataset.stan = stan;
+    p.innerHTML = '';
+    p.appendChild(Util.el('p', { text: tekst }));
+    if (Session.moznaPokazac(t)) p.appendChild(Util.el('button', { type: 'button', class: 'btn btn-maly btn-pokaz', text: '👀 Pokaż rozwiązanie', onclick: function () { pokazRozwiazanie(+karta.dataset.nr); } }));
+  }
+
+  function rozwiazanieTekst(t) {
+    if (!t.zagadka && !t.tekst) return t.a + ' ' + t.znak + ' ' + t.b + ' = ' + t.wynik;
+    if (t.tekst) return t.odpowiedz + (t.jednostka ? ' ' + t.jednostka : '');
+    return t.duza ? 'wszystkie pola są uzupełnione' : Druk.odpowiedz(t);
+  }
+  App.rozwiazanieTekst = rozwiazanieTekst;
+
+  // Rozwiązanie krok po kroku (te same kroki co w podpowiedzi + wynik), potem podobne zadanie pod spodem.
+  function pokazRozwiazanie(nr) {
+    var s = App.sesja, t = s.zadania[nr], h = null;
+    if (!Session.moznaPokazac(t)) return;
+    try { h = Podpowiedzi.dlaZadania(s, nr); } catch (e) { h = null; }
+    Session.pokazRozwiazanie(s, nr);
+    var bl = Session.dodajBlizniaka(s, nr);
+    zapiszStan();
+    var dalej = function () {
+      renderSesje(bl);
+      var k = $('#lista-zadan .zadanie[data-nr="' + (bl >= 0 ? bl : nr) + '"]');
+      if (k) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    if (!h || t.duza) return dalej();
+    var ost = h.kroki[h.kroki.length - 1], odp = rozwiazanieTekst(t);
+    h = Object.assign({}, h, { kroki: h.kroki.concat([{ tekst: 'Rozwiązanie: ' + odp, rys: ost.rys, zapis: ost.zapis.concat(['✔ ' + odp]) }]) });
+    PodpOkno.otworz(h, { tryb: 'rozwiazanie', info: bl >= 0 ? '🌱 Potem spróbujesz podobnego zadania.' : '', naKoniec: dalej });
+  }
+  App.pokazRozwiazanie = pokazRozwiazanie;
 
   function liczba(v) { return Util.el('span', { class: 'liczba-dz', text: String(v) }); }
 
@@ -809,6 +870,8 @@
       var b = Util.el('button', { type: 'button', class: 'btn btn-maly btn-czytaj', text: '🔈 Przeczytaj', title: 'Przeczytaj instrukcję na głos' });
       b.addEventListener('click', function () { Mowa.czytaj(mowa || Zagadki.instrukcjaMowa(typ, lista), b); });
       d.appendChild(b);
+      // przy „Czytaj mi” długa instrukcja czeka zwinięta pod tym przyciskiem (js/klasy.js)
+      d.insertBefore(Util.el('button', { type: 'button', class: 'btn btn-maly btn-instrukcja', text: '❓ Jak to zrobić?' }), d.firstChild);
     }
     return d;
   }
@@ -853,6 +916,8 @@
         $$('.luka', karta).forEach(function (sp) { sp.textContent = pusto ? ' ' : String(v); });
       }
       karta.classList.toggle('zle', Session.czerwone(t));
+      karta.classList.toggle('pokazane', !!t.pokazane);
+      odswiezPomoc(karta, t);
       if (t.zagadka) {
         odswiezZagadke(karta, t);
         if (t.pisemne) Pisemne.odswiezPomoc(karta, t);
@@ -873,10 +938,12 @@
       }
     });
     var gotowa = Session.gotowaDoSprawdzenia(s);
-    $('#btn-sprawdz').disabled = !gotowa;
+    var wszystko = Session.wszystkoRozwiazane(s);   // ostatnie zadanie mogło być pokazane – wtedy przycisk prowadzi do wyniku
+    $('#btn-sprawdz').disabled = !gotowa && !wszystko;
+    $('#btn-sprawdz').textContent = wszystko ? 'Zobacz wynik ⭐' : 'Gotowe, sprawdź wyniki';
     var puste = Session.ilePustych(s), dobre = s.zadania.filter(function (t) { return t.rozwiazane; }).length;
     var info = $('#sprawdz-info');
-    if (s.zadania.every(function (t) { return t.rozwiazane; })) info.textContent = 'Wszystko dobrze! ⭐';
+    if (wszystko) info.textContent = s.zadania.some(function (t) { return t.pokazane; }) ? 'Wszystko gotowe!' : 'Wszystko dobrze! ⭐';
     else if (gotowa) info.textContent = s.sprawdzen ? 'Poprawione? Sprawdź jeszcze raz!' : 'Wszystko uzupełnione – możesz sprawdzić!';
     else if (s.sprawdzen && s.zadania.some(Session.czerwone))
       info.textContent = 'Popraw zadania zaznaczone na czerwono (' + puste + ').';
@@ -912,7 +979,7 @@
     if (!e.target.matches('input.odp')) return;
     var inp = e.target;
     var cyfra = inp.classList.contains('pis-cyfra');
-    var czyste = inp.value.replace(/\D/g, '').slice(cyfra ? -1 : 0, cyfra ? undefined : 3);
+    var czyste = inp.value.replace(/\D/g, '').slice(cyfra ? -1 : 0, cyfra ? undefined : (inp.maxLength > 0 ? inp.maxLength : 3));   // np. 4 cyfry przy liczbach do 10 000
     if (czyste !== inp.value) inp.value = czyste;
     if (czyste !== '') Session.poWpisaniu(App.sesja, +inp.dataset.nr);
     if (inp.dataset.pole != null) Session.ustawPole(App.sesja, +inp.dataset.nr, +inp.dataset.pole, czyste);
@@ -949,12 +1016,17 @@
   lista.addEventListener('click', function (e) {
     if (pomocPisemna(e)) return;
     var bc = e.target.closest('.btn-czytaj');
-    if (bc) { var tc = App.sesja.zadania[+bc.closest('.zadanie').dataset.nr]; if (tc) Mowa.czytaj(tc.mowa, bc); return; }
+    if (bc) {   // przycisk w instrukcji nad zadaniami ma własną obsługę (instrukcjaZagadek)
+      var kc = bc.closest('.zadanie'), tc = kc && App.sesja.zadania[+kc.dataset.nr];
+      if (tc) Mowa.czytaj(tc.mowa, bc);
+      return;
+    }
     var bp = e.target.closest('.btn-podp');
     if (bp) { otworzPodpowiedz(+bp.closest('.zadanie').dataset.nr); return; }
     var b = e.target.closest('.opcja');
     if (!b || b.disabled) return;
     var nr = +b.closest('.zadanie').dataset.nr;
+    Session.poWpisaniu(App.sesja, nr);   // odpowiedź wybrana z gotowych też mogła powstać na liczydle
     if (b.dataset.pole != null) Session.ustawPole(App.sesja, nr, +b.dataset.pole, b.dataset.wartosc);
     else Session.ustawOdpowiedz(App.sesja, nr, b.dataset.wartosc);
     Sounds.klik();
@@ -997,6 +1069,7 @@
   });
 
   async function sprawdz() {
+    if (Session.wszystkoRozwiazane(App.sesja)) return koniecSesji();
     var r = Session.sprawdz(App.sesja);
     if (!r.dobre.length && !r.zle.length) return;
     if (window.Mistrz) Mistrz.zSesji(App.sesja, r);   // mnożenie z sesji liczy się do mapy Mistrza tabliczki
@@ -1032,9 +1105,11 @@
   ];
 
   function koniecSesji() {
+    var s = App.sesja;
+    if (s.zakonczona) return;   // drugie kliknięcie nie zapisuje wyniku jeszcze raz
+    s.zakonczona = true;
     stopZegara();
     odswiezSesje();
-    var s = App.sesja;
     var w = Session.wynik(s);
     // do porównania „lepiej / szybciej niż ostatnio” – ostatnia sesja tego samego rodzaju (duża zagadka tego samego typu albo zwykłe zadania)
     var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne && !!h.przestrzen === !!s.przestrzen && (h.temat || null) === (s.temat || null); });
@@ -1044,7 +1119,7 @@
     // słabe punkty (rozdz. 12): po błędzie / podpowiedzi na listę, po 3 czystych sesjach z listy
     App.zmianySlabych = Slabe.aktualizuj(s.imie, w);
     Zapis.zapisz('slabe');
-    Zapis.usunSesjeWToku(s.imie);
+    Zapis.zakonczSesje(s);
     Sounds.dobrze();
     setTimeout(function () { animacjaGwiazdek(w); }, 500);
   }
@@ -1118,6 +1193,8 @@
     if (w.temat && window.Tematy && Tematy.jest(w.temat)) $('#pods-tablica').textContent = Tematy.def(w.temat).ikona + ' ' + Tematy.def(w.temat).nazwa + ': punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.';
     var p = Postepy.podsumowanie(w, App.zmianySlabych, App.poprzedniWynik);
     var ul = $('#pods-dobrze'); ul.innerHTML = '';
+    var odzyskane = (w.zadania || []).filter(function (z) { return z.poka === 2; }).length;
+    if (odzyskane) p.dobrze.push('Po obejrzeniu rozwiązania samodzielnie zrobione podobne zadanie' + (odzyskane > 1 ? ' (' + odzyskane + ' razy)' : '') + '! 🌱');
     p.dobrze.forEach(function (t) { ul.appendChild(Util.el('li', { text: t })); });
     var uc = $('#pods-cwiczyc'); uc.innerHTML = '';
     p.cwiczyc.forEach(function (t) { uc.appendChild(Util.el('li', { text: t })); });

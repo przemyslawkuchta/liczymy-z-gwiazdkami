@@ -290,7 +290,7 @@
     k.appendChild(el('span', { class: 'nr', text: (i + 1) + '.' }));
     var n = t.ncol, A = cyfry(t.a), B = cyfry(t.b);
     var g = el('div', { class: 'pis-slupek', role: 'group', 'aria-label': 'działanie pisemne ' + t.a + ' ' + t.znak + ' ' + t.b });
-    g.style.setProperty('--kol', n);
+    g.style.setProperty('--kol', n + 1);   // razem ze znakiem n + 2 kolumny – kreska (1 / -1) sięga pod jedności
     var kol = function (c) { return n - c + 1; };          // kolumna siatki (1 = znak)
     // wiersz 1: przeniesienia (dodawanie) / cyfry po pożyczce (odejmowanie)
     for (var c = 0; c < n; c++) {

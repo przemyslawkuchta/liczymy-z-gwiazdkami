@@ -64,13 +64,15 @@
     if (x.pasek != null) return 'P' + x.pasek;
     return (x.e || x.f + ':' + x.k) + (x.r && x.r !== 1 ? '@' + x.r : '');
   };
+  // rodzaj gramatyczny nazw obrazków (0 – mały, brak na liście; 1 – mała; 2 – małe, też w liczbie mnogiej)
+  var RODZAJ_NAZWY = { 'jabłko': 2, 'gruszka': 1, 'truskawka': 1, 'winogrona': 2, 'wiśnie': 2, 'auto': 2, 'rakieta': 1, 'żaba': 1, 'świnka': 1, 'marchewka': 1, 'kukurydza': 1, 'koszulka': 1, 'spodnie': 2, 'skarpetki': 2, 'czapka': 1, 'sukienka': 1, 'rękawiczki': 2 };
   Z.nazwa = function (x) {
     if (x.liczba != null) return String(x.liczba);
     if (x.pasek != null) return KOLORY[x.k].n[0] + ' pasek';
-    var wiel = x.r && x.r < 1 ? (x.r < 0.6 ? 'małe ' : 'średnie ') : '';
-    if (x.e) return (wiel ? wiel.replace('e ', 'y ') : '') + x.nz;
+    var przym = function (r) { return !x.r || x.r >= 1 ? '' : (x.r < 0.6 ? ['mały', 'mała', 'małe'][r] : ['średni', 'średnia', 'średnie'][r]) + ' '; };
+    if (x.e) return przym(RODZAJ_NAZWY[x.nz] || 0) + x.nz;
     var s = KSZTALTY[x.f];
-    return (x.r && x.r < 1 ? (x.r < 0.6 ? ['mały', 'mała', 'małe'][s.r] : ['średni', 'średnia', 'średnie'][s.r]) + ' ' : '') + KOLORY[x.k].n[s.r] + ' ' + s.n;
+    return przym(s.r) + KOLORY[x.k].n[s.r] + ' ' + s.n;
   };
 
   function gwiazda(cx, cy, R) {

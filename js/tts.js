@@ -49,6 +49,9 @@
     return speechSynthesis.getVoices().filter(function (v) { return /^pl/i.test(v.lang); });
   };
 
+  // Ile głosów (w dowolnym języku) zna już przeglądarka – 0, dopóki lista się nie wczyta.
+  M.glosy = function () { return M.dostepna ? speechSynthesis.getVoices().length : 0; };
+
   function online() { return typeof navigator === 'undefined' || navigator.onLine !== false; }
 
   // Głos do czytania: wybrany w ustawieniach (jeśli jest na tym komputerze) albo najlepszy.

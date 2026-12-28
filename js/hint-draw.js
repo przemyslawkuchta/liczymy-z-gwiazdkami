@@ -111,7 +111,7 @@
       if (j.nowy) sciezkaZabki = d;
     });
     if (sciezkaZabki) {
-      out.push('<g>' + zabka() + '<animateMotion dur="1.2s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.6 1" path="' + sciezkaZabki + '"/></g>');
+      out.push('<g>' + zabka() + '<animateMotion dur="' + (PodpRysuj.spokojnie() ? '.01s' : '1.2s') + '" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.6 1" path="' + sciezkaZabki + '"/></g>');
     } else {
       var poz = s.skoki.length ? s.skoki[s.skoki.length - 1].na : s.start;
       if (poz != null) out.push('<g transform="translate(' + n1(X(poz)) + ',' + (y - 6) + ')">' + zabka() + '</g>');
@@ -283,9 +283,13 @@
     var x = x0, suma = 0;
     s.czesci.forEach(function (p) { suma += p.v; });
     var skala = BW / Math.max(c.v, suma, 1);
+    // mała część ma najmniej 70 px (musi się zmieścić liczba); miejsce oddają jej większe – tak samo dla 1 + 99 i 99 + 1
+    var szer = s.czesci.map(function (p) { return Math.max(70, p.v * skala); }), pelny = suma >= c.v;
+    var nadmiar = szer.reduce(function (a, b) { return a + b; }, 0) - BW, duze = szer.reduce(function (a, b) { return a + (b > 70 ? b - 70 : 0); }, 0);
+    if (nadmiar > 0 && duze > 0) szer = szer.map(function (w) { return w > 70 ? w - nadmiar * (w - 70) / duze : w; });
     s.czesci.forEach(function (p, i) {
-      var w = Math.max(70, p.v * skala);
-      if (i === s.czesci.length - 1 && suma >= c.v) w = x0 + BW - x;
+      var w = szer[i];
+      if (i === s.czesci.length - 1 && pelny) w = x0 + BW - x;
       var cls = p.nowy ? 'pr-pop' : '';
       out.push('<g class="' + cls + '"><rect x="' + n1(x) + '" y="' + y2 + '" width="' + n1(w - 6) + '" height="' + h + '" rx="10" fill="' + (p.pyt ? '#fff4c2' : JASNY[p.kolor || 'b']) + '" stroke="' + (p.pyt ? KOL.y : KOL[p.kolor || 'b']) + '" stroke-width="3"' + (p.pyt ? ' stroke-dasharray="9 6"' : '') + '/>');
       if (p.pyt) out.push(pytajnik(x + (w - 6) / 2, y2 + h / 2, 21));
@@ -503,6 +507,9 @@
   };
 
   // Etap 4: zagadki dokładają własne sceny (puzzles.js) i korzystają z tych samych pomocników.
+  // „Ogranicz ruch” w ustawieniach urządzenia: skok żabki i spacer mrówki od razu w stanie końcowym.
+  R.spokojnie = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+
   R.dodaj = function (typ, fn) { RYSUJ[typ] = fn; };
   R.pom = { tekst: tekst, pytajnik: pytajnik, grot: grot, jablko: jablko, n1: n1, esc: esc, opoz: opoz, KOL: KOL, JASNY: JASNY, TUSZ: TUSZ, PISMO: PISMO };
   Object.defineProperty(R.pom, 'MIN_W', { get: function () { return MIN_W; } });   // szerokość płótna zależy od ekranu

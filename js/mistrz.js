@@ -135,10 +135,18 @@
 
   // ------------------------------------------------------------------ runda: losowanie ważone słabością
 
-  M.waga = function (f, k) {
+  // Zapominanie: im dłużej działania nie było, tym chętniej wraca – także opanowane (po tygodniu 2 razy, po miesiącu 8 razy częściej
+  // niż dzień po ćwiczeniu). Działa tylko przy losowaniu – kolor na mapie się nie zmienia, dziecko niczego nie „traci”.
+  M.POLOWICA_DNI = 21;
+  M.swiezosc = function (f, teraz) {
+    var dni = f && f.d ? Math.max(0, ((teraz || Date.now()) - f.d) / 864e5) : 0;
+    return Math.pow(0.5, dni / M.POLOWICA_DNI);
+  };
+
+  M.waga = function (f, k, teraz) {
     var c = M.czynniki(k), w;
     if (!f || !f.n) w = 0.8;                                  // nieruszone – chętnie, ale nie przed słabymi
-    else w = 0.12 + 2.2 * Math.pow(1 - f.p, 2);               // słabe (czerwone) ~2,3, opanowane ~0,13
+    else w = 0.12 + 2.2 * Math.pow(1 - f.p * M.swiezosc(f, teraz), 2);   // słabe (czerwone) ~2,3, opanowane ~0,13 (z czasem rośnie)
     if (c[0] === 1) w *= 0.35;                                // × 1 – rzadko
     return w;
   };
@@ -174,6 +182,11 @@
   M.powtorz = function (runda, i) {
     if ((runda.dodatkowe || 0) >= 5) return false;
     var q = runda.pytania[i];
+    // błąd w ostatnim pytaniu: najpierw jedno inne, żeby dziecko przypomniało sobie wynik, a nie przepisało go z ekranu
+    if (i >= runda.pytania.length - 1) {
+      var inne = M.losuj({}, 1, runda.tabliczki).filter(function (x) { return x.k !== q.k; })[0] || M.losuj({}, 3).filter(function (x) { return x.k !== q.k; })[0];
+      if (inne) runda.pytania.push(inne);
+    }
     var gdzie = Math.min(runda.pytania.length, i + 3);
     runda.pytania.splice(gdzie, 0, { a: q.b, b: q.a, k: q.k, powtorka: true });
     runda.dodatkowe = (runda.dodatkowe || 0) + 1;
@@ -245,7 +258,7 @@
     kont.innerHTML = '';
     var p = M.podsumowanie(stan.imie);
     kont.appendChild(el('div', { class: 'karta mt-start' }, [
-      el('p', { class: 'mt-wstep', text: 'Uczymy się tabliczki mnożenia na pamięć. Częściej wracają działania, które jeszcze sprawiają kłopot. Im szybciej i pewniej odpowiadasz, tym bardziej zielona robi się mapa.' }),
+      el('p', { class: 'mt-wstep', text: 'Uczymy się tabliczki mnożenia na pamięć. Częściej wracają działania, które jeszcze sprawiają kłopot. Im pewniej i częściej odpowiadasz, tym bardziej zielona robi się mapa.' }),
       el('p', { class: 'mt-licznik' }, [el('b', { text: 'Opanowane: ' + p.opanowane + ' z 55' }), document.createTextNode(' · ćwiczone: ' + p.cwiczone)]),
       el('div', { class: 'mt-mapa-ramka' }, [M.mapa(stan.imie)]),
       M.legenda()
@@ -285,7 +298,7 @@
 
   M.zacznij = function () {
     var pytania = M.losuj(M.fakty(stan.imie), stan.liczba, stan.tabliczki);
-    stan.runda = { pytania: pytania, i: 0, dobre: 0, bledy: [], dodatkowe: 0, start: 0, czeka: false };
+    stan.runda = { pytania: pytania, i: 0, dobre: 0, bledy: [], dodatkowe: 0, start: 0, czeka: false, tabliczki: stan.tabliczki.slice() };
     renderPytanie();
   };
 
@@ -348,10 +361,10 @@
       R.timer = setTimeout(function () { if (stan.runda === R && R.czeka) M.dalej(); }, 800);
     } else {
       R.bledy.push({ a: q.a, b: q.b, w: tekst });
-      M.powtorz(R, R.i);
+      var wroci = M.powtorz(R, R.i);
       if (window.Sounds) Sounds.zle();
       if (pole) { pole.classList.add('zle'); pole.readOnly = true; }
-      if (info) { info.textContent = 'Prawie! ' + q.a + ' × ' + q.b + ' = ' + (q.a * q.b) + '. Zapamiętaj – to działanie jeszcze wróci.'; info.className = 'mt-info mt-zle'; }
+      if (info) { info.textContent = 'Prawie! ' + q.a + ' × ' + q.b + ' = ' + (q.a * q.b) + '. ' + (wroci ? 'Zapamiętaj – to działanie jeszcze wróci.' : 'Zapamiętaj – wróci w następnej rundzie.'); info.className = 'mt-info mt-zle'; }
       if (przycisk) przycisk.textContent = 'Dalej ▶';
       R.czeka = true;
     }

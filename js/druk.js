@@ -273,7 +273,8 @@
     Array.prototype.slice.call(k.querySelectorAll('input:not(.pis-przen), .zg-znak-luka')).forEach(function (e) {
       var nr = e.dataset.pole !== undefined ? +e.dataset.pole : 0, p = t.pola[nr];
       if (!p) return;
-      if (e.tagName === 'INPUT') e.value = String(p.odp); else e.textContent = String(p.odp);
+      // minuty i grosze po przecinku zawsze dwiema cyframi: 8:05, 5,05 zł
+      if (e.tagName === 'INPUT') e.value = e.dataset.dwie !== undefined && window.Tematy ? Tematy.pad(+p.odp) : String(p.odp); else e.textContent = String(p.odp);
       e.classList.add('dr-odp-klucz');
     });
     k.classList.add('dr-klucz-karta');

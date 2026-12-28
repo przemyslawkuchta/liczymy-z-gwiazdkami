@@ -129,7 +129,8 @@
     });
 
     test('karta: odczyt ma 2 okienka, ustawianie – tarczę bez okienek i 4 przyciski', function () {
-      var s = Session.nowa('Test', ustTematu('zegar', { liczba: 12 }));
+      // rodzaje z tarczą wprost – zamiana jednostek i rozkład jazdy (js/podstawa.js) mają inne karty, sprawdza je tests-podstawa.js
+      var s = Session.nowa('Test', ustTematu('zegar', { rodzaje: ['zegar-odczyt', 'zegar-ustaw', 'zegar-doba', 'zegar-uplyw'], liczba: 12 }));
       s.zadania.forEach(function (t, i) {
         var k = Zagadki.karta(t, i);
         ok(k.classList.contains('tm-karta'), 'klasa karty');
@@ -362,7 +363,7 @@
       test('miary: odpowiedzi zgadzają się z rysunkiem i mieszczą w okienku', function () {
         [1, 2, 3].forEach(function (poz) {
           wszystkie('miary', poz, function (t, r) {
-            odpOk(t);
+            if (['miary-km', 'miary-ml', 'miary-t'].indexOf(r) < 0) odpOk(t);   // km, l, t: „1 km = 1000 m” ma 4 cyfry – sprawdza tests-podstawa.js
             if (r === 'miary-linijka') {
               var mm = t.mmy ? t.pola[0].odp * 10 + t.pola[1].odp : t.pola[0].odp * 10;
               rowne(mm, t.dl, 'długość');

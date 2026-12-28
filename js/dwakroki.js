@@ -262,7 +262,7 @@
     odswiez: function (k, t) { odmien(k, t, false); },
     klucz: function (k, t) { odmien(k, t, true); },
     podpowiedz: podpowiedz,
-    odpowiedzTekst: function (t) { return (t.pomoc ? t.dz1 + ' = ' + t.w1 + '; ' : '') + t.dz2 + ' = ' + t.odp + ' ' + t.jedn; },
+    odpowiedzTekst: function (t) { return (t.pomoc ? t.dz1 + ' = ' + t.w1 + '; ' : '') + t.dz2 + ' = ' + t.odp + (t.jedn === 'zł' ? ' zł' : ''); },
     instrukcja: function (lista) {
       return 'Przeczytaj uważnie zadanie. Policz najpierw to, czego brakuje, a potem odpowiedz na pytanie.' + (lista.some(function (t) { return t.pomoc; }) ? ' Najpierw odpowiedz na pytanie 1, potem na pytanie 2.' : '');
     },

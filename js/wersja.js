@@ -2,8 +2,8 @@
    Przy nowym wydaniu podbij WERSJA (np. 1.1.0 → 1.1.1 poprawki, 1.2.0 nowe funkcje) i WERSJA_DATA.
    Numer pokazuje się małym tekstem na dole: ekranu startowego, formularza ustawień i panelu rodzica
    (elementy z atrybutem data-wersja). */
-window.WERSJA = '1.1.0';
-window.WERSJA_DATA = '2026-12-06';
+window.WERSJA = '1.2.0';
+window.WERSJA_DATA = '2026-12-28';
 
 window.Wersja = {
   tekst: function () { return 'wersja ' + window.WERSJA + ' · ' + window.WERSJA_DATA; },

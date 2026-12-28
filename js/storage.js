@@ -98,16 +98,28 @@
 
   function scal(a, b) {
     var w = Util.kopia(a);
+    // najpierw wspólne znaczniki usunięcia dla obu źródeł: profil usunięty i założony na nowo nie może przegrać ze swoją starą kopią
+    b = Object.assign(pusteDane(), Util.kopia(b));
+    w.usuniete = polaczUsuniete(w.usuniete, b.usuniete);
+    b.usuniete = Util.kopia(w.usuniete);
+    zastosujUsuniete(w); zastosujUsuniete(b);
     // profile: suma po imieniu (zachowujemy nowsze ustawienia)
     (b.profile && b.profile.dzieci || []).forEach(function (d) {
       var ist = w.profile.dzieci.filter(function (x) { return x.imie === d.imie; })[0];
       if (!ist) w.profile.dzieci.push(Util.kopia(d));
       else if ((d.zmieniono || 0) > (ist.zmieniono || 0)) { ist.ustawienia = d.ustawienia; ist.zmieniono = d.zmieniono; }
+      // klasa, działy i „Czytaj mi” (js/klasy.js): wygrywa nowsza zmiana
+      if (ist && (d.profilZm || 0) > (ist.profilZm || 0)) ['klasa', 'dzialy', 'czytaj', 'profilZm'].forEach(function (k) { if (d[k] === undefined) delete ist[k]; else ist[k] = Util.kopia(d[k]); });
       // lekcje „Jak liczyć?” (js/lekcje.js): suma ukończonych lekcji z obu źródeł
-      if (ist && d.lekcje && d.lekcje.ukonczone) {
+      // (ukonczone – zrobione z próbami, obejrzane – przeklikane do końca bez rozwiązania prób)
+      if (ist && d.lekcje && (d.lekcje.ukonczone || d.lekcje.obejrzane)) {
         ist.lekcje = ist.lekcje || {};
-        ist.lekcje.ukonczone = ist.lekcje.ukonczone || {};
-        Object.keys(d.lekcje.ukonczone).forEach(function (k) { if (!ist.lekcje.ukonczone[k]) ist.lekcje.ukonczone[k] = d.lekcje.ukonczone[k]; });
+        ['ukonczone', 'obejrzane'].forEach(function (pole) {
+          if (!d.lekcje[pole]) return;
+          ist.lekcje[pole] = ist.lekcje[pole] || {};
+          Object.keys(d.lekcje[pole]).forEach(function (k) { if (!ist.lekcje[pole][k]) ist.lekcje[pole][k] = d.lekcje[pole][k]; });
+        });
+        if (ist.lekcje.obejrzane && ist.lekcje.ukonczone) Object.keys(ist.lekcje.ukonczone).forEach(function (k) { delete ist.lekcje.obejrzane[k]; });
       }
       // Mistrz tabliczki (js/mistrz.js): dla każdego iloczynu wygrywa nowszy wpis (pole d), przy remisie – więcej odpowiedzi
       if (ist && d.mistrz && d.mistrz.f) {
@@ -124,12 +136,19 @@
     Object.keys(b.ustawienia || {}).forEach(function (k) { w.ustawienia[k] = Util.kopia(b.ustawienia[k]); });
     // historia: suma po id
     var ids = {};
-    w.historia.forEach(function (h) { ids[h.id] = true; });
-    (b.historia || []).forEach(function (h) { if (!ids[h.id]) { w.historia.push(Util.kopia(h)); ids[h.id] = true; } });
+    w.historia.forEach(function (h, i) { ids[h.id] = i + 1; });
+    (b.historia || []).forEach(function (h) {
+      if (!ids[h.id]) ids[h.id] = w.historia.push(Util.kopia(h));
+      // wpis z arkusza CSV jest skrócony (bez listy zadań) – pełny z kopii JSON go zastępuje
+      else if (w.historia[ids[h.id] - 1].zImportu && !h.zImportu) w.historia[ids[h.id] - 1] = Util.kopia(h);
+    });
     w.historia.sort(function (x, y) { return x.data < y.data ? -1 : x.data > y.data ? 1 : 0; });
     // sesje w toku: nowsza wygrywa; sesja zakończona (jest w historii) znika
+    // (zakończone odpadają przed porównaniem – inaczej stara kopia skończonej sesji wypchnęłaby tę, którą dziecko właśnie robi)
+    Object.keys(w.sesje).forEach(function (imie) { if (ids[w.sesje[imie].id]) delete w.sesje[imie]; });
     Object.keys(b.sesje || {}).forEach(function (imie) {
       var s = b.sesje[imie];
+      if (ids[s.id]) return;
       if (!w.sesje[imie] || (s.zapisano || 0) > (w.sesje[imie].zapisano || 0)) w.sesje[imie] = Util.kopia(s);
     });
     Object.keys(w.sesje).forEach(function (imie) { if (ids[w.sesje[imie].id]) delete w.sesje[imie]; });
@@ -145,15 +164,19 @@
       (zb.opanowane || []).forEach(function (o) {
         if (!zw.opanowane.some(function (q) { return q.klucz === o.klucz && q.data === o.data; })) zw.opanowane.push(Util.kopia(o));
       });
+      // opanowane później niż ostatnia zmiana pozycji – pozycja pochodzi ze starszej kopii i nie wraca na listę
+      zw.opanowane.forEach(function (o) { var p = zw.pozycje[o.klucz]; if (p && czas(p.zmieniono || p.dodano) <= czas(o.data)) delete zw.pozycje[o.klucz]; });
     });
-    // znaczniki usunięcia: suma (późniejszy czas wygrywa), potem stosujemy je do wyniku
-    w.usuniete = w.usuniete || pusteUsuniete();
-    var ub = b.usuniete || {};
-    Object.keys(pusteUsuniete()).forEach(function (rodz) {
-      w.usuniete[rodz] = w.usuniete[rodz] || {};
-      Object.keys(ub[rodz] || {}).forEach(function (k) { w.usuniete[rodz][k] = Math.max(w.usuniete[rodz][k] || 0, ub[rodz][k]); });
-    });
+    // znaczniki usunięcia (połączone na początku) jeszcze raz: np. wynik zdjęty z tablicy tylko w jednym źródle
     zastosujUsuniete(w);
+    return w;
+  }
+
+  function polaczUsuniete(a, b) {
+    var w = pusteUsuniete();
+    Object.keys(w).forEach(function (rodz) {
+      [a, b].forEach(function (u) { Object.keys((u && u[rodz]) || {}).forEach(function (k) { w[rodz][k] = Math.max(w[rodz][k] || 0, u[rodz][k]); }); });
+    });
     return w;
   }
 
@@ -184,12 +207,25 @@
     return d;
   }
 
+  var uszkodzone = [];   // nazwy zachowanych kopii uszkodzonych plików
   async function wczytajZ(driver) {
     var d = pusteDane(), cokolwiek = false;
     for (var k in PLIKI) {
       var tekst = await driver.read(PLIKI[k]);
       if (tekst) {
-        try { d[k] = JSON.parse(tekst); cokolwiek = true; } catch (e) { console.warn('Uszkodzony plik', PLIKI[k], e); }
+        try { d[k] = JSON.parse(tekst); cokolwiek = true; }
+        catch (e) {
+          // uszkodzony plik zaraz zostałby nadpisany – najpierw jego kopia obok, żeby dało się coś odzyskać
+          console.warn('Uszkodzony plik', PLIKI[k], e);
+          var kopia = PLIKI[k].replace(/\.json$/, '') + '-uszkodzony-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.json';
+          try {
+            if (await driver.write(kopia, tekst) !== false) {
+              uszkodzone.push(kopia);
+              // w przeglądarce od razu zwalniamy starą nazwę – inaczej każde otwarcie robiłoby kolejną kopię
+              if (driver === LocalDriver) localStorage.removeItem(PREFIX + PLIKI[k]);
+            }
+          } catch (e2) { console.warn('Nie udało się zachować kopii', e2); }
+        }
       }
     }
     return cokolwiek ? d : null;
@@ -344,6 +380,7 @@
   Storage.init = async function () {
     var lokalne = await wczytajZ(LocalDriver);
     if (lokalne) Storage.dane = scal(pusteDane(), lokalne);
+    Storage.blad = opisUszkodzonych();
     if (!Storage.obslugaFolderu) return Storage.tryb();
     try {
       // zabezpieczenie: gdyby IndexedDB nie odpowiadała, aplikacja i tak startuje
@@ -360,6 +397,8 @@
     return Storage.tryb();
   };
 
+  function opisUszkodzonych() { return uszkodzone.length ? 'Plik z danymi był uszkodzony. Zachowałem go jako ' + uszkodzone.join(', ') + ' – reszta danych jest wczytana.' : null; }
+
   async function podlacz(h) {
     var drv = new FolderDriver(h);
     var zFolderu = await wczytajZ(drv);
@@ -367,7 +406,7 @@
     Storage.dane = zFolderu ? scal(scal(pusteDane(), zFolderu), Storage.dane) : Storage.dane;
     Storage.folder = drv;
     Storage.uchwyt = h;
-    Storage.blad = null;
+    Storage.blad = opisUszkodzonych();
     await Storage.zapiszWszystko();
   }
 
@@ -455,7 +494,10 @@
     });
   };
 
-  Storage.oproznij = async function () {
+  // Zapisy do folderu idą po kolei – wolny dysk nie zapisze starszej wersji po nowszej.
+  var kolejka = Promise.resolve();
+  Storage.oproznij = function () { return (kolejka = kolejka.then(oproznijTeraz)); };
+  async function oproznijTeraz() {
     var klucze = Object.keys(oczekujace);
     oczekujace = {};
     if (!Storage.folder) return;
@@ -471,8 +513,9 @@
       Storage.folder = null;   // przechodzimy na zapas; uchwyt zostaje do odnowienia
       if (Storage.onZmianaTrybu) Storage.onZmianaTrybu();
     }
-  };
+  }
 
+  Storage.wczytajZ = wczytajZ;   // dla testów
   Storage.zapiszWszystko = async function () {
     for (var k in PLIKI) {
       zapiszLokalnie(k);
@@ -503,6 +546,15 @@
     return { dziecko: d, istnialo: false };
   };
 
+  // Klasa, widoczne działy i „Czytaj mi” (js/klasy.js): { klasa, dzialy, czytaj } – podane pola zastępują stare.
+  Storage.ustawProfil = function (imie, pola) {
+    var d = Storage.dziecko(imie);
+    if (!d) return;
+    Object.assign(d, Util.kopia(pola));
+    d.profilZm = Date.now();
+    Storage.zapisz('profile');
+  };
+
   Storage.zapamietajUstawienia = function (imie, ust) {
     var d = Storage.dziecko(imie);
     if (!d) return;
@@ -517,6 +569,16 @@
     s.zapisano = Date.now();
     Storage.dane.sesje[s.imie] = s;
     return Storage.zapisz('sesje');
+  };
+
+  // Koniec sesji: wynik jest już w historii, więc sesja w toku znika – ale dopiero, gdy wynik naprawdę się zapisał.
+  // Przy pełnej pamięci usunięcie sesji zwalnia miejsce i próbujemy jeszcze raz; gdy i to nie pomoże, sesja zostaje do dokończenia.
+  Storage.zakonczSesje = function (s) {
+    delete Storage.dane.sesje[s.imie];
+    var p = Storage.zapisz('sesje');
+    if (niezapisane.historia) zapiszLokalnie('historia');
+    if (niezapisane.historia && !Storage.folder) { Storage.dane.sesje[s.imie] = s; return Storage.zapisz('sesje'); }
+    return p;
   };
 
   Storage.usunSesjeWToku = function (imie) {
@@ -598,6 +660,16 @@
   Storage.eksportujJson = function () {
     var paczka = { aplikacja: 'nauka-matematyki', wersja: 1, wyeksportowano: new Date().toISOString(), dane: Storage.dane };
     pobierz('nauka-matematyki-dane-' + dzisiaj() + '.json', JSON.stringify(paczka, null, 1), 'application/json');
+    Storage.dane.ustawienia.kopia = Date.now();
+    Storage.zapisz('ustawienia');
+  };
+
+  // Przypomnienie o kopii: wyniki tylko w pamięci przeglądarki, jest co stracić, a kopii nie było od 30 dni. null = nie trzeba.
+  Storage.DNI_KOPII = 30;
+  Storage.kopiaPotrzebna = function (teraz) {
+    if (Storage.tryb() === 'folder' || Storage.dane.historia.length < 5) return null;
+    var k = +Storage.dane.ustawienia.kopia || 0, dni = Math.floor(((teraz || Date.now()) - k) / 864e5);
+    return !k ? { nigdy: true } : dni >= Storage.DNI_KOPII ? { dni: dni } : null;
   };
 
   Storage.eksportujCsv = function () {

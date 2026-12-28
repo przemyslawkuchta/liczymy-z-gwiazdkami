@@ -77,11 +77,15 @@
     });
     lista = Util.tasuj(lista);
     if (d.naKoniec) lista = lista.filter(function (t) { return d.naKoniec.indexOf(t.rodzaj) < 0; }).concat(lista.filter(function (t) { return d.naKoniec.indexOf(t.rodzaj) >= 0; }));
-    lista.forEach(function (t, i) {
-      t.zagadka = true; t.temat = u.id; t.typ = u.id; t.nr = i + 1;
-      t.pola.forEach(function (p) { p.w = null; p.zle = false; p.dobre = false; p.wyk = []; });
-    });
+    lista.forEach(function (t, i) { T.przygotuj(t, u.id); t.nr = i + 1; });
     return lista;
+  };
+
+  // Surowe zadanie z d.generuj → zadanie sesji (pola puste).
+  T.przygotuj = function (t, id) {
+    t.zagadka = true; t.temat = id; t.typ = id;
+    t.pola.forEach(function (p) { p.w = null; p.zle = false; p.dobre = false; p.wyk = []; });
+    return t;
   };
 
   T.nowaSesja = function (imie, ust) {
@@ -132,10 +136,17 @@
   // Wybór z opcji (dni tygodnia, miesiące…): przyciski .opcja z data-pole i data-wartosc = numer opcji.
   // Kliknięcie obsługuje app.js (Session.ustawPole), wygląd ustawia T.odswiez. p.odp = numer dobrej opcji.
   // To spany, nie <button> – wydruk (druk.js) usuwa przyciski, a opcje mają zostać na kartce do zakreślenia.
+  // Obrazek przy słownej odpowiedzi – dla dzieci, które jeszcze nie czytają. Klucz: tekst opcji małymi literami; wartość: emoji albo '<svg…>'.
+  // Tylko tam, gdzie obrazek nie zdradza odpowiedzi (np. nie przy nazwach figur).
+  T.IKONY = { 'ciepła': '☀️', 'mrozu': '❄️', 'tak – równe': '👍', 'nie – nierówne': '👎' };
+
   T.opcje = function (t, i, j, lista, klasa) {
     var box = el('div', { class: 'opcje tm-opcje' + (klasa ? ' ' + klasa : '') });
     lista.forEach(function (o, n) {
       var b = el('span', { class: 'opcja tm-opcja', role: 'button', tabindex: '0', text: String(o) });
+      var ik = T.IKONY[String(o).toLowerCase()];
+      if (ik) b.insertBefore(el('span', { class: 'tm-ik', 'aria-hidden': 'true', html: ik }), b.firstChild);
+      b.dataset.mowa = String(o);
       b.dataset.pole = j;
       b.dataset.wartosc = n;
       box.appendChild(b);
@@ -251,8 +262,9 @@
     });
     if (poprzedni) {
       var roznica = Postepy.procentRankingu(wpis) - Postepy.procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push(Postepy.lepiej(poprzedni, wpis));
-      if (poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
+      var podobne = poprzedni.poziom === wpis.poziom;   // trudniejszy poziom to nie to samo – bez porównywania
+      if (roznica >= 5 && podobne) dobrze.push(Postepy.lepiej(poprzedni, wpis));
+      if (podobne && poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     if (!dobrze.length) dobrze.push('Wszystkie zadania zrobione – to już sukces! 🙂');
     return { dobrze: dobrze, cwiczyc: cwiczyc };
@@ -406,11 +418,11 @@
   T.KOLEJNOSC_DZIALOW = [
     'btn-zadania',
     // klasa 1
-    'btn-temat-liczby', 'btn-temat-wzory', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
+    'btn-temat-liczenie', 'btn-temat-liczby', 'btn-temat-wzory', 'btn-temat-geometria', 'btn-przestrzen', 'btn-temat-miary', 'btn-temat-wazenie', 'btn-temat-pieniadze', 'btn-temat-kalendarz', 'btn-temat-zegar',
     // klasa 2
     'btn-mistrz', 'btn-temat-dwakroki', 'btn-temat-ulamki', 'btn-temat-termometr',
     // klasa 3
-    'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-reszta', 'btn-temat-wykresy', 'btn-pisemne',
+    'btn-temat-tysiac', 'btn-temat-kolejnosc', 'btn-temat-dwucyfrowe', 'btn-temat-reszta', 'btn-temat-wykresy', 'btn-pisemne',
     // wszystkie klasy
     'btn-duza', 'btn-lekcje', 'btn-galeria'
   ];

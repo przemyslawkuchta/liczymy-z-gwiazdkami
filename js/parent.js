@@ -101,6 +101,11 @@
     Panel.dziecko = null;
     var dzieci = Zapis.dzieci();
     if (!dzieci.length) { kont.appendChild(el('div', { class: 'karta' }, [el('p', { class: 'drobny', text: 'Nie ma jeszcze żadnego dziecka.' })])); return; }
+    var kopia = Zapis.kopiaPotrzebna();
+    if (kopia) kont.appendChild(el('div', { class: 'karta kopia-przypomnienie' }, [
+      el('p', { text: '💾 ' + (kopia.nigdy ? 'Wyniki są tylko w tej przeglądarce i nie mają jeszcze kopii.' : 'Ostatnia kopia wyników była ' + kopia.dni + ' dni temu.') + ' Wyczyszczenie przeglądarki albo zmiana telefonu usunęłyby je na zawsze.' }),
+      el('div', { class: 'przyciski-rzad' }, [przycisk('💾 Zapisz kopię do pliku', function () { Zapis.eksportujJson(); renderDzieci(); }, 'btn-glowny')])
+    ]));
     var siatka = el('div', { class: 'panel-dzieci' });
     dzieci.forEach(function (d) {
       var hist = historiaDziecka(d.imie), ost = hist[hist.length - 1];
@@ -134,6 +139,8 @@
       przycisk('📈 Wykres postępów', function () { App.renderPostepy(imie, 'panel'); })
     ]));
     kont.appendChild(el('h2', { class: 'panel-imie', text: imie }));
+
+    if (window.Klasy) kont.appendChild(Klasy.kartaPanelu(imie, renderDzieci));
 
     // słabe punkty
     var lista = Slabe.lista(imie);

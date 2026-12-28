@@ -55,7 +55,7 @@
     SZER.forEach(function (W) {
       var ramka = document.createElement('iframe'), zrobione = false;
       ramka.style.cssText = 'position:absolute;left:-3000px;top:0;border:0;width:' + W + 'px;height:700px';
-      ramka.srcdoc = '<!DOCTYPE html><html lang="pl"><head><base href="' + document.baseURI + '"><link rel="stylesheet" href="css/style.css"></head><body><section class="ekran" id="e"></section></body></html>';
+      ramka.srcdoc = '<!DOCTYPE html><html lang="pl"><head><base href="' + document.baseURI + '">' + ['style', 'mistrz', 'podstawa', 'klasy'].map(function (c) { return '<link rel="stylesheet" href="css/' + c + '.css">'; }).join('') + '</head><body><section class="ekran" id="e"></section></body></html>';
       function koniec() {
         if (zrobione) return;
         zrobione = true;
@@ -79,6 +79,13 @@
               e.appendChild(lista);
               s.zadania.forEach(function (t, i) { lista.appendChild(dok.adoptNode(Zagadki.karta(t, i))); });
               sprawdz(para[0]);
+              // dobra odpowiedź mieści się w okienku (4 cyfry bywały ucięte: „500”)
+              Array.prototype.forEach.call(lista.querySelectorAll('input.odp'), function (inp) {
+                var t = s.zadania[+inp.dataset.nr], p = t && t.pola ? t.pola[+inp.dataset.pole || 0] : null, odp = p ? p.odp : t && t.odpowiedz;
+                if (typeof odp !== 'number') return;
+                inp.value = String(odp);
+                h.ok(inp.scrollWidth - inp.clientWidth <= 1, para[0] + ': odpowiedź ' + odp + ' nie mieści się w okienku');
+              });
             });
           } finally { window.matchMedia = stareMM; }
         });

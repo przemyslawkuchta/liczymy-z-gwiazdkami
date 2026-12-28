@@ -38,6 +38,8 @@
 
   // x, y – punkt wybuchu (domyślnie środek u góry), ile – liczba kawałków
   window.Confetti = function (x, y, ile) {
+    // „ogranicz ruch” w ustawieniach urządzenia: gwiazdki i napis zostają, konfetti nie lata
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     przygotuj();
     x = x == null ? canvas.width / 2 : x;
     y = y == null ? canvas.height / 3 : y;

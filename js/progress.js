@@ -64,8 +64,10 @@
     if (post.length) dobrze.push('Coraz lepiej: ' + post.join('; ') + '.');
     if (poprzedni) {
       var roznica = procentRankingu(wpis) - procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push(P.lepiej(poprzedni, wpis));
-      var tyleSamo = poprzedni.liczbowe === wpis.liczbowe && poprzedni.poziom === wpis.poziom;
+      // porównujemy tylko podobne zestawy: ten sam poziom i te same działania z tym samym zakresem
+      var podobne = poprzedni.poziom === wpis.poziom && String(poprzedni.zakresy) === String(wpis.zakresy);
+      if (roznica >= 5 && podobne) dobrze.push(P.lepiej(poprzedni, wpis));
+      var tyleSamo = podobne && poprzedni.liczbowe === wpis.liczbowe;
       if (tyleSamo && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
 

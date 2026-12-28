@@ -1266,6 +1266,13 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   background: #fff; color: #2e7d32; border: 2px solid var(--ok-ramka); font-size: 11px; line-height: 13px; text-align: center;
 }
 .lk-panel-dziecko p { margin: 6px 0 2px; }
+/* lekcja obejrzana (do końca, ale bez rozwiązania wszystkich prób) – żółte kółko z okiem */
+.lk-lekcja.obejrzana { border-color: #f0b429; background: #fffbea; }
+.lk-lekcja.obejrzana .lk-nr { background: #e8a100; }
+.lk-lekcja.obejrzana .lk-nr::after {
+  content: "👁"; position: absolute; right: -7px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 2px solid #e8a100; font-size: 10px; line-height: 14px; text-align: center;
+}
 
 
 /* ---------- 📐 Geometria (js/geometria.js) – karty po 2 w rzędzie (ekran i kartka), na telefonie jedna pod drugą ---------- */

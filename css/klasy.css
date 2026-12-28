@@ -1,0 +1,95 @@
+/* klasy.css – klasy na ekranie startowym, pokazane rozwiązanie, czytanie, liczenie do 20. */
+
+/* ---------- po błędzie, „Pokaż rozwiązanie”, podobne zadanie ---------- */
+.po-bledzie { margin: 10px auto 0; text-align: center; font-size: 1rem; line-height: 1.35; color: #5a4300; }
+.po-bledzie p { margin: 0 0 8px; }
+.btn-pokaz { min-height: 44px; background: #e7f0ff; border-color: #7aa2e8; color: #1d3f86; font-weight: 700; }
+.btn-podp.zacheta { border-style: solid; background: #ffe9a8; }
+.zadanie.pokazane { background: #eef4ff; border-color: #7aa2e8; }
+.zadanie.pokazane .po-bledzie { color: #1d3f86; font-weight: 700; }
+.zadanie.blizniak { border-style: dashed; border-color: #4c9a5e; }
+.blizniak-info { grid-column: 1 / -1; width: 100%; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #e6f5e6; color: #1f5a2c; font-weight: 700; font-size: 1rem; text-align: center; box-sizing: border-box; }
+
+/* ---------- klasa dziecka na ekranie startowym i w panelu ---------- */
+.klasa-dziecka { margin-top: 14px; padding-top: 12px; border-top: 2px dashed var(--szary); display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+.klasa-dziecka[hidden] { display: none; }
+.klasa-wiersz { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.klasa-pytanie, .klasa-jest { font-weight: 700; font-size: 1.05rem; }
+.btn-klasa { min-height: 44px; }
+.btn-klasa.wybrana { background: var(--glowny); border-color: var(--glowny); color: #fff; }
+.klasa-zmien { min-height: 44px; padding: 6px 8px; }
+.czytaj-mi { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.czytaj-mi input, .dzial-wybor input { width: 22px; height: 22px; }
+.czytaj-info:empty { display: none; }
+.dzialy-naglowek { flex: 1 1 100%; margin: 10px 0 0; font-size: 1.05rem; color: var(--glowny-ciemny); text-align: left; }
+.dzialy .btn[hidden] { display: none; }
+.dzialy-wybor { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; }
+.dzial-wybor { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+
+/* ---------- „Czytaj mi” ---------- */
+.tm-ik { margin-right: 7px; font-size: 1.25em; line-height: 1; }
+.btn-instrukcja { display: none; }
+body.czytaj-mi-tak .zagadki-instrukcja:not(.rozwinieta) > :not(.btn-instrukcja) { display: none; }
+body.czytaj-mi-tak .zagadki-instrukcja:not(.rozwinieta) .btn-instrukcja { display: inline-flex; min-height: 44px; }
+body.czytaj-mi-tak .zadanie .btn-czytaj { min-width: 48px; min-height: 48px; font-size: 1.2rem; }
+
+/* ---------- liczenie.js ---------- */
+.lista-zadan.lista-temat-liczenie { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .lista-zadan.lista-temat-liczenie { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tm-liczenie .tm-polecenie { font-size: 1.35rem; }
+.li-rys { display: flex; justify-content: center; width: 100%; min-width: 0; }
+.li-svg { max-width: 100%; min-width: 0; height: auto; display: block; }
+.li-klik { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.li-klik [data-tm-klik] { cursor: pointer; outline: none; }
+.li-klik .li-kolko:focus-visible { stroke: #2b59c3; stroke-width: 5; }
+.li-tlo { fill: transparent; }
+.li-odh .li-tlo { fill: #d9f0d9; stroke: #4c9a5e; stroke-width: 2.5; }
+.kartka .li-odh .li-tlo { fill: none; stroke: none; }   /* odhaczone na ekranie nie trafia na wydruk */
+.li-dwa { display: flex; gap: 12px; justify-content: center; align-items: center; width: 100%; }
+.li-dwa > * { flex: 1 1 0; min-width: 0; }
+.li-pudelko { flex: 1 1 0; min-width: 0; border: 2.5px solid #c9a36a; border-radius: 14px; background: #fffaf0; padding: 6px; min-height: 120px; display: flex; align-items: center; justify-content: center; }
+.li-dom { max-width: 170px; }
+.tm-karta .li-opcje { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.li-opcje .tm-opcja { min-height: 48px; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* ---------- pasek na dole także na tablecie i laptopie: ikony nie zasłaniają zadań (na telefonie robi to style.css) ---------- */
+@media (min-width: 701px) and (max-width: 1560px) {
+  body { padding-bottom: 100px; }
+  body::after {
+    content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 66px; z-index: 45; pointer-events: none;
+    background: #fdfdf8; border-top: 2px solid var(--szary);
+  }
+  .wycisz, .btn-klawiatura { bottom: 7px; height: 52px; }
+  .btn-liczydlo { width: 56px; height: 56px; bottom: 5px; padding: 4px; border-radius: 16px; }
+  .wycisz { right: 84px; }
+  .btn-klawiatura { right: 146px; }
+  .klawiatura { z-index: 46; }
+}
+/* szeroki pasek: ikony z podpisami */
+@media (min-width: 760px) and (max-width: 1560px) {
+  .wycisz, .btn-klawiatura { width: auto; min-width: 118px; border-radius: 26px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .wycisz[hidden], .btn-klawiatura[hidden] { display: none; }
+  .wycisz::after { content: 'Dźwięk'; font: 600 .95rem/1 "Segoe UI", Arial, sans-serif; }
+  .btn-klawiatura { min-width: 142px; right: 232px; }
+  .wycisz { right: 88px; }
+  .btn-klawiatura::after { content: 'Klawiatura'; font: 600 .95rem/1 "Segoe UI", Arial, sans-serif; }
+  body.liczydlo-otwarte .btn-klawiatura { right: 638px; }
+}
+@media (min-width: 760px) and (max-width: 1000px) { body.liczydlo-otwarte .btn-klawiatura { right: 518px; } }
+
+/* ---------- „ogranicz ruch” w ustawieniach urządzenia ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .gwiazda.zlota { animation-duration: .01s; }
+  .koralik { transition: none; }
+  .btn, .zadanie { transition: none; }
+  #ekran-start .co-info.uwaga { animation: none; }
+}
+.lk-starsze { display: block; margin: 18px auto; }
+
+/* odpowiedź z 4 cyfr (liczby do 10 000, 5 km = 5000 m) mieści się w okienku */
+.tm-karta .odp.tm-pole[maxlength="4"] { width: 2.9em; }
+
+/* duża piramida na telefonie: cegła ma ok. 30 px, więc liczba musi być mniejsza, a ramka okienka cieńsza */
+@media (max-width: 520px) { .zagadka.duza .zg-cegla .odp { font-size: .95rem; padding: 0; border-width: 1.5px; } }
+@media (max-width: 340px) { .zagadka.duza .zg-cegla .odp { font-size: .82rem; } }
+.lk-kl-dzial, .lk-licznik { white-space: nowrap; flex: none; }

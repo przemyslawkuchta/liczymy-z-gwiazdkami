@@ -290,9 +290,14 @@
     // unikamy dwóch identycznych zadań obok siebie (gdy pula wymusiła powtórzenia)
     for (var i = 1; i < wszystkie.length; i++) {
       if (wszystkie[i].klucz === wszystkie[i - 1].klucz) {
-        for (var j = i + 1; j < wszystkie.length; j++) {
-          if (wszystkie[j].klucz !== wszystkie[i].klucz) { var x = wszystkie[i]; wszystkie[i] = wszystkie[j]; wszystkie[j] = x; break; }
+        var k = wszystkie[i].klucz, gdzie = -1, j;
+        for (j = i + 1; j < wszystkie.length && gdzie < 0; j++) if (wszystkie[j].klucz !== k) gdzie = j;
+        // na końcu listy: miejsce wcześniej, gdzie żaden sąsiad nie jest taki sam (ani tu, ani tam)
+        for (j = 0; j < i - 1 && gdzie < 0; j++) {
+          var inny = function (n) { return !wszystkie[n] || wszystkie[n].klucz !== k; };
+          if (inny(j) && inny(j - 1) && inny(j + 1)) gdzie = j;
         }
+        if (gdzie >= 0) { var x = wszystkie[i]; wszystkie[i] = wszystkie[gdzie]; wszystkie[gdzie] = x; }
       }
     }
     return wszystkie.map(function (t, idx) {

@@ -3536,6 +3536,7 @@
   if (window.TestyTematow) window.TestyTematow({ grupa: grupa, test: test, ok: ok, rowne: rowne });
   if (window.TestyLekcji) window.TestyLekcji({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-lekcje.js
   if (window.TestyMistrza) window.TestyMistrza({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-mistrz.js
+  ['TestyLekcji2', 'TestyPodstawy', 'TestyAudytu'].forEach(function (n) { if (window[n]) window[n]({ grupa: grupa, test: test, ok: ok, rowne: rowne }); });   // js/tests-lekcje2.js, tests-podstawa.js, tests-audyt.js
 
   // ------------------------------------------------------------------
   function podsumuj() {
@@ -3550,5 +3551,8 @@
     document.title = (niezaliczone ? '✘ ' : '✔ ') + document.title;
   }
   // na końcu układ na telefonie (js/tests-telefon.js) – ramki wczytują się chwilę, więc podsumowanie dopiero po nich
-  if (window.TestyTelefonu) window.TestyTelefonu({ grupa: grupa, test: test, ok: ok, rowne: rowne }, podsumuj); else podsumuj();
+  var narzedzia = { grupa: grupa, test: test, ok: ok, rowne: rowne };
+  (window.TestyZapisu ? window.TestyZapisu(narzedzia) : Promise.resolve()).catch(function (e) { test('zapis danych: testy doszły do końca', function () { throw e; }); }).then(function () {
+    if (window.TestyTelefonu) window.TestyTelefonu(narzedzia, podsumuj); else podsumuj();
+  });
 })();

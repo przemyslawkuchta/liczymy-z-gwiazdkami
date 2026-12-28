@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
   <meta name="author" content="Przemysław Kuchta">
   <title>Liczymy z gwiazdkami</title>
+  <meta name="theme-color" content="#2b59c3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gwiazdki">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="ikony/ikona-180.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/mistrz.css">
+  <link rel="stylesheet" href="css/podstawa.css">
+  <link rel="stylesheet" href="css/klasy.css">
 </head>
 <body>
 
@@ -38,6 +45,7 @@
       </form>
       <p id="nowe-blad" class="blad" hidden></p>
       <div id="lista-dzieci" class="lista-dzieci" role="radiogroup" aria-label="Kto liczy – wybierz imię"></div>
+      <div id="klasa-dziecka" class="klasa-dziecka" hidden></div>
     </div>
 
     <div class="start-odstep" role="separator"><span aria-hidden="true">✦ ✦ ✦</span></div>
@@ -63,7 +71,9 @@
       <button id="btn-tablica" type="button" class="btn">🏆 Tablica wyników</button>
       <button id="btn-karta" type="button" class="btn">🖨 Karta pracy dla nauczyciela</button>
       <button id="btn-panel" type="button" class="btn">🔒 Panel rodzica</button>
+      <button id="btn-zainstaluj" type="button" class="btn" hidden>📲 Dodaj ikonę na ekran</button>
     </div>
+    <p id="info-zainstaluj" class="status-zapisu" hidden></p>
     <p id="status-zapisu" class="status-zapisu"></p>
     <div class="stopka-start">
       <p class="autor">Autor: Przemysław Kuchta · <button type="button" id="btn-autor" class="link-btn">O autorze</button></p>
@@ -632,14 +642,21 @@
   <script src="js/liczby.js"></script>
   <script src="js/wykresy.js"></script>
   <script src="js/wzory.js"></script>
+  <script src="js/bryly.js"></script>
+  <script src="js/podstawa.js"></script>
+  <script src="js/dwucyfrowe.js"></script>
+  <script src="js/liczenie.js"></script>
   <script src="js/hint-player.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/druk.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/klasy.js"></script>
   <script src="js/parent.js"></script>
   <script src="js/lekcje.js"></script>
+  <script src="js/lekcje-dzialy.js"></script>
   <script src="js/mistrz.js"></script>
+  <script src="js/offline.js"></script>
   <script src="js/licznik.js"></script>
 </body>
 </html>

@@ -101,7 +101,13 @@
       if (t.poziom === 1 && t.wykluczone.indexOf(v) >= 0) return;
       t.wartosc = v;
     }
-    t.doPoprawy = false;
+    t.doPoprawy = Session.taSamaZla(t);
+  };
+
+  // Czy w zadaniu znów stoi odpowiedź, którą sprawdzenie już odrzuciło? (Sprawdzenie jej jeszcze raz zabrałoby tylko punkty.)
+  Session.taSamaZla = function (t) {
+    if (t.rozwiazane) return false;
+    return t.zagadka ? t.pola.some(function (p) { return !p.dobre && p.zlaW != null && p.w === p.zlaW; }) : t.zlaW != null && t.wartosc === t.zlaW;
   };
 
   // Zagadka: jedno z pól (liczba albo znak <, >, = przy porównywaniu).
@@ -119,7 +125,7 @@
       if (isNaN(v)) return;
       p.w = v;
     }
-    p.zle = false;
+    p.zle = p.zlaW != null && p.w === p.zlaW;   // ta sama zła odpowiedź drugi raz to nie poprawka
     t.doPoprawy = t.pola.some(function (q) { return q.zle; });
   };
 
@@ -156,7 +162,7 @@
           calosc = false;
           p.pr = (p.pr || 0) + 1;
           if (typeof p.odp === 'string') { p.wyk.push(p.w); p.w = null; }
-          else p.zle = true;
+          else { p.zle = true; p.zlaW = p.w; }
         });
         if (calosc) {
           t.rozwiazane = true;
@@ -183,7 +189,7 @@
           t.pola.forEach(function (p) {
             if (p.w === p.odp) { p.dobre = true; return; }
             if (typeof p.odp === 'string') { p.wyk.push(p.w); p.w = null; }   // zły znak – wyszarzony
-            else p.zle = true;
+            else { p.zle = true; p.zlaW = p.w; }
           });
           t.doPoprawy = t.pola.some(function (p) { return p.zle; });
           wynik.zle.push(i);
@@ -200,13 +206,83 @@
           t.wykluczone.push(t.wartosc);
           t.wartosc = null;
         } else {
-          t.doPoprawy = true;
+          t.doPoprawy = true; t.zlaW = t.wartosc;
         }
         wynik.zle.push(i);
       }
     });
-    wynik.koniec = s.zadania.every(function (t) { return t.rozwiazane; });
+    // bliźniak zrobiony od razu i bez podpowiedzi oddaje punkt stracony przy zadaniu nad nim
+    wynik.dobre.forEach(function (i) {
+      var t = s.zadania[i], nad = s.zadania[i - 1];
+      if (t.blizniak && nad && nad.pokazane && t.proby === 0 && !t.podpowiedz) { nad.punkty = Math.max(0, nad.punkty); nad.odzyskany = true; }
+    });
+    wynik.koniec = Session.wszystkoRozwiazane(s);
     return wynik;
+  };
+
+  // ------------------------------------------------------------------ „Pokaż rozwiązanie” i zadanie bliźniacze (28.12.2026)
+  // Sesja kończy się dopiero, gdy wszystko jest dobrze, więc dziecko, które utknęło, musi mieć wyjście: po 3 nieudanych próbach
+  // może zobaczyć rozwiązanie. Punkty jak za trzecią próbę (−1), żeby poddanie się nie opłacało się bardziej niż liczenie.
+  // Zaraz potem dostaje podobne zadanie na innych liczbach (t.blizniak); zrobione od razu dobrze oddaje stracony punkt.
+  // Bliźniak nie liczy się do liczby zadań, procentu ani historii.
+  Session.PROBY_DO_POKAZANIA = 3;
+  Session.moznaPokazac = function (t) { return !!t && !t.rozwiazane && t.proby >= Session.PROBY_DO_POKAZANIA; };
+  Session.wszystkoRozwiazane = function (s) { return s.zadania.every(function (t) { return t.rozwiazane; }); };
+
+  Session.pokazRozwiazanie = function (s, nr) {
+    var t = s.zadania[nr];
+    if (!Session.moznaPokazac(t)) return false;
+    if (t.zagadka) {
+      t.pola.forEach(function (p) {
+        if (t.duza && !p.dobre) p.pkt = 0;
+        p.w = p.odp; p.dobre = true; p.zle = false;
+      });
+      if (t.temat && window.Tematy && Tematy.def(t.temat) && Tematy.def(t.temat).pokaz) Tematy.def(t.temat).pokaz(t);   // rozwiązanie także na rysunku
+    } else t.wartosc = t.odpowiedz;
+    t.punkty = t.duza ? t.pola.reduce(function (a, p) { return a + (p.pkt || 0); }, 0) : -1;
+    t.doPoprawy = false; t.rozwiazane = true; t.pokazane = true;
+    return true;
+  };
+
+  // Podobne zadanie: ten sam rodzaj i poziom, inne liczby. null, gdy nie da się go zrobić (wielkie wyzwania, żarty, wąskie ustawienia).
+  Session.blizniak = function (s, nr) {
+    var t = s.zadania[nr], u = s.ustawienia, juz = {}, x = null, i;
+    if (!t || t.duza || t.blizniak) return null;
+    s.zadania.forEach(function (z) { juz[z.klucz] = true; });
+    // najpierw zadanie, którego w sesji jeszcze nie było; gdy zabraknie (wąskie ustawienia) – chociaż inne niż to
+    var nowe = function (lista, lepsze) {
+      var l = (lista || []).filter(function (z) { return z && (i < 30 ? !juz[z.klucz] : z.klucz !== t.klucz); });
+      return (lepsze && l.filter(lepsze)[0]) || l[0] || null;
+    };
+    try {
+      for (i = 0; i < 40 && !x; i++) {
+        if (t.temat) {
+          var d = Tematy.def(t.temat);
+          if (!d || !d.rodzaje[t.rodzaj] || d.rodzaje[t.rodzaj].ukryty) return null;
+          x = nowe([d.generuj(t.rodzaj, Tematy.ustawienia(t.temat, u.temat))]);
+          if (x) Tematy.przygotuj(x, t.temat);
+        } else if (t.przestrzen) x = nowe(Przestrzen.generuj({ rodzaje: [t.rodzaj.replace(/^pr-/, '')], trudnosc: u.przestrzen.trudnosc, liczba: u.przestrzen.liczba }));
+        else if (t.pisemne) x = nowe(Pisemne.generuj(Object.assign({}, u.pisemne, { dzialania: [t.typ] })), function (z) { return !!z.przekroczenie === !!t.przekroczenie; });
+        else if (t.zagadka) x = nowe(Zagadki.generuj(Generator.ustawieniaZagadek(u)).filter(function (z) { return z.rodzaj === t.rodzaj; }));
+        else {
+          var jedno = Object.assign(Util.kopia(u), { dzialania: [t.typ], liczba: 10 });
+          x = t.tekst ? nowe(Tekstowe.generuj(jedno, 3)) : nowe(Generator.generuj(jedno), function (z) { return window.Slabe && !/^[xp]:/.test(Slabe.klucz(t)) && Slabe.klucz(z) === Slabe.klucz(t); });
+        }
+      }
+    } catch (e) { return null; }
+    if (!x) return null;
+    x.wartosc = null; x.proby = 0; x.podpowiedz = false; x.liczydlo = false; x.metoda = null; x.rozwiazane = false;
+    x.punkty = null; x.doPoprawy = false; x.wykluczone = [];
+    x.blizniak = true;
+    return x;
+  };
+
+  // Wstawia bliźniaka zaraz pod zadaniem, którego rozwiązanie dziecko zobaczyło. Zwraca jego numer albo -1.
+  Session.dodajBlizniaka = function (s, nr) {
+    var x = Session.blizniak(s, nr);
+    if (!x) return -1;
+    s.zadania.splice(nr + 1, 0, x);
+    return nr + 1;
   };
 
   Session.liczbowe = function (s) { return s.zadania.filter(function (t) { return !t.tekst && !t.zagadka; }).length; };
@@ -228,6 +304,7 @@
 
   // Wynik końcowy do historii i tablicy wyników.
   Session.wynik = function (s) {
+    if (s.zadania.some(function (t) { return t.blizniak; })) s = Object.assign({}, s, { zadania: s.zadania.filter(function (t) { return !t.blizniak; }) });
     var punkty = 0, punktyRanking = 0, maxRanking = 0;
     s.zadania.forEach(function (t) {
       punkty += t.punkty || 0;
@@ -280,6 +357,7 @@
         if (!t.tekst && !t.zagadka) { z.a = t.a; z.b = t.b; if (t.slaby) z.sl = t.slaby; }
         if (t.tekst) { z.tx = t.szablon; z.a = t.a; z.b = t.b; }
         if (t.zagadka) { z.zg = t.rodzaj; delete z.prz; }
+        if (t.pokazane) z.poka = t.odzyskany ? 2 : 1;   // 1 – dziecko zobaczyło rozwiązanie, 2 – i samo zrobiło podobne zadanie
         if (t.pisemne) { z.a = t.a; z.b = t.b; z.prz = !!t.przekroczenie; if (window.Pisemne && t.typ === 'odejmowanie' && Pisemne.przezZero(t.a, t.b)) z.zero = true; }
         if (t.duza) { z.pol = t.pola.length; z.odRazu = t.pola.filter(function (p) { return p.pkt === 1; }).length; z.popr = t.pola.filter(function (p) { return p.pr; }).length; }
         return z;
