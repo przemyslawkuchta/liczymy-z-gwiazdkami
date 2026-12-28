@@ -2288,7 +2288,7 @@
     kont.innerHTML = '';
     var w = zap.wznow && L.znajdz(zap.wznow.id);
     var gora = el('div', { class: 'lk-spis-gora' }, [
-      el('p', { class: 'drobny lk-wstep', text: (L.dziecko ? L.dziecko + ', krótkie' : 'Krótkie') + ' lekcje krok po kroku: zobacz, zrób ze mną, spróbuj sam. Bez punktów i bez pośpiechu. 🙂 Zielone kółko = lekcja już przeklikana.' }),
+      el('p', { class: 'drobny lk-wstep', text: (L.dziecko ? L.dziecko + ', krótkie' : 'Krótkie') + ' lekcje krok po kroku: zobacz, zrób ze mną, spróbuj sam. Bez punktów i bez pośpiechu. 🙂 Zielone kółko = lekcja skończona.' }),
       el('button', { type: 'button', class: 'btn lk-btn-zeszyt', text: '📒 Zeszyt reguł', onclick: function () { L.renderZeszyt(kont); } })
     ]);
     kont.appendChild(gora);
@@ -2352,7 +2352,7 @@
     if (!kont) return;
     kont.innerHTML = '';
     var dzieci = (window.Zapis && Zapis.dane && Zapis.dzieci) ? Zapis.dzieci().map(function (d) { return d.imie; }) : [];
-    kont.appendChild(el('p', { class: 'drobny', text: 'Lekcje przeklikane do końca przez każde dziecko (lekcje nie liczą się do tablicy wyników).' }));
+    kont.appendChild(el('p', { class: 'drobny', text: 'Lekcje skończone przez każde dziecko (lekcje nie liczą się do tablicy wyników).' }));
     if (!dzieci.length) { kont.appendChild(el('p', { text: 'Nie ma jeszcze dzieci.' })); return; }
     dzieci.forEach(function (imie) {
       var uk = stanZapisu(imie).ukonczone;

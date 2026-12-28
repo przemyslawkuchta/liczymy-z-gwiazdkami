@@ -593,6 +593,47 @@
     ok(!c.sesje.Ola, 'zakończona sesja usunięta z „w toku”');
   });
 
+  // Podmienia pamięć przeglądarki na czas testu – prawdziwych danych test nie czyta ani nie zapisuje.
+  function zPamiecia(pamiec, setItem, fn) {
+    var P = window.Storage.prototype, get = P.getItem, set = P.setItem, dane = Zapis.dane, blad = Zapis.blad, zmiana = Zapis.onZmianaTrybu;
+    P.getItem = function (k) { var t = pamiec[String(k).replace('nauka-matematyki:', '')]; return t ? JSON.stringify(t) : null; };
+    P.setItem = setItem;
+    try { fn(); } finally { P.getItem = get; P.setItem = set; Zapis.dane = dane; Zapis.blad = blad; Zapis.onZmianaTrybu = zmiana; }
+  }
+
+  test('dwie karty przeglądarki: wyniki z obu zostają, usunięte nie wracają', function () {
+    zPamiecia({
+      'profile.json': { dzieci: [{ imie: 'Ola', zmieniono: 1 }, { imie: 'Jaś', zmieniono: 1 }] },
+      'historia.json': [{ id: '1', data: '2026-01-01' }, { id: '2', data: '2026-01-02' }],
+      'slabe-punkty.json': { Ola: { pozycje: {}, opanowane: [{ klucz: 'x:7×8', data: '2026-01-02' }] } },
+      'usuniete.json': { dzieci: {}, historia: { '9': 5 }, zTablicy: {}, slabe: {} }
+    }, function () {}, function () {
+      // ta karta: ma niezapisany wynik 3, usunięty gdzie indziej wynik 9 i słaby punkt opanowany już w drugiej karcie
+      Zapis.dane = { profile: { dzieci: [{ imie: 'Ola', zmieniono: 1 }] }, historia: [{ id: '1', data: '2026-01-01' }, { id: '9', data: '2026-01-01' }, { id: '3', data: '2026-01-03' }],
+        slabe: { Ola: { pozycje: { 'x:7×8': { klucz: 'x:7×8', zmieniono: 1, sukcesy: [] } }, opanowane: [] } }, sesje: {}, ustawienia: {}, usuniete: Zapis.pusteUsuniete() };
+      Zapis.odswiezZPrzegladarki();
+      rowne(Zapis.dane.historia.map(function (h) { return h.id; }), ['1', '2', '3']);
+      rowne(Zapis.dane.profile.dzieci.length, 2);
+      rowne(Object.keys(Zapis.dane.slabe.Ola.pozycje), [], 'opanowany słaby punkt nie wraca');
+    });
+  });
+
+  test('pełna pamięć przeglądarki: rodzic dostaje komunikat, a po udanym zapisie komunikat znika', function () {
+    var pelna = true, zmian = 0;
+    zPamiecia({}, function () { if (pelna) throw new Error('QuotaExceededError'); }, function () {
+      Zapis.blad = null; Zapis.onZmianaTrybu = function () { zmian++; };
+      Zapis.zapisz('historia');
+      ok(/kopię/.test(Zapis.blad || ''), 'komunikat o kopii');
+      Zapis.zapisz('historia');
+      rowne(zmian, 1, 'komunikat pojawia się raz');
+      pelna = false;
+      Zapis.zapisz('ustawienia');
+      ok(Zapis.blad, 'inny plik się zapisał, ale historia nadal nie – komunikat zostaje');
+      Zapis.zapisz('historia');
+      rowne(Zapis.blad, null);
+    });
+  });
+
   test('ustawienia ogólne (wyciszenie, głos, karta pracy) nie giną przy wczytaniu danych', function () {
     var pusta = { profile: { dzieci: [] }, historia: [], slabe: {}, sesje: {}, ustawienia: { wyciszenie: false } };
     var zapisane = { profile: { dzieci: [] }, historia: [], slabe: {}, sesje: {}, ustawienia: { wyciszenie: true, glos: 'X', karta: { poziom: 3, zagadki: 'rodzina' } } };

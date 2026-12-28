@@ -45,9 +45,10 @@
       try { return Promise.resolve(localStorage.getItem(PREFIX + plik)); }
       catch (e) { return Promise.resolve(null); }
     },
+    // Zwraca false, gdy przeglądarka odmówiła zapisu (najczęściej: pełna pamięć, limit ok. 5 mln znaków).
     write: function (plik, tekst) {
-      try { localStorage.setItem(PREFIX + plik, tekst); } catch (e) { console.warn('localStorage', e); }
-      return Promise.resolve();
+      try { localStorage.setItem(PREFIX + plik, tekst); return true; }
+      catch (e) { console.warn('localStorage', e); return false; }
     }
   };
 
@@ -399,9 +400,47 @@
 
   function tekstPliku(klucz) { return JSON.stringify(Storage.dane[klucz], null, 1); }
 
+  // Zapis do przeglądarki: bez wcięć (o 1/3 krótszy niż w pliku). Odmowa zapisu nie może przejść po cichu –
+  // rodzic zobaczy komunikat na ekranie startowym i zdąży zrobić kopię.
+  var PELNA = 'Pamięć przeglądarki jest pełna albo zablokowana – nowe wyniki przepadną po zamknięciu strony. Zrób kopię: Panel rodzica → Zapis danych → eksport.';
+  var niezapisane = {};   // rodzaje danych, których ostatni zapis się nie udał
+  function zapiszLokalnie(klucz) {
+    if (LocalDriver.write(PLIKI[klucz], JSON.stringify(Storage.dane[klucz]))) delete niezapisane[klucz];
+    else niezapisane[klucz] = true;
+    var pelna = !Storage.folder && Object.keys(niezapisane).length > 0;
+    if (pelna === (Storage.blad === PELNA)) return;
+    Storage.blad = pelna ? PELNA : null;
+    if (Storage.onZmianaTrybu) Storage.onZmianaTrybu();
+  }
+
+  // Aplikacja otwarta w dwóch kartach: każda ma w pamięci własną kopię danych i zapisuje całe pliki, więc bez tego
+  // zapis z jednej karty kasowałby wyniki z drugiej. Pamięć przeglądarki jest najświeższa; z tej karty dokładamy
+  // dzieci i historię, których tam nie ma (np. gdy zapis się nie udał).
+  Storage.odswiezZPrzegladarki = function () {
+    var lok = pusteDane(), jest = false;
+    Object.keys(PLIKI).forEach(function (k) {
+      try { var t = localStorage.getItem(PREFIX + PLIKI[k]); if (t) { lok[k] = JSON.parse(t); jest = true; } } catch (e) { /* zostaje puste */ }
+    });
+    if (!jest) return;
+    var d = Storage.dane;
+    Storage.dane = scal(scal(pusteDane(), lok), { profile: d.profile, historia: d.historia, sesje: {}, slabe: {}, ustawienia: {}, usuniete: d.usuniete });
+  };
+  window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf(PREFIX) === 0) Storage.odswiezZPrzegladarki(); });
+  // karta uśpiona w tle (telefon) mogła nie dostać zdarzenia „storage” – po powrocie czyta od nowa
+  window.addEventListener('pageshow', function (e) { if (e.persisted) Storage.odswiezZPrzegladarki(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') Storage.odswiezZPrzegladarki(); });
+
+  // Prośba, żeby przeglądarka nie usuwała danych, gdy brakuje jej miejsca. Firefox pyta o to okienkiem – tam nie prosimy.
+  function trwalaPamiec() {
+    try {
+      if (/Firefox/.test(navigator.userAgent) || !navigator.storage || !navigator.storage.persist) return;
+      navigator.storage.persisted().then(function (jest) { if (!jest) return navigator.storage.persist(); }).catch(function () {});
+    } catch (e) { /* bez tego też działa */ }
+  }
+
   // Zapis jednego rodzaju danych: od razu do przeglądarki, z krótkim opóźnieniem do folderu.
   Storage.zapisz = function (klucz) {
-    LocalDriver.write(PLIKI[klucz], tekstPliku(klucz));
+    zapiszLokalnie(klucz);
     if (!Storage.folder) return Promise.resolve();
     oczekujace[klucz] = true;
     if (klucz === 'historia') oczekujace.csv = true;
@@ -436,7 +475,7 @@
 
   Storage.zapiszWszystko = async function () {
     for (var k in PLIKI) {
-      LocalDriver.write(PLIKI[k], tekstPliku(k));
+      zapiszLokalnie(k);
       oczekujace[k] = true;
     }
     oczekujace.csv = true;
@@ -489,6 +528,7 @@
 
   Storage.dodajDoHistorii = function (wpis) {
     Storage.dane.historia.push(wpis);
+    trwalaPamiec();
     return Storage.zapisz('historia');
   };
 

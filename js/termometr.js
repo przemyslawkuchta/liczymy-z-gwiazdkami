@@ -222,10 +222,11 @@
         if (poz < 3) {
           s = skala(poz, false);
           w = los(['cieplej', 'zimniej', 'oile']);
+          var G = Math.min(s.do, 34 + s.krok);   // zadania o pogodzie: najwyżej 34 stopnie, choć skala sięga 40
           // zmiany jak w prawdziwej pogodzie: najwyżej o 16 stopni
-          if (w === 'cieplej') { a = temp(s, 1, { max: s.do - 3 * s.krok }); d = los(wielokr(s, 2 * s.krok, Math.min(16, s.do - s.krok - a))); e = a + d; }
-          else if (w === 'zimniej') { a = temp(s, 1, { min: 3 * s.krok }); d = los(wielokr(s, 2 * s.krok, Math.min(16, a - s.krok))); e = a - d; }
-          else { a = temp(s, 1, { max: s.do - 3 * s.krok }); e = temp(s, 1, { min: a + 2 * s.krok, max: a + 16 }); d = e - a; }
+          if (w === 'cieplej') { a = temp(s, 1, { max: G - 3 * s.krok }); d = los(wielokr(s, 2 * s.krok, Math.min(16, G - s.krok - a))); e = a + d; }
+          else if (w === 'zimniej') { a = temp(s, 1, { min: 3 * s.krok, max: G - s.krok }); d = los(wielokr(s, 2 * s.krok, Math.min(16, a - s.krok))); e = a - d; }
+          else { a = temp(s, 1, { max: G - 3 * s.krok }); e = temp(s, 1, { min: a + 2 * s.krok, max: Math.min(a + 16, G - s.krok) }); d = e - a; }
         } else {
           s = skala(3);
           w = los(['cieplej0', 'zimniej0', 'oile0']);
