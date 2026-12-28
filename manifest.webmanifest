@@ -1,0 +1,18 @@
+{
+  "id": "/liczymy-z-gwiazdkami/",
+  "name": "Liczymy z gwiazdkami",
+  "short_name": "Gwiazdki",
+  "description": "Matematyka dla klas 1–3: liczenie, tabliczka mnożenia, zegar, pieniądze, geometria. Bez reklam i bez kont, działa bez internetu.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdfdf8",
+  "theme_color": "#2b59c3",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "ikony/ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikony/ikona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikony/ikona-maska-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
