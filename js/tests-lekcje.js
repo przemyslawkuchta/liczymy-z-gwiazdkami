@@ -233,6 +233,25 @@
       });
     });
 
+    test('odtwarzacz: wyjście z pola (głośnik, Wstecz) to nie odpowiedź; „Dalej” na klawiaturze ekranowej sprawdza, także gdy w tle czeka przerwany zestaw', function () {
+      zPamiecia(function (kont) {
+        L.otworz('mn-grupy', kont, { los: Util.zZiarnem(9), auto: false });
+        L.stan.nr = L.stan.kroki.map(function (k) { return !!k.proba; }).indexOf(true) - 1;
+        L.stan.rozw[L.stan.nr] = 'ok'; L.dalej();
+        var inp = kont.querySelector('.lk-proba input'), zegar = window.setTimeout, dalej = 0;
+        var ukryte = document.createElement('div'); ukryte.style.display = 'none';
+        ukryte.innerHTML = '<input class="odp"><input class="odp">'; document.body.appendChild(ukryte);
+        window.setTimeout = function (f, ms) { if (!ms) { dalej++; f(); return 0; } return zegar(f, ms); };
+        try {
+          inp.focus(); inp.value = '1'; inp.dispatchEvent(new Event('blur'));
+          rowne(L.stan.bledy, {}, 'samo wyjście z pola');
+          inp.value = String(L.stan.kroki[L.stan.nr].proba.odp + 1);
+          Keypad.dalej(inp);
+          rowne(L.stan.bledy[L.stan.nr], 1, '„Dalej” na klawiaturze ekranowej sprawdza');
+        } finally { window.setTimeout = zegar; ukryte.remove(); }
+      });
+    });
+
     test('odtwarzacz: „Spróbuj sam” sprawdza wpis, po 3 błędach pokazuje wynik; koniec lekcji zapisuje gwiazdkę', function () {
       zPamiecia(function (kont, pam) {
         L.otworz('mn-grupy', kont, { los: Util.zZiarnem(9), auto: false });
@@ -254,6 +273,11 @@
         wpisz(k.proba.odp + 2); wpisz(k.proba.odp + 3);
         ok(dalej.disabled && kont.querySelector('.lk-odpowiedz').classList.contains('pokazane'), 'po 3 błędach wynik pokazany, „Dalej” czynne dopiero po chwili');
         rowne(kont.querySelector('.lk-proba input').value, String(k.proba.odp));
+        var gdzie = L.stan.nr;
+        rowne(pam().wznow, { id: 'mn-grupy', nr: gdzie, pok: 1 }, 'pokazany wynik zapisany od razu – zamknięta karta tego nie zgubi');
+        L.dalej();
+        rowne(L.stan.nr, gdzie, 'strzałka w prawo też nie przeskakuje pokazanego wyniku');
+        L.stan.patrzy = null;   // minęły 2 sekundy
         L.dalej();
         k = L.stan.kroki[L.stan.nr];
         wpisz(k.proba.odp);
@@ -267,6 +291,10 @@
         ok(!(pam().ukonczone || {})['mn-grupy'] && pam().obejrzane['mn-grupy'], 'lekcja obejrzana, nie ukończona');
         ok(!pam().wznow, 'po dojściu do końca nie ma czego wznawiać');
         ok(/obejrzana/.test(kont.querySelector('.lk-odpowiedz').textContent), 'komunikat: lekcja obejrzana');
+        var koniec = kont.querySelector('.lk-odpowiedz').textContent + ' 🏅';
+        L.stan.info[L.stan.nr].tekst = koniec;
+        L.wstecz(); L.dalej();
+        rowne(kont.querySelector('.lk-odpowiedz').textContent, koniec, 'po powrocie na ostatni krok informacja o odznace zostaje');
         var wywolane = false;
         L.stan.poZamknieciu = function () { wywolane = true; };
         L.dalej();

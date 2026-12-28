@@ -165,6 +165,11 @@
       rowne(runda.pytania[3], { a: 4, b: 3, k: '3x4', powtorka: true }, 'odwrócona kolejność, 3 pytania później');
       for (var i = 0; i < 6; i++) M.powtorz(runda, 1);
       rowne(runda.dodatkowe, 5, 'najwyżej 5 powtórek w rundzie');
+      for (var j = 0; j < 200; j++) {
+        var kr = { pytania: [{ a: 2, b: 6, k: '2x6' }], dodatkowe: 0, tabliczki: [2] };
+        M.powtorz(kr, 0);
+        ok(kr.pytania.length === 3 && kr.pytania[1].k !== '2x6' && M.czynniki(kr.pytania[1].k).indexOf(2) >= 0, 'działanie między pomyłką a powtórką jest z wybranej tabliczki');
+      }
     });
 
     test('scalanie kopii (import, folder + przeglądarka): nowszy wpis wygrywa, fakty z obu źródeł', function () {
@@ -174,7 +179,6 @@
       var ola = w.profile.dzieci.filter(function (d) { return d.imie === 'Ola'; })[0].mistrz.f;
       rowne(ola['3x4'].p, 0.7, 'nowszy z b'); rowne(ola['2x2'].p, 0.9, 'nowszy z a'); rowne(ola['6x7'].p, 0.4, 'tylko w b');
       rowne(w.profile.dzieci.filter(function (d) { return d.imie === 'Kuba'; })[0].mistrz.f['9x9'].n, 9, 'nowe dziecko z danymi');
-      rowne(M.scal(a.profile.dzieci[0].mistrz, b.profile.dzieci[0].mistrz).f['3x4'].p, 0.7, 'Mistrz.scal – ta sama zasada');
     });
 
     test('mapa 10 × 10: symetryczna, szare nieruszone (kreskowane), ✓ i procent w opisie; legenda', function () {

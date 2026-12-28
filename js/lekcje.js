@@ -2209,8 +2209,9 @@
           if (roz) { inp.value = String(k.proba.odp); inp.disabled = true; inp.classList.add(roz === 'ok' ? 'dobrze' : 'pokazane'); }
           inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) sprawdz(inp); } });
           inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); });
-          // „Dalej” na klawiaturze ekranowej zdejmuje fokus z pola – wtedy też sprawdzamy
-          inp.addEventListener('blur', function () { if (inp.value !== '' && L.stan) setTimeout(function () { sprawdz(inp); }, 0); });
+          // „Dalej” na klawiaturze ekranowej sprawdza odpowiedź. Samo wyjście z pola nie: kliknięty głośnik przy wpisanej
+          // pierwszej cyfrze liczył się jako pomyłka (uwaga Gemini 28.12.2026)
+          inp.addEventListener('klawiatura-dalej', function () { if (inp.value !== '' && L.stan) setTimeout(function () { sprawdz(inp); }, 0); });
           z.appendChild(minus ? el('span', { class: 'lk-minus-pole' }, [el('span', { text: '−' }), inp]) : inp);
         }
         // liczba i jednostka razem w wierszu („2 l”, „50 zł”)
@@ -2264,6 +2265,7 @@
       if (window.Sounds) Sounds.zle();
       if (st.bledy[st.nr] >= 3) {
         st.rozw[st.nr] = 'pokazane';
+        zmienZapis(function (s) { if (s.wznow && s.wznow.id === st.l.id) s.wznow.pok = 1; });   // od razu – zamknięta karta tego nie zgubi
         rysujPytanie(k);
         niechPatrzy(st);
         var zad = k.proba.zad, ip = zad.lastIndexOf('?');
@@ -2288,6 +2290,7 @@
 
   function zakonczLekcje() {
     var st = L.stan;
+    if (st.ukonczona) return;   // powrót na ostatni krok: zostaje ten sam komunikat, razem z nową odznaką
     var proby = st.kroki.filter(function (k) { return k.proba; }).length;
     // ZROBIONA – dziecko samo rozwiązało wszystkie zadania „Spróbuj sam” (także po pomyłce);
     // OBEJRZANA – doszło do końca, ale przy którymś zadaniu trzeba było pokazać wynik
@@ -2298,15 +2301,15 @@
     st.info[st.nr] = { klasa: 'koniec', tekst: info };
     var odp = q('.lk-odpowiedz');
     odp.textContent = info; odp.className = 'lk-odpowiedz koniec'; odp.hidden = false;
-    if (st.ukonczona) return;
     st.ukonczona = true;
+    var pierwszyRaz = false;
     zmienZapis(function (s) {
-      if (zrobiona) { s.ukonczone[st.l.id] = dzis(); delete s.obejrzane[st.l.id]; }
+      if (zrobiona) { pierwszyRaz = !s.ukonczone[st.l.id]; s.ukonczone[st.l.id] = s.ukonczone[st.l.id] || dzis(); delete s.obejrzane[st.l.id]; }   // data pierwszego ukończenia zostaje
       else if (!s.ukonczone[st.l.id]) s.obejrzane[st.l.id] = dzis();   // zrobionej lekcji nie cofamy do obejrzanej
       if (s.wznow && s.wznow.id === st.l.id) delete s.wznow;
     });
     // seria dni i odznaki (js/odznaki.js)
-    var nowe = L.dziecko && window.Odznaki ? Odznaki.poAktywnosci(L.dziecko, { lekcja: zrobiona }) : [];
+    var nowe = L.dziecko && window.Odznaki ? Odznaki.poAktywnosci(L.dziecko, { lekcja: pierwszyRaz }) : [];
     if (nowe.length) { st.info[st.nr].tekst = info += ' 🏅 ' + (nowe.length > 1 ? 'Nowe odznaki: ' : 'Nowa odznaka: ') + nowe.map(function (o) { return '„' + o.nazwa + '”'; }).join(', ') + '!'; odp.textContent = info; }
     if (window.Sounds && Sounds.fanfara) Sounds.fanfara();
     if (window.Confetti && st.okno.getBoundingClientRect().width) Confetti(null, null, 120);
@@ -2315,7 +2318,7 @@
   L.dalej = function () {
     var st = L.stan;
     if (!st) return;
-    if (bezOdpowiedzi(st)) return;
+    if (bezOdpowiedzi(st) || st.patrzy === st.nr) return;   // także strzałka w prawo
     if (st.nr < st.kroki.length - 1) rysuj(st.nr + 1);
     else L.zamknij();
   };

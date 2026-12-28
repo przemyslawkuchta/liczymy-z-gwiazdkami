@@ -153,6 +153,7 @@ window.TestyLekcji2 = function (h) {
           inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         }
         pierwsza = false;
+        L.stan.patrzy = null;   // pokazany wynik: minęły 2 sekundy
       }
       L.dalej();
     }

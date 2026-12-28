@@ -255,6 +255,89 @@ window.TestyOdznak = function (h) {
     });
   });
 
+  test('tabliczka domknięta zwykłym mnożeniem: odznaka od razu pod tą sesją, a nie jako „za wcześniejsze ćwiczenia”', function () {
+    var f = {}, dawno = Date.parse(dzienTemu(3));
+    for (var b = 1; b <= 10; b++) f[Mistrz.klucz(2, b)] = { p: b === 9 ? 0.83 : 0.95, n: 5, ok: 5, zle: 0, d: dawno };
+    zDanymi({ klasa: 3, mistrz: { f: f } }, [], {}, function (d) {
+      O.zalegle('T');
+      ok(!(d.odznaki || {})['tabliczka-2'], 'brakuje jednego działania');
+      var s = { imie: 'T', id: 'ta', zadania: [{ typ: 'mnozenie', a: 9, b: 2, proby: 0 }, { typ: 'mnozenie', a: 2, b: 3, proby: 0 }] };
+      rowne(Mistrz.zSesji(s, { dobre: [0, 1], zle: [] }), 2);
+      Zapis.dane.sesje.T = s;
+      rowne(O.zalegle('T').length, 0, 'strona przeładowana w środku zestawu – odznaka czeka na jego koniec');
+      delete Zapis.dane.sesje.T;
+      Zapis.dane.historia.push(wpis(0, { id: 'ta', zadania: [{ typ: 'mnozenie', p: 0, h: false }, { typ: 'mnozenie', p: 0, h: false }] }));
+      rowne(O.poAktywnosci('T', { wpis: 'ta', fakty: s.opanowane }).map(function (o) { return o.id; }), ['tabliczka-2']);
+      ok(!d.odznakiNowe, 'nie czeka jako zaległa');
+    });
+  });
+
+  test('„Kompas”: mnożenie w zwykłych zadaniach nie udaje Mistrza tabliczki', function () {
+    var hist = ['zegar', 'miary', 'liczby'].map(function (t, i) { return wpis(9 - i, { temat: t }); });
+    hist.push(wpis(2, { dzialania: ['mnozenie'], zadania: [{ typ: 'mnozenie', p: 0, h: false }] }));
+    zDanymi({ klasa: 3 }, hist, {}, function (d) {
+      Mistrz.zSesji({ imie: 'T', zadania: [{ typ: 'mnozenie', a: 9, b: 2, proby: 0 }] }, { dobre: [0], zle: [] });
+      rowne(O.stan('T').dzialow, 4, 'trzy działy i liczenie');
+      Mistrz.zagrany('T');
+      rowne(O.stan('T').dzialow, 5, 'po prawdziwym Mistrzu – pięć');
+      var od = d.mistrz.od;
+      Mistrz.zapiszOdpowiedz('T', 3, 3, true, 1000); Mistrz.zagrany('T');
+      rowne(d.mistrz.od, od, 'data pierwszej gry zostaje');
+      rowne(O.kiedy('T', O.znajdz('kompas')), DZIS);
+    });
+  });
+
+  test('dni z lekcji nie znikają z serii po powtórzeniu lekcji; powtórka nie liczy się jako nowa lekcja', function () {
+    var u = {}; u.a = O.przesun(DZIS, -1); u.b = O.przesun(DZIS, -2);
+    zDanymi({ lekcje: { ukonczone: u } }, [], {}, function (d) {
+      O.zalegle('T');
+      d.lekcje.ukonczone.a = DZIS; delete d.lekcje.ukonczone.b;
+      rowne(O.poAktywnosci('T', { lekcja: false }).map(function (o) { return o.id; }), ['iskierka']);
+      rowne(O.seria('T').teraz, 3);
+    });
+  });
+
+  test('runda Mistrza: tabliczka domknięta wcześniej (przerwany zestaw, drugie urządzenie) nie jest „za tę rundę”; domknięta w rundzie – jest', function () {
+    var f = {}; for (var b = 1; b <= 10; b++) f[Mistrz.klucz(2, b)] = { p: 0.95, n: 5, ok: 5, zle: 0, d: Date.now() };
+    function zeSlabym() { return [wpis(3, { temat: 'zegar' })]; }
+    zDanymi({ klasa: 3, mistrz: { f: f, od: 1 } }, zeSlabym(), {}, function (d) {
+      Zapis.dane.sesje.T = { imie: 'T', opanowane: { '2x9': 1 } };
+      rowne(O.poAktywnosci('T', { fakty: { '3x7': 1 } }).length, 0, 'zestaw przerwany');
+      ok(!d.odznakiNowe && !(d.odznaki || {})['tabliczka-2'], 'czeka na koniec zestawu');
+      delete Zapis.dane.sesje.T;
+      rowne(O.poAktywnosci('T', { fakty: { '3x7': 1 } }).length, 0, 'z drugiego urządzenia');
+      rowne(d.odznakiNowe, ['tabliczka-2'], 'czeka jako zaległa');
+    });
+    zDanymi({ klasa: 3, mistrz: { f: f, od: 1 } }, [], {}, function () {
+      rowne(O.poAktywnosci('T', { fakty: { '2x9': 1 } }).map(function (o) { return o.id; }), ['tabliczka-2']);
+    });
+  });
+
+  test('„Hop przez mur”: trudność pokonana dziś w innej sesji nie jest za tę', function () {
+    [[['x:7×8'], 1], [[], 0]].forEach(function (p) {
+      zDanymi({ klasa: 3 }, [wpis(0, { id: 'ta' })], { T: { pozycje: {}, opanowane: [{ klucz: 'x:7×8', data: new Date().toISOString() }] } }, function (d) {
+        rowne(O.poAktywnosci('T', { wpis: 'ta', pokonane: p[0] }).length, p[1]);
+        ok(d.odznaki.mur, 'odznaka i tak jest');
+      });
+    });
+  });
+
+  test('scalanie lekcji: zostaje data pierwszego ukończenia, a oba dni zostają w serii', function () {
+    function dane(l) { return { profile: { dzieci: [{ imie: 'T', lekcje: l }] }, historia: [], sesje: {}, slabe: {}, ustawienia: {}, usuniete: { sesje: {}, dzieci: {}, slabe: {} } }; }
+    var A = { ukonczone: { a: '2026-12-20' }, obejrzane: { b: '2026-12-21' } }, B = { ukonczone: { a: '2026-12-10', b: '2026-12-22' } };
+    [[A, B], [B, A]].forEach(function (p) {
+      var d = Zapis.scal(dane(p[0]), dane(p[1])).profile.dzieci[0];
+      rowne([d.lekcje.ukonczone.a, d.lekcje.ukonczone.b, Object.keys(d.lekcje.obejrzane || {}).length], ['2026-12-10', '2026-12-22', 0]);
+      rowne(Object.keys(d.dni).sort(), ['2026-12-10', '2026-12-20', '2026-12-21']);
+    });
+  });
+
+  test('scalanie: pierwsza gra w Mistrza ma wcześniejszą datę z obu urządzeń', function () {
+    function dane(od, k) { var f = {}; f[k] = { p: 0.3, n: 1, d: od }; return { profile: { dzieci: [{ imie: 'T', mistrz: { f: f, od: od } }] }, historia: [], sesje: {}, slabe: {}, ustawienia: {}, usuniete: { sesje: {}, dzieci: {}, slabe: {} } }; }
+    rowne(Zapis.scal(dane(500, '2x3'), dane(300, '4x5')).profile.dzieci[0].mistrz.od, 300);
+    rowne(Zapis.scal(dane(300, '2x3'), dane(500, '4x5')).profile.dzieci[0].mistrz.od, 300);
+  });
+
   test('każda odznaka da się zdobyć: próg, rysunek, nazwa; odznaki tabliczki z mapy Mistrza', function () {
     var f = {}, id = {};
     for (var a = 1; a <= 10; a++) for (var b = a; b <= 10; b++) f[Mistrz.klucz(a, b)] = { p: 1, n: 9, s: 9, d: Date.now() };

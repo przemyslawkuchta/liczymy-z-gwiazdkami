@@ -25,18 +25,21 @@
   }
 
   Keypad.dalej = function (z) {
+    var pole = z || aktywne, widac = function (p) { return p.getClientRects().length > 0; };
     var pola = Array.prototype.slice.call(document.querySelectorAll('input.odp:not([disabled])'));
-    var i = pola.indexOf(z || aktywne);
+    // przerwany zestaw zostaje na ukrytym ekranie – jego puste pola zatrzymywały „Dalej” w lekcji
+    if (pole && widac(pole)) pola = pola.filter(widac);
+    var i = pola.indexOf(pole);
     // najpierw następne puste pole, potem dowolne następne
     var kolejne = pola.slice(i + 1).concat(pola.slice(0, i + 1));
     var cel = kolejne.filter(function (p) { return p.value === '' || p.classList.contains('do-poprawy'); })[0];
-    if (cel && cel !== (z || aktywne)) {
+    if (cel && cel !== pole) {
       // przewijamy tylko, gdy pole jest poza ekranem albo przy krawędzi – inaczej klawiatura po prostu przeskakuje
       cel.focus({ preventScroll: true });
       var r = cel.getBoundingClientRect(), h = document.documentElement.clientHeight;
       if (r.top < 60 || r.bottom > h - 60) cel.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
-    else if (z || aktywne) { czasKlawisza = 0; (z || aktywne).blur(); }   // koniec pól – klawiatura ma się schować
+    else if (pole) { czasKlawisza = 0; pole.dispatchEvent(new Event('klawiatura-dalej')); pole.blur(); }   // koniec pól – klawiatura ma się schować
   };
 
   // ------------------------------------------------------------ wybór miejsca (czysta funkcja)

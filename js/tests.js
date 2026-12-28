@@ -652,6 +652,22 @@
     });
   });
 
+  test('pełna pamięć: powrót na kartę nie cofa słabych punktów ani zestawu, których nie udało się zapisać', function () {
+    var pelna = true;
+    zPamiecia({ 'profile.json': { dzieci: [{ imie: 'Ola' }] }, 'slabe-punkty.json': { Ola: { pozycje: {}, opanowane: [] } } }, function () { if (pelna) throw new Error('QuotaExceededError'); }, function () {
+      Zapis.onZmianaTrybu = null;
+      Zapis.dane = { profile: { dzieci: [{ imie: 'Ola' }] }, historia: [], slabe: { Ola: { pozycje: { 'x:7×8': { klucz: 'x:7×8', dodano: 5, zmieniono: 5, sukcesy: [] } }, opanowane: [] } },
+        sesje: { Ola: { id: 's', imie: 'Ola', zapisano: 5 } }, ustawienia: {}, usuniete: Zapis.pusteUsuniete() };
+      Zapis.zapisz('slabe'); Zapis.zapisz('sesje');
+      Zapis.odswiezZPrzegladarki();
+      ok(Zapis.dane.slabe.Ola.pozycje['x:7×8'], 'słaby punkt zostaje');
+      ok(Zapis.dane.sesje.Ola, 'zestaw zostaje');
+      pelna = false; Zapis.zapisz('slabe'); Zapis.zapisz('sesje');
+      Zapis.odswiezZPrzegladarki();
+      ok(!Zapis.dane.sesje.Ola, 'po udanym zapisie znów liczy się pamięć przeglądarki');
+    });
+  });
+
   test('pełna pamięć przeglądarki: rodzic dostaje komunikat, a po udanym zapisie komunikat znika', function () {
     var pelna = true, zmian = 0;
     zPamiecia({}, function () { if (pelna) throw new Error('QuotaExceededError'); }, function () {

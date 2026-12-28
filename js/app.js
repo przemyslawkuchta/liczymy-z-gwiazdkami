@@ -1143,7 +1143,7 @@
     App.zmianySlabych = Slabe.aktualizuj(s.imie, w);
     Zapis.zapisz('slabe');
     Zapis.zakonczSesje(s);
-    App.noweOdznaki = window.Odznaki ? Odznaki.poAktywnosci(s.imie, { wpis: w.id }) : [];   // seria dni i odznaki (odznaki.js)
+    App.noweOdznaki = window.Odznaki ? Odznaki.poAktywnosci(s.imie, { wpis: w.id, fakty: s.opanowane, pokonane: App.zmianySlabych.opanowane }) : [];   // seria dni i odznaki (odznaki.js)
     Sounds.dobrze();
     setTimeout(function () { animacjaGwiazdek(w); }, 500);
   }

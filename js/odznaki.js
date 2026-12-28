@@ -32,6 +32,11 @@
     return w;
   };
 
+  function zLekcji(d, dzien) {
+    var l = d.lekcje || {};
+    return [l.ukonczone, l.obejrzane].some(function (x) { return Object.keys(x || {}).some(function (id) { return x[id] === dzien; }); });
+  }
+
   // { teraz: ile dni z rzędu, najdluzsza, dzis: czy dziś już coś było }
   O.policzSerie = function (dni, dzis) {
     var w = { teraz: 0, najdluzsza: 0, dzis: !!dni[dzis] }, k = dni[dzis] ? dzis : O.przesun(dzis, -1);
@@ -81,28 +86,33 @@
     return Object.keys(op).map(function (k) { return { klucz: k, dzien: op[k] }; }).sort(function (a, b) { return a.dzien < b.dzien ? -1 : a.dzien > b.dzien ? 1 : 0; });
   }
 
-  // Pierwszy ślad ćwiczeń w Mistrzu tabliczki (ms) albo 0. Mapa pamięta tylko ostatnią odpowiedź przy każdym działaniu, więc to najpóźniejsza możliwa data.
+  // Pierwsza gra w Mistrza tabliczki (ms) albo 0. Starsze zapisy nie mają tej daty: mapę wypełnia też mnożenie w zwykłych zadaniach,
+  // więc wtedy jest dowodem tylko u dziecka, które takiego mnożenia nie robiło (najdawniejsza z zapamiętanych odpowiedzi).
   function pierwszyMistrz(imie) {
-    var f = window.Mistrz ? Mistrz.fakty(imie) : {};
+    var f = window.Mistrz ? Mistrz.fakty(imie) : {}, m = (profil(imie) || {}).mistrz || {};
+    if (m.od) return m.od;
+    if (historia(imie).some(function (h) { return (h.dzialania || []).indexOf('mnozenie') >= 0 || (h.zadania || []).some(function (z) { return z.typ === 'mnozenie'; }); })) return 0;
     return Object.keys(f).reduce(function (m, k) { var t = f[k] && f[k].n ? f[k].d || 0 : 0; return t && (!m || t < m) ? t : m; }, 0);
   }
 
-  // bez – pomija to, co dziecko właśnie skończyło: { wpis: id sesji }, { lekcja: true } albo { mistrz: true } (patrz O.poAktywnosci).
+  // bez – pomija to, co dziecko właśnie skończyło (patrz O.poAktywnosci): sesja { wpis: id, fakty: mnożenia w niej opanowane,
+  // pokonane: klucze słabych punktów z niej }, lekcja { lekcja: true }, runda Mistrza { fakty, pierwszaGra: true }.
   O.stan = function (imie, bez) {
     var d = profil(imie) || {}, w = pusty(), dzialy = {}, dzis = O.dzis();
     bez = bez || {};
     w.seria = O.seria(imie).najdluzsza;
     historia(imie).forEach(function (h) { if (!bez.wpis || h.id !== bez.wpis) dolicz(w, dzialy, h); });
     w.lekcji = Object.keys((d.lekcje && d.lekcje.ukonczone) || {}).length - (bez.lekcja ? 1 : 0);
-    w.pokonane = pokonane(imie).filter(function (p) { return !bez.wpis || p.dzien < dzis; }).length;
-    if (window.Mistrz && !bez.mistrz) {
-      var f = Mistrz.fakty(imie), jest = false;
-      w.opanowane = Mistrz.podsumowanie(imie).opanowane;
+    w.pokonane = pokonane(imie).filter(function (p) { return p.dzien < dzis || (bez.pokonane || []).indexOf(p.klucz) < 0; }).length;
+    if (window.Mistrz) {
+      var f = Mistrz.fakty(imie), swieze = bez.fakty || {};
+      var umie = function (k) { return Mistrz.opanowany(f[k]) && !swieze[k]; };
+      w.opanowane = Mistrz.wszystkieFakty().filter(umie).length;
       for (var n = 2; n <= 10; n++) {
         w.tabliczka[n] = 0;
-        for (var m = 1; m <= 10; m++) { var x = f[Mistrz.klucz(n, m)]; if (x && x.n) jest = true; if (Mistrz.opanowany(x)) w.tabliczka[n]++; }
+        for (var m = 1; m <= 10; m++) if (umie(Mistrz.klucz(n, m))) w.tabliczka[n]++;
       }
-      if (jest) dzialy.mistrz = 1;
+      if (!bez.pierwszaGra && pierwszyMistrz(imie)) dzialy.mistrz = 1;
     }
     w.dzialow = Object.keys(dzialy).length;
     return w;
@@ -196,10 +206,12 @@
   };
 
   // Sprawdza, co się należy, zapisuje nowe odznaki w profilu (z prawdziwą datą zdobycia) i je zwraca.
+  // Tabliczka domknięta w przerwanym zestawie czeka na jego koniec – inaczej odznaka wyskoczyłaby pod czymś innym.
+  function bezPrzerwanego(imie) { var s = Zapis.sesjaWToku && Zapis.sesjaWToku(imie); return { fakty: s && s.opanowane }; }
   O.sprawdz = function (imie) {
     var d = profil(imie);
     if (!d) return [];
-    var ma = d.odznaki || {}, s = O.stan(imie), dzis = O.dzis();
+    var ma = d.odznaki || {}, s = O.stan(imie, bezPrzerwanego(imie)), dzis = O.dzis();
     var nowe = O.LISTA.filter(function (o) { return !ma[o.id] && o.ile(s) >= o.cel; });
     if (!nowe.length) return nowe;
     nowe.forEach(function (o) { var k = O.kiedy(imie, o); ma[o.id] = k && k < dzis ? k : dzis; });
@@ -213,6 +225,11 @@
   O.zalegle = function (imie) {
     var d = profil(imie), zmiana = false;
     if (!d) return [];
+    // dni z lekcji na stałe: powtórzona lekcja może dostać nową datę, a dzień ma zostać w serii
+    Object.keys(O.dni(imie)).forEach(function (k) {
+      if ((d.dni && d.dni[k]) || !zLekcji(d, k)) return;
+      d.dni = d.dni || {}; d.dni[k] = 1; zmiana = true;
+    });
     O.LISTA.forEach(function (o) {
       if (!d.odznaki || !d.odznaki[o.id] || o.grupa === 'tabliczka') return;
       var k = O.kiedy(imie, o);
@@ -226,7 +243,7 @@
   function odloz(d, lista) { if (lista.length) d.odznakiNowe = (d.odznakiNowe || []).concat(lista.map(function (o) { return o.id; })); }
 
   // Po skończonej sesji, lekcji albo rundzie Mistrza: zapisz dzień i zwróć odznaki zdobyte WŁAŚNIE TERAZ (starsze trafiają do zaległych).
-  // co – co się skończyło: { wpis: id }, { lekcja: czy zrobiona } albo { mistrz: true }. „Teraz” znaczy: bez tego jeszcze by się nie należała.
+  // co – co się skończyło: { wpis, fakty, pokonane }, { lekcja: czy zrobiona pierwszy raz } albo { fakty, pierwszaGra } (O.stan). „Teraz” znaczy: bez tego jeszcze by się nie należała.
   // Sama dzisiejsza data nie wystarcza – dzisiejszy zestaw z drugiego urządzenia mógł dojść między startem a końcem rundy (uwaga Gemini).
   O.poAktywnosci = function (imie, co) {
     var d = profil(imie), dzis = O.dzis();
@@ -297,7 +314,7 @@
     O.zalegle(imie);
     var d = profil(imie) || {}, swieze = d.odznakiNowe || [];   // zaległe, których dziecko jeszcze nie widziało
     if (d.odznakiNowe) { delete d.odznakiNowe; Zapis.zapisz('profile'); }
-    var ma = d.odznaki || {}, s = O.stan(imie), se = O.seria(imie), lista = O.widoczne(imie);
+    var ma = d.odznaki || {}, s = O.stan(imie, bezPrzerwanego(imie)), se = O.seria(imie), lista = O.widoczne(imie);
     kont.appendChild(el('div', { class: 'karta od-seria' }, [
       el('h2', { text: '🔥 ' + O.tekstSerii(se) }),
       O.pasekDni(imie, 14),

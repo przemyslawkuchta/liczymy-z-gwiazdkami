@@ -1,7 +1,7 @@
 /* mistrz.js – „Mistrz tabliczki”: nauka tabliczki mnożenia na pamięć.
 
    Opanowanie iloczynów 1–10 × 1–10 jest zapisane osobno dla każdego dziecka, w jego profilu (pole „mistrz”):
-     Zapis.dane.profile.dzieci[i].mistrz = { f: { '3x4': { p, n, ok, zle, d } } }
+     Zapis.dane.profile.dzieci[i].mistrz = { f: { '3x4': { p, n, ok, zle, d } }, od: ms pierwszej odpowiedzi w samym Mistrzu }
        p   – opanowanie 0…1 (rośnie przy dobrych odpowiedziach, szybciej przy szybkich; spada o połowę przy błędzie),
        n   – ile razy dziecko odpowiadało, ok / zle – ile dobrze / źle, d – kiedy ostatnio (ms).
    Brak pola (stare dane) = nic nie ćwiczone (pola szare).
@@ -83,12 +83,27 @@
     zapisz: function (imie, fakty) {
       var d = window.Zapis && Zapis.dane && imie ? Zapis.dziecko(imie) : null;
       if (!d) return false;
-      d.mistrz = { f: fakty };
+      d.mistrz = Object.assign({}, d.mistrz, { f: fakty });
       Zapis.zapisz('profile');
       return true;
     }
   };
   M.fakty = function (imie) { return M.magazyn.czytaj(imie); };
+  // Mapę wypełnia też mnożenie w zwykłych zadaniach, więc to, że dziecko grało w samego Mistrza, zapisujemy osobno (odznaki za działy).
+  // Zwraca true przy pierwszej odpowiedzi w Mistrzu.
+  M.zagrany = function (imie) {
+    var d = window.Zapis && Zapis.dane && imie ? Zapis.dziecko(imie) : null;
+    if (!d || (d.mistrz && d.mistrz.od)) return false;
+    d.mistrz = Object.assign({ f: {} }, d.mistrz, { od: Date.now() });
+    Zapis.zapisz('profile');
+    return true;
+  };
+  // Zapisuje odpowiedź, a działanie opanowane właśnie teraz dopisuje do gdzie.opanowane (sesja albo runda) – za co będzie odznaka (odznaki.js).
+  function zapiszW(gdzie, imie, a, b, dobrze, ms, waga) {
+    var k = M.klucz(a, b), umial = M.opanowany(M.fakty(imie)[k]), f = M.zapiszOdpowiedz(imie, a, b, dobrze, ms, waga);
+    if (f && !umial && M.opanowany(f)) { gdzie.opanowane = gdzie.opanowane || {}; gdzie.opanowane[k] = 1; }
+    return f;
+  }
 
   M.zapiszOdpowiedz = function (imie, a, b, dobrze, ms, waga) {
     if (!imie || !(a >= 1 && a <= 10 && b >= 1 && b <= 10) || a % 1 || b % 1) return null;
@@ -104,16 +119,6 @@
     return w;
   };
 
-  // Scalanie dwóch zapisów (import kopii, folder + przeglądarka): dla każdego faktu wygrywa nowszy wpis.
-  M.scal = function (a, b) {
-    var w = Util.kopia((a && a.f) || {});
-    var fb = (b && b.f) || {};
-    Object.keys(fb).forEach(function (k) {
-      if (!w[k] || (fb[k].d || 0) > (w[k].d || 0) || ((fb[k].d || 0) === (w[k].d || 0) && (fb[k].n || 0) > (w[k].n || 0))) w[k] = Util.kopia(fb[k]);
-    });
-    return { f: w };
-  };
-
   // ------------------------------------------------------------------ odpowiedzi ze zwykłych sesji (+ − × :)
 
   // Wywoływane przez App po Session.sprawdz: liczymy tylko pierwszą próbę każdego zadania liczbowego z mnożeniem.
@@ -126,7 +131,7 @@
       // pierwsza próba: dobrze – proby === 0; źle – proby właśnie wzrosło do 1
       if (dobrze ? t.proby !== 0 : t.proby !== 1) return;
       if ((t.podpowiedz || t.liczydlo) && dobrze) return;   // z podpowiedzią albo na liczydle – nie podnosi opanowania
-      if (M.zapiszOdpowiedz(s.imie, t.a, t.b, dobrze, null, t.poziom === 1 ? 0.5 : 1)) ile++;
+      if (zapiszW(s, s.imie, t.a, t.b, dobrze, null, t.poziom === 1 ? 0.5 : 1)) ile++;
     }
     (r.dobre || []).forEach(function (i) { dodaj(i, true); });
     (r.zle || []).forEach(function (i) { dodaj(i, false); });
@@ -184,7 +189,8 @@
     var q = runda.pytania[i];
     // błąd w ostatnim pytaniu: najpierw jedno inne, żeby dziecko przypomniało sobie wynik, a nie przepisało go z ekranu
     if (i >= runda.pytania.length - 1) {
-      var inne = M.losuj({}, 1, runda.tabliczki).filter(function (x) { return x.k !== q.k; })[0] || M.losuj({}, 3).filter(function (x) { return x.k !== q.k; })[0];
+      // dwa różne losy z wybranych tabliczek – co najmniej jeden jest inny niż q
+      var inne = M.losuj({}, 2, runda.tabliczki).filter(function (x) { return x.k !== q.k; })[0];
       if (inne) runda.pytania.push(inne);
     }
     var gdzie = Math.min(runda.pytania.length, i + 3);
@@ -357,7 +363,8 @@
     var q = R.pytania[R.i], dobrze = +tekst === q.a * q.b;
     var ms = msTest != null ? msTest : Date.now() - R.start;
     // dobry wynik policzony na liczydle (powtórka) nie podnosi opanowania; błąd liczy się zawsze
-    if (!(dobrze && R.liczydlo)) M.zapiszOdpowiedz(stan.imie, q.a, q.b, dobrze, ms, 1);
+    if (!(dobrze && R.liczydlo)) zapiszW(R, stan.imie, q.a, q.b, dobrze, ms, 1);
+    if (M.zagrany(stan.imie)) R.pierwsza = true;
     var pole = document.getElementById('mt-odp'), przycisk = document.getElementById('mt-sprawdz');
     if (dobrze) {
       R.dobre++;
@@ -417,7 +424,7 @@
     ]));
     stan.runda = null;
     // skończona runda: dzień do serii i nowe odznaki (js/odznaki.js)
-    var odznaki = window.Odznaki ? Odznaki.kartaNowych(Odznaki.poAktywnosci(stan.imie, { mistrz: true }), stan.imie) : null;
+    var odznaki = window.Odznaki ? Odznaki.kartaNowych(Odznaki.poAktywnosci(stan.imie, { fakty: R.opanowane, pierwszaGra: R.pierwsza }), stan.imie) : null;
     if (odznaki) kont.insertBefore(odznaki, kont.firstChild);
     odswiezLiczydlo();
     if (window.Confetti && R.bledy.length === 0) try { Confetti(window.innerWidth / 2, window.innerHeight / 3, 120); } catch (e) { /* bez konfetti */ }

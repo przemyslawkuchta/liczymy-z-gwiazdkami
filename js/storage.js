@@ -114,12 +114,18 @@
       // (ukonczone – zrobione z próbami, obejrzane – przeklikane do końca bez rozwiązania prób)
       if (ist && d.lekcje && (d.lekcje.ukonczone || d.lekcje.obejrzane)) {
         ist.lekcje = ist.lekcje || {};
+        // dzień, którego data za chwilę zniknie z listy lekcji, zostaje w serii dni (js/odznaki.js)
+        var dzien = function (x) { if (/^\d{4}-\d\d-\d\d$/.test(x || '')) { ist.dni = ist.dni || {}; ist.dni[x] = 1; } };
         ['ukonczone', 'obejrzane'].forEach(function (pole) {
           if (!d.lekcje[pole]) return;
           ist.lekcje[pole] = ist.lekcje[pole] || {};
-          Object.keys(d.lekcje[pole]).forEach(function (k) { if (!ist.lekcje[pole][k]) ist.lekcje[pole][k] = d.lekcje[pole][k]; });
+          Object.keys(d.lekcje[pole]).forEach(function (k) {
+            var x = ist.lekcje[pole][k], y = d.lekcje[pole][k];
+            if (x && x !== y) { dzien(x); dzien(y); }
+            if (!x || y < x) ist.lekcje[pole][k] = y;   // zostaje data pierwszego ukończenia
+          });
         });
-        if (ist.lekcje.obejrzane && ist.lekcje.ukonczone) Object.keys(ist.lekcje.ukonczone).forEach(function (k) { delete ist.lekcje.obejrzane[k]; });
+        if (ist.lekcje.obejrzane && ist.lekcje.ukonczone) Object.keys(ist.lekcje.ukonczone).forEach(function (k) { dzien(ist.lekcje.obejrzane[k]); delete ist.lekcje.obejrzane[k]; });
       }
       // seria dni i odznaki (js/odznaki.js): suma; przy odznakach zostaje wcześniejsza data
       if (ist && window.Odznaki) Odznaki.scal(ist, d);
@@ -127,6 +133,7 @@
       if (ist && d.mistrz && d.mistrz.f) {
         ist.mistrz = ist.mistrz || {};
         ist.mistrz.f = ist.mistrz.f || {};
+        if (d.mistrz.od && (!ist.mistrz.od || d.mistrz.od < ist.mistrz.od)) ist.mistrz.od = d.mistrz.od;   // pierwsza gra – wcześniejsza data
         Object.keys(d.mistrz.f).forEach(function (k) {
           var x = ist.mistrz.f[k], y = d.mistrz.f[k];
           if (!x || (y.d || 0) > (x.d || 0) || ((y.d || 0) === (x.d || 0) && (y.n || 0) > (x.n || 0))) ist.mistrz.f[k] = Util.kopia(y);
@@ -463,8 +470,8 @@
       try { var t = localStorage.getItem(PREFIX + PLIKI[k]); if (t) { lok[k] = JSON.parse(t); jest = true; } } catch (e) { /* zostaje puste */ }
     });
     if (!jest) return;
-    var d = Storage.dane;
-    Storage.dane = scal(scal(pusteDane(), lok), { profile: d.profile, historia: d.historia, sesje: {}, slabe: {}, ustawienia: {}, usuniete: d.usuniete });
+    var d = Storage.dane, moje = function (k) { return niezapisane[k] ? d[k] : {}; };   // zapis się nie udał (pełna pamięć) – nowsze jest tu
+    Storage.dane = scal(scal(pusteDane(), lok), { profile: d.profile, historia: d.historia, sesje: moje('sesje'), slabe: moje('slabe'), ustawienia: moje('ustawienia'), usuniete: d.usuniete });
   };
   window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf(PREFIX) === 0) Storage.odswiezZPrzegladarki(); });
   // karta uśpiona w tle (telefon) mogła nie dostać zdarzenia „storage” – po powrocie czyta od nowa
