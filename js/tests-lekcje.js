@@ -252,7 +252,7 @@
         ok(dalej.disabled && kont.querySelector('.lk-odpowiedz').classList.contains('zle'), 'zła odpowiedź');
         rowne(inp.value, '', 'pole wyczyszczone do poprawy');
         wpisz(k.proba.odp + 2); wpisz(k.proba.odp + 3);
-        ok(!dalej.disabled && kont.querySelector('.lk-odpowiedz').classList.contains('pokazane'), 'po 3 błędach wynik pokazany');
+        ok(dalej.disabled && kont.querySelector('.lk-odpowiedz').classList.contains('pokazane'), 'po 3 błędach wynik pokazany, „Dalej” czynne dopiero po chwili');
         rowne(kont.querySelector('.lk-proba input').value, String(k.proba.odp));
         L.dalej();
         k = L.stan.kroki[L.stan.nr];

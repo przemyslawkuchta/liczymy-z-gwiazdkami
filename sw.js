@@ -4,7 +4,7 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = '6bdc50242b3c';
+var WERSJA = 'c88eace05778';
 var PLIKI = {
   "index.html": "a00393856c39cb04",
   "favicon.svg": "94783cba82515de0",
@@ -66,9 +66,9 @@ var PLIKI = {
   "js/app.js": "7085fe2cbb11f475",
   "js/klasy.js": "56e52a79cd0c834c",
   "js/parent.js": "07710aeb904560e3",
-  "js/lekcje.js": "f9a3a18d1338c1d1",
+  "js/lekcje.js": "927dec124ebc175d",
   "js/lekcje-dzialy.js": "e59f7c3802bc5d9e",
-  "js/mistrz.js": "aa196e465683e94e",
+  "js/mistrz.js": "7e60053664ebaa5b",
   "js/odznaki-rysunki.js": "645f6dd890773655",
   "js/odznaki.js": "f0a1c780d1b7eee0",
   "js/rozgrzewka.js": "1909874dcba9b183",

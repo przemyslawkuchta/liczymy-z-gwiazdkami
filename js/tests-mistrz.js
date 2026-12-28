@@ -219,7 +219,16 @@
           rowne(M.odpowiedz(String(q2.a * q2.b + 1), 1500), false);
           ok(new RegExp(q2.a + ' × ' + q2.b + ' = ' + (q2.a * q2.b)).test(kont.textContent), 'pokazuje poprawny wynik');
           rowne(R.pytania.length, 11, 'powtórka dodana');
-          rowne(M.odpowiedz('', 0), null, 'Enter po błędzie – następne pytanie');
+          // drugi, odruchowy Enter (pole, „Dalej ▶”, klawiatura ekranowa) nie przeskakuje poprawnego wyniku
+          rowne(M.odpowiedz('', 0), null);
+          kont.querySelector('#mt-odp').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+          kont.querySelector('#mt-sprawdz').click();
+          rowne([R.i, kont.querySelector('#mt-sprawdz').disabled, R.patrzy], [1, true, true], 'poprawny wynik zostaje na ekranie');
+          ok(M.PATRZ_MS >= 1500, 'dość długo, żeby przeczytać');
+          R.patrzy = false;   // minęły 2 sekundy
+          kont.querySelector('#mt-odp').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }));
+          rowne(R.i, 1, 'przytrzymany Enter nic nie robi');
+          rowne(M.odpowiedz('', 0), null, 'nowy Enter – następne pytanie');
           rowne(R.i, 2);
           rowne(M.odpowiedz(''), null, 'puste – nic');
           rowne(R.i, 2);

@@ -2158,9 +2158,21 @@
   }
   function rozwiazanyZapisDla(nr) { var stary = L.stan.nr; L.stan.nr = nr; var z = rozwiazanyZapis(L.stan.kroki[nr]); L.stan.nr = stary; return z; }
 
+  function bezOdpowiedzi(st) { var k = st.kroki[st.nr]; return !!((k.pytanie || k.proba) && !st.rozw[st.nr]); }
   function odswiezDalej() {
-    var st = L.stan, k = st.kroki[st.nr];
-    q('.lk-dalej').disabled = !!((k.pytanie || k.proba) && !st.rozw[st.nr]);
+    var st = L.stan;
+    q('.lk-dalej').disabled = bezOdpowiedzi(st) || st.patrzy === st.nr;
+  }
+  // Pokazana dobra odpowiedź zostaje co najmniej 2 s – drugi, odruchowy Enter jej nie przeskoczy (jak w Mistrzu tabliczki).
+  L.PATRZ_MS = 2000;
+  function niechPatrzy(st) {
+    var nr = st.patrzy = st.nr;
+    setTimeout(function () {
+      if (st.patrzy === nr) st.patrzy = null;
+      if (L.stan !== st || st.nr !== nr) return;
+      odswiezDalej();
+      if (!document.activeElement || document.activeElement === document.body) q('.lk-dalej').focus({ preventScroll: true });
+    }, L.PATRZ_MS);
   }
 
   function ustawInfo(klasa, tekst, mow) {
@@ -2195,7 +2207,7 @@
         if (j > 0) {
           var inp = el('input', { type: 'text', class: 'odp lk-odp', maxlength: '5', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Twoja odpowiedź' });
           if (roz) { inp.value = String(k.proba.odp); inp.disabled = true; inp.classList.add(roz === 'ok' ? 'dobrze' : 'pokazane'); }
-          inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sprawdz(inp); } });
+          inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) sprawdz(inp); } });
           inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); });
           // „Dalej” na klawiaturze ekranowej zdejmuje fokus z pola – wtedy też sprawdzamy
           inp.addEventListener('blur', function () { if (inp.value !== '' && L.stan) setTimeout(function () { sprawdz(inp); }, 0); });
@@ -2253,6 +2265,7 @@
       if (st.bledy[st.nr] >= 3) {
         st.rozw[st.nr] = 'pokazane';
         rysujPytanie(k);
+        niechPatrzy(st);
         var zad = k.proba.zad, ip = zad.lastIndexOf('?');
         var dz = k.proba.dzialanie ? k.proba.dzialanie + ' = ' + k.proba.odp : /^[\d\s+−×:=?]+$/.test(zad) ? zad.slice(0, ip) + k.proba.odp + zad.slice(ip + 1) : '';
         ustawInfo('pokazane', 'Dobra odpowiedź to ' + k.proba.odp + (dz ? ' (' + dz + ')' : '') + '. Następnym razem się uda! 💪', 'Dobra odpowiedź to ' + k.proba.odp + '.');
@@ -2302,7 +2315,7 @@
   L.dalej = function () {
     var st = L.stan;
     if (!st) return;
-    if (q('.lk-dalej').disabled) return;
+    if (bezOdpowiedzi(st)) return;
     if (st.nr < st.kroki.length - 1) rysuj(st.nr + 1);
     else L.zamknij();
   };
@@ -2362,6 +2375,7 @@
       if (window.Mowa) Mowa.czytaj(L.mowa(L.stan.kroki[L.stan.nr]), e.currentTarget);
     });
     okno.querySelector('.lk-dalej').addEventListener('click', L.dalej);
+    okno.querySelector('.lk-dalej').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });   // przytrzymany Enter nie przewija lekcji
     okno.querySelector('.lk-wstecz').addEventListener('click', L.wstecz);
     okno.querySelector('.lk-powtorz').addEventListener('click', L.powtorz);
     okno.querySelector('.lk-zamknij').addEventListener('click', function () { L.zamknij(); });

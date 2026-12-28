@@ -193,6 +193,7 @@ window.TestyLekcji2 = function (h) {
         L.dalej();
       }
       for (var j = 0; j < 3; j++) { var inp = kont.querySelector('.lk-proba input'); inp.value = '999'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); }
+      ok(/Dobra odpowiedź to/.test(kont.textContent) && kont.querySelector('.lk-dalej').disabled, 'pokazany wynik zostaje na chwilę – „Dalej” jeszcze nieczynne');
       L.dalej();
       ok(pam().wznow && pam().wznow.pok, 'w miejscu wznowienia zapisane, że wynik był pokazany');
       var nr = pam().wznow.nr;

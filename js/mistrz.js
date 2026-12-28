@@ -313,6 +313,12 @@
   }
   M.odswiezLiczydlo = odswiezLiczydlo;
 
+  // Po pomyłce poprawny wynik zostaje na ekranie co najmniej tyle. Drugi, odruchowy Enter przeskakiwał go, a w ostatnim pytaniu
+  // od razu kończył rundę (zgłoszenie rodzica 28.12.2026).
+  M.PATRZ_MS = 2000;
+  // Enter, „Dalej ▶” i „Dalej” na klawiaturze ekranowej. Samo M.dalej (zegar po dobrej odpowiedzi) nie czeka.
+  function dalejDziecka() { if (stan.runda && !stan.runda.patrzy) M.dalej(); }
+
   function renderPytanie() {
     var R = stan.runda, kont = tresc();
     if (!R || !kont) return;
@@ -332,8 +338,9 @@
       el('div', { class: 'przyciski-rzad' }, [przycisk])
     ]));
     pole.addEventListener('input', function () { pole.value = pole.value.replace(/\D/g, '').slice(0, 3); });
-    pole.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); M.odpowiedz(pole.value); } });
+    pole.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) M.odpowiedz(pole.value); } });
     R.czeka = false;
+    R.patrzy = false;
     R.liczydlo = false;
     R.start = Date.now();
     pole.focus({ preventScroll: true });
@@ -343,7 +350,7 @@
   M.odpowiedz = function (wartosc, msTest) {
     var R = stan.runda;
     if (!R) return null;
-    if (R.czeka) { M.dalej(); return null; }
+    if (R.czeka) { dalejDziecka(); return null; }
     var tekst = String(wartosc == null ? '' : wartosc).trim();
     var info = document.getElementById('mt-info');
     if (tekst === '') { if (info) { info.textContent = 'Wpisz wynik.'; info.className = 'mt-info'; } return null; }
@@ -365,8 +372,10 @@
       if (window.Sounds) Sounds.zle();
       if (pole) { pole.classList.add('zle'); pole.readOnly = true; }
       if (info) { info.textContent = 'Prawie! ' + q.a + ' × ' + q.b + ' = ' + (q.a * q.b) + '. ' + (wroci ? 'Zapamiętaj – to działanie jeszcze wróci.' : 'Zapamiętaj – wróci w następnej rundzie.'); info.className = 'mt-info mt-zle'; }
-      if (przycisk) przycisk.textContent = 'Dalej ▶';
+      if (przycisk) { przycisk.textContent = 'Dalej ▶'; przycisk.disabled = true; }
       R.czeka = true;
+      R.patrzy = true;
+      R.timer = setTimeout(function () { R.patrzy = false; if (przycisk) przycisk.disabled = false; }, M.PATRZ_MS);
     }
     return dobrze;
   };
@@ -480,7 +489,7 @@
     document.addEventListener('keydown', function (e) {
       if (document.body.dataset.ekran !== 'mistrz' || !stan.runda || !stan.runda.czeka || e.key !== 'Enter') return;
       if (e.target && e.target.id === 'mt-odp') return;   // obsługuje pole
-      e.preventDefault(); M.dalej();
+      e.preventDefault(); if (!e.repeat) dalejDziecka();
     });
     // wejście na ekran Mistrza i wyjście z niego – liczydło tylko przy powtórce
     new MutationObserver(odswiezLiczydlo).observe(document.body, { attributes: true, attributeFilter: ['data-ekran'] });
