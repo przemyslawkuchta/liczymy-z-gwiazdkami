@@ -5,8 +5,12 @@
 
   var P = {};
 
-  function procentRankingu(h) { return h.procentRanking != null ? h.procentRanking : h.procent; }
+  // najmniej 0 – starsze wpisy historii mogą mieć ujemny wynik (−1 za trzecią próbę)
+  function procentRankingu(h) { return Math.max(0, h.procentRanking != null ? h.procentRanking : h.procent); }
   P.procentRankingu = procentRankingu;
+  P.lepiej = function (poprzedni, wpis) {
+    return 'Lepiej niż ostatnio: było ' + Math.round(procentRankingu(poprzedni)) + '%, jest ' + Math.round(procentRankingu(wpis)) + '%! 📈';
+  };
 
   function dzienLokalny(iso) {
     var d = new Date(iso);
@@ -60,7 +64,7 @@
     if (post.length) dobrze.push('Coraz lepiej: ' + post.join('; ') + '.');
     if (poprzedni) {
       var roznica = procentRankingu(wpis) - procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
+      if (roznica >= 5) dobrze.push(P.lepiej(poprzedni, wpis));
       var tyleSamo = poprzedni.liczbowe === wpis.liczbowe && poprzedni.poziom === wpis.poziom;
       if (tyleSamo && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
@@ -101,7 +105,7 @@
     if (zad.length && zad.every(function (z) { return !z.h; })) dobrze.push('Wszystko bez podpowiedzi!');
     if (poprzedni) {
       var roznica = procentRankingu(wpis) - procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
+      if (roznica >= 5) dobrze.push(P.lepiej(poprzedni, wpis));
       if (poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     var znak = function (z) { return ' ' + ({ dodawanie: '+', odejmowanie: '−', mnozenie: '×', dzielenie: ':' }[z.typ] || '−') + ' '; };
@@ -126,7 +130,7 @@
     if (!z.h) dobrze.push('Całe wyzwanie bez podpowiedzi! 💪');
     if (poprzedni) {
       var roznica = procentRankingu(wpis) - procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
+      if (roznica >= 5) dobrze.push(P.lepiej(poprzedni, wpis));
       if (poprzedni.poziom === wpis.poziom && poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     if (popr) cwiczyc.push('Poprawki: ' + f(popr) + '. Licz spokojnie i sprawdzaj każde pole przed „Sprawdź”.');

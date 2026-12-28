@@ -697,7 +697,7 @@
     if (zad.length && zad.every(function (z) { return !z.h; })) dobrze.push('Wszystko bez podpowiedzi! 💪');
     if (poprzedni) {
       var pr = function (w) { return w.procentRanking != null ? w.procentRanking : w.procent; }, roznica = pr(wpis) - pr(poprzedni);
-      if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
+      if (roznica >= 5) dobrze.push(Postepy.lepiej(poprzedni, wpis));
       if (poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     if (!dobrze.length) dobrze.push('Wszystkie zadania zrobione – to już sukces! 🙂');

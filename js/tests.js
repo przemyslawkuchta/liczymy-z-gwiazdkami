@@ -368,6 +368,21 @@
     ok(!w.standard && w.tablica === null, '10 zadań – bez tablicy wyników');
   });
 
+  test('wynik sesji nie jest ujemny: same trzecie próby dają 0 punktów i 0%', function () {
+    var s = Session.nowa('Ola', ust({ dzialania: ['mnozenie'], mnozenie: { kolumny: [2, 3, 4] }, liczba: 10, poziom: 2 }));
+    for (var k = 1; k <= 3; k++) {
+      s.zadania.forEach(function (t, i) { Session.ustawOdpowiedz(s, i, String(t.odpowiedz + (k < 3 ? k : 0))); });
+      Session.sprawdz(s);
+    }
+    ok(s.zadania.every(function (t) { return t.punkty === -1; }), 'każde zadanie −1');
+    var w = Session.wynik(s);
+    rowne([w.punkty, w.punktyRanking, w.procent, w.procentRanking, w.gwiazdki], [0, 0, 0, 0, 0]);
+    // starszy, ujemny wpis z historii: na wykresie i w porównaniu też 0
+    var stary = { imie: 'Ola', data: '2026-01-01T10:00:00Z', procentRanking: -27.3 };
+    rowne(Postepy.dni([stary], 'Ola')[0].procent, 0);
+    rowne(Postepy.lepiej(stary, { procentRanking: 36.4 }), 'Lepiej niż ostatnio: było 0%, jest 36%! 📈');
+  });
+
   test('sesja poziomu 1: zła odpowiedź jest wyszarzona i nie można jej wybrać ponownie', function () {
     var s = Session.nowa('Ola', ust({ dzialania: ['mnozenie'], mnozenie: { kolumny: [3, 4] }, liczba: 10, poziom: 1 }));
     var t = s.zadania[0];

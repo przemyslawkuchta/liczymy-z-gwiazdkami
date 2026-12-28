@@ -233,6 +233,8 @@
       punkty += t.punkty || 0;
       if (!t.zagadka) { punktyRanking += t.punkty || 0; maxRanking++; }
     });
+    // −1 za kolejne próby obniża wynik, ale cała sesja nie schodzi poniżej zera (dziecko nie zobaczy „−3 / 11, −27%”)
+    punkty = Math.max(0, punkty); punktyRanking = Math.max(0, punktyRanking);
     var max = s.zadania.length;                 // zadania liczbowe, z treścią i zagadki
     if (s.duza) { max = s.zadania[0].pola.length; punktyRanking = punkty; maxRanking = max; }   // duża zagadka: punkt za pole
     if (s.pisemne) { punktyRanking = punkty; maxRanking = max; }   // działania pisemne: wszystkie zadania liczą się do procentu

@@ -251,7 +251,7 @@
     });
     if (poprzedni) {
       var roznica = Postepy.procentRankingu(wpis) - Postepy.procentRankingu(poprzedni);
-      if (roznica >= 5) dobrze.push('Lepiej niż ostatnio (o ' + Scoring.format(roznica) + ' punktu procentowego)! 📈');
+      if (roznica >= 5) dobrze.push(Postepy.lepiej(poprzedni, wpis));
       if (poprzedni.max === wpis.max && wpis.czasMs < poprzedni.czasMs * 0.9) dobrze.push('Szybciej niż ostatnio! ⏱️');
     }
     if (!dobrze.length) dobrze.push('Wszystkie zadania zrobione – to już sukces! 🙂');
