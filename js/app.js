@@ -94,6 +94,7 @@
         var pd = Session.polaDuzej(s);
         opis = 'wielkie wyzwanie, ' + (s.sprawdzen ? 'dobrze: ' + pd.dobre : 'uzupełnione: ' + (pd.pol - pd.puste)) + ' z ' + pd.pol + ' pól';
       }
+      if (s.rozgrzewka) opis = 'rozgrzewka, ' + opis;
       if (s.pisemne) opis = 'liczenie pisemne, ' + opis;
       if (s.przestrzen) opis = 'myślenie przestrzenne, ' + opis;
       if (s.temat && window.Tematy && Tematy.jest(s.temat)) opis = Tematy.def(s.temat).nazwa.toLowerCase() + ', ' + opis;
@@ -119,6 +120,7 @@
     if (App.wybrane) { info.hidden = true; info.classList.remove('uwaga'); }
     $('#ekran-start').classList.toggle('bez-imienia', !App.wybrane);
     if (window.Klasy) Klasy.odswiezStart(App.wybrane);
+    if (window.Rozgrzewka) Rozgrzewka.odswiezStart(App.wybrane);
   }
 
   // Dział wybrany na ekranie startowym: potrzebne zaznaczone imię, inaczej komunikat (nic się nie uruchamia).
@@ -159,7 +161,16 @@
       if (!odp) return;
       await Zapis.usunSesjeWToku(imie);
     }
+    if (App.tryb === 'rozgrzewka') return zacznijRozgrzewke();
     renderFormularz();
+  }
+
+  // Codzienna rozgrzewka (rozgrzewka.js): od razu zadania, bez wybierania ustawień.
+  function zacznijRozgrzewke() {
+    App.sesja = Rozgrzewka.nowaSesja(App.dziecko);
+    Zapis.zapiszSesjeWToku(App.sesja);
+    Abacus.wyzeruj();
+    renderSesje();
   }
 
   // Działy na ekranie startowym – dla zaznaczonego imienia (bez okna „kto liczy?”).
@@ -601,6 +612,7 @@
   function wznowSesje(s) {
     App.tryb = s.duza ? 'duza' : s.pisemne ? 'pisemne' : s.przestrzen ? 'przestrzen' : 'zadania';
     if (s.temat) App.tryb = s.temat;
+    if (s.rozgrzewka) App.tryb = 'rozgrzewka';
     s.zakonczona = false;   // sesja, której wynik się nie zapisał (pełna pamięć), da się zakończyć jeszcze raz
     App.sesja = s;
     App.dziecko = s.imie;
@@ -666,12 +678,22 @@
     if (s.temat) lista.classList.add('lista-temat', 'lista-temat-' + s.temat);
     // tematy tylko na ekran (np. ⚖️ ważenie – animowana waga) nie mają wydruku
     var btnDruk = $('#btn-drukuj-sesje');
-    if (btnDruk) btnDruk.hidden = !!(s.temat && window.Tematy && Tematy.jest(s.temat) && Tematy.def(s.temat).bezDruku);
-    var naglowekTekstowych = false, naglowekZagadek = false;
+    if (btnDruk) btnDruk.hidden = !!s.rozgrzewka || !!(s.temat && window.Tematy && Tematy.jest(s.temat) && Tematy.def(s.temat).bezDruku);
+    var naglowekTekstowych = false, naglowekZagadek = false, dzialyRozg = null, blokRozg = null;
+    if (s.rozgrzewka) lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe rozg-naglowek', text: '☀️ Rozgrzewka' }));
     s.zadania.forEach(function (t, i) {
       if (t.tekst && !naglowekTekstowych) {
         naglowekTekstowych = true;
-        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe', text: '📖 Zadania z treścią' }));
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe', text: s.rozgrzewka ? '📖 Zadanie z treścią' : '📖 Zadania z treścią' }));
+      }
+      if (t.temat && s.rozgrzewka && window.Tematy) {
+        // rozgrzewka: każde zadanie z działu w swoim bloku – z nazwą działu i własnym poleceniem (podobne zadanie zostaje w tym samym bloku)
+        if (!dzialyRozg) dzialyRozg = lista.appendChild(Util.el('div', { class: 'rozg-dzialy', 'data-ile': String(s.zadania.filter(function (x) { return x.temat && !x.blizniak; }).length) }));
+        if (!t.blizniak || !blokRozg) {
+          blokRozg = dzialyRozg.appendChild(Rozgrzewka.blok(t, instrukcjaZagadek(s, t.temat, Tematy.instrukcja([t]), Tematy.instrukcja([t]).replace(/−/g, 'minus'))));
+        }
+        blokRozg.appendChild(Zagadki.karta(t, i));
+        return;
       }
       if (t.duza && !naglowekZagadek) {
         naglowekZagadek = true;
@@ -1112,7 +1134,7 @@
     odswiezSesje();
     var w = Session.wynik(s);
     // do porównania „lepiej / szybciej niż ostatnio” – ostatnia sesja tego samego rodzaju (duża zagadka tego samego typu albo zwykłe zadania)
-    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne && !!h.przestrzen === !!s.przestrzen && (h.temat || null) === (s.temat || null); });
+    var wczesniejsze = Zapis.dane.historia.filter(function (h) { return h.imie === s.imie && (h.duza || null) === (s.duza || null) && !!h.pisemne === !!s.pisemne && !!h.przestrzen === !!s.przestrzen && !!h.rozgrzewka === !!s.rozgrzewka && (h.temat || null) === (s.temat || null); });
     App.poprzedniWynik = wczesniejsze[wczesniejsze.length - 1] || null;
     App.ostatniWynik = w;
     Zapis.dodajDoHistorii(w);
@@ -1120,6 +1142,7 @@
     App.zmianySlabych = Slabe.aktualizuj(s.imie, w);
     Zapis.zapisz('slabe');
     Zapis.zakonczSesje(s);
+    App.noweOdznaki = window.Odznaki ? Odznaki.poAktywnosci(s.imie) : [];   // seria dni i odznaki (odznaki.js)
     Sounds.dobrze();
     setTimeout(function () { animacjaGwiazdek(w); }, 500);
   }
@@ -1191,6 +1214,14 @@
         : 'Przy ' + w.liczbowe + ' zadaniach zbieramy gwiazdki. Tablice wyników są dla 20 i 30 zadań.';
     }
     if (w.temat && window.Tematy && Tematy.jest(w.temat)) $('#pods-tablica').textContent = Tematy.def(w.temat).ikona + ' ' + Tematy.def(w.temat).nazwa + ': punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.';
+    if (w.rozgrzewka) $('#pods-tablica').textContent = '☀️ Rozgrzewka na dziś zrobiona! Jutro czekają inne zadania.';
+    var bo = $('#pods-odznaki');
+    if (bo && window.Odznaki) {
+      bo.innerHTML = '';
+      var kn = Odznaki.kartaNowych(App.noweOdznaki);
+      if (kn) bo.appendChild(kn);
+      bo.appendChild(Odznaki.paski(w.imie, 'podsumowanie'));
+    }
     var p = Postepy.podsumowanie(w, App.zmianySlabych, App.poprzedniWynik);
     var ul = $('#pods-dobrze'); ul.innerHTML = '';
     var odzyskane = (w.zadania || []).filter(function (z) { return z.poka === 2; }).length;
@@ -1200,7 +1231,7 @@
     p.cwiczyc.forEach(function (t) { uc.appendChild(Util.el('li', { text: t })); });
     if (!p.cwiczyc.length) uc.appendChild(Util.el('li', { text: 'Nic nie sprawiło kłopotu – tak trzymaj! ⭐' }));
     $('#pods-cwiczyc-info').textContent = !w.przestrzen && p.cwiczyc.some(function (t) { return !/^Zad|^Zag/.test(t); })
-      ? 'Te działania będą się czasem pojawiać w kolejnych zadaniach, aż staną się łatwe. 🙂' : '';
+      ? (w.rozgrzewka ? 'Kolejne rozgrzewki będą do tego wracać, aż stanie się łatwe. 🙂' : 'Te działania będą się czasem pojawiać w kolejnych zadaniach, aż staną się łatwe. 🙂') : '';
     pokazEkran('podsumowanie');
   }
 
@@ -1256,7 +1287,11 @@
     else renderStart();
   });
 
-  $('#btn-jeszcze').addEventListener('click', function () { renderFormularz(); });
+  $('#btn-jeszcze').addEventListener('click', function () { if (App.tryb === 'rozgrzewka') zacznijRozgrzewke(); else renderFormularz(); });
+  naKlik('#odznaki-wroc', function () {
+    if (window.Odznaki && Odznaki.powrot === 'podsumowanie' && App.ostatniWynik) pokazEkran('podsumowanie');
+    else renderStart();
+  });
   $('#btn-pods-tablica').addEventListener('click', function () {
     if (App.ostatniWynik && Zapis.kategoria(App.ostatniWynik)) {
       App.poziomTablicy = App.ostatniWynik.poziom;

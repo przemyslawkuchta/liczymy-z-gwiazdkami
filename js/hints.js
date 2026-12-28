@@ -1098,6 +1098,8 @@
       .replace(/\?\s*([×+−])/g, 'ile $1')
       .replace(/×/g, ' razy ')
       .replace(/−/g, ' minus ')
+      .replace(/(\d+)\s?°C/g, function (c, n) { return n + ' ' + Odmiana.odm(+n, 'stopień', 'stopnie', 'stopni'); })
+      .replace(/°C/g, ' stopni Celsjusza ')
       .replace(/\s\+\s/g, ' plus ')
       .replace(/=/g, ' równa się ')
       .replace(/\s<\s/g, ' jest mniejsze niż ')

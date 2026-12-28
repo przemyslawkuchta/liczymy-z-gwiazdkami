@@ -38,6 +38,7 @@
   P.podsumowanie = function (wpis, zmiany, poprzedni) {
     var dobrze = [], cwiczyc = [];
     var zad = wpis.zadania || [];
+    if (wpis.rozgrzewka && window.Rozgrzewka) return Rozgrzewka.podsumowanie(wpis, zmiany);
     if (wpis.duza) return podsumowanieDuzej(wpis, poprzedni);
     if (wpis.pisemne) return podsumowaniePisemne(wpis, poprzedni);
     if (wpis.temat && window.Tematy) return Tematy.podsumowanie(wpis, poprzedni);

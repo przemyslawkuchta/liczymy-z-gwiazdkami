@@ -35,8 +35,9 @@
     'btn-temat-wykresy': { 3: 1 },
     'btn-pisemne': { 3: 1 }
   };
-  // rodzaje zadań, których pierwszoklasista jeszcze nie zna (nie są zaznaczone na początku; można je zaznaczyć)
-  K.BEZ_RODZAJOW = { 1: { kalendarz: ['kal-kartka'], miary: ['miary-waga'], pieniadze: ['pien-reszta'], geometria: ['g-symetria'] } };
+  // rodzaje zadań, których dziecko w tej klasie jeszcze nie zna (nie są zaznaczone na początku; można je zaznaczyć)
+  K.BEZ_RODZAJOW = { 1: { kalendarz: ['kal-kartka'], miary: ['miary-waga'], pieniadze: ['pien-reszta'], geometria: ['g-symetria'] },
+    2: { termometr: ['tr-zero'] } };
 
   // „+ − × :” – ustawienia na początek
   K.DZIALANIA = {
@@ -179,7 +180,7 @@
     // instrukcja nad zadaniami jest przy „Czytaj mi” zwinięta do przycisku – pierwsza karta i tak jest czytana
     l.addEventListener('click', function (e) {
       var b = e.target.closest('.btn-instrukcja');
-      if (b) { var i = b.closest('.zagadki-instrukcja'); i.classList.add('rozwinieta'); var c = i.querySelector('.btn-czytaj'); if (c && window.Mowa) c.click(); }
+      if (b) { var i = b.closest('.zagadki-instrukcja'); i.classList.add('rozwinieta'); var c = i.querySelector('.btn-czytaj'); if (c && window.Mowa && wlaczone()) c.click(); }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', podepnij); else podepnij();

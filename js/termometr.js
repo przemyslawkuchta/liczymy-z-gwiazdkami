@@ -1,14 +1,17 @@
 /* termometr.js – temat „🌡️ Termometr” (klasy 2–3, prośba rodzica 15.12.2026). Rdzeń: tematy.js.
-   Podstawa programowa: odczytywanie temperatury, także „2 stopnie mrozu” – BEZ liczb ujemnych. Pod zerem podpisy są
-   niebieskie i bez minusa, a w treści zawsze „stopnie mrozu”. W środku programu temperatura jest liczbą ze znakiem
-   (−3 = 3 stopnie mrozu) – dziecko nigdy jej nie widzi (pole „ustaw” trzyma liczbę ze znakiem, ale tylko jako położenie słupka).
+   Pierwsze zadania mówią o mrozie słowami („2 stopnie mrozu”, podpisy pod zerem niebieskie i bez minusa). Podstawa programowa
+   z 2026 r. chce też odczytów ujemnych i liczenia w dół przez zero – to rodzaje tr-minus i tr-zero (28.12.2026): skala z polem
+   s.minus ma podpisy −5, −10, a treść „−3 °C”. W środku programu temperatura zawsze jest liczbą ze znakiem (−3 = 3 stopnie mrozu).
+   Okienka przyjmują tylko cyfry, więc temperaturę z minusem dziecko wybiera z trzech odpowiedzi albo ustawia słupkiem.
    Rodzaje zadań:
      tr-odczyt   – ile stopni pokazuje termometr (na poziomie 3 także: ciepła czy mrozu),
      tr-ustaw    – ustaw słupek (przeciąganie, dotknięcie kreski albo przyciski ▲ ▼),
      tr-mroz     – mróz czy ciepło: odczyt z wyborem „ciepła / mrozu” albo „który termometr pokazuje 3 stopnie mrozu?”,
      tr-porownaj – dwa termometry: gdzie (kiedy) cieplej i o ile stopni,
      tr-zmiana   – zmiana temperatury: „rano 5 stopni, w południe o 7 stopni cieplej”; na poziomie 3 przez zero
-                   (liczone kreskami: do zera i od zera).
+                   (liczone kreskami: do zera i od zera),
+     tr-minus    – znak minus: odczytaj −3 °C, ustaw słupek na −6 °C, która temperatura jest najniższa / najwyższa,
+     tr-zero     – licz w dół przez zero (2, 1, 0, −1, ?) i zmiany temperatury z wynikiem pod zerem, różnica przez zero.
    Poziomy: 1 skala co 1 (do 20 stopni), 2 skala co 2 (do 40 stopni), 3 mróz i ciepło (także przez zero).
    Rysunek termometru (TR.rys) służy kartom, podpowiedziom (scena „tm-termo”) i lekcjom (lekcje.js). */
 (function () {
@@ -34,6 +37,9 @@
   function bylo(n) { return odm(n, 'był', 'były', 'było'); }
   // „3 stopnie mrozu”, „14 stopni ciepła” (zawszeZnak) albo „14 stopni”
   TR.slownie = function (v, zawszeZnak) { var n = Math.abs(v); return n + ' ' + stopni(n) + (v < 0 ? ' mrozu' : zawszeZnak ? ' ciepła' : ''); };
+  // zapis ze znakiem minus: „−3 °C” (na ekranie i kartce) i „minus 3 stopnie” (na głos)
+  TR.stC = function (v) { return (v < 0 ? '−' : '') + Math.abs(v) + '\u00a0°C'; };
+  TR.glosC = function (v) { return (v < 0 ? 'minus ' : '') + Math.abs(v) + ' ' + stopni(Math.abs(v)); };
   TR.krotko = function (v, zawszeZnak) { var n = Math.abs(v); return n + '°' + (v < 0 ? ' mrozu' : zawszeZnak ? ' ciepła' : ''); };
 
   // ------------------------------------------------------------------ rysunek termometru (SVG)
@@ -75,11 +81,11 @@
     out.push('<circle cx="' + XC + '" cy="' + n1(g.kula) + '" r="12" fill="' + CZER + '"/>');
     var yc = TR.yCzubka(o, o.t);
     out.push('<rect class="tr-slupek" x="' + (XC - 4) + '" y="' + n1(yc) + '" width="8" height="' + n1(g.kula - yc) + '" fill="' + CZER + '"/>');
-    // kreski i podpisy (pod zerem niebiesko i bez minusa)
+    // kreski i podpisy (pod zerem niebiesko; minus tylko przy o.minus – zadania „ze znakiem minus”)
     for (var k = 0; k <= g.ile; k++) {
       var v = o.od + k * o.krok, y = Y(v), pod = v % o.co === 0, zero = v === 0;
       out.push('<line x1="' + (X1 + 2) + '" y1="' + n1(y) + '" x2="' + (X1 + (pod ? 18 : 10)) + '" y2="' + n1(y) + '" stroke="' + (zero ? TUSZ : v < 0 ? NIEB : TUSZ) + '" stroke-width="' + (zero ? 3 : pod ? 2 : 1.3) + '"/>');
-      if (pod) out.push(txt(X1 + 23, y + 5, String(Math.abs(v)), { size: zero ? 16 : 15, anchor: 'start', fill: v < 0 ? NIEB : TUSZ, waga: zero ? 800 : 700 }));
+      if (pod) out.push(txt(X1 + (o.minus && v < 0 ? 20 : 23), y + 5, (o.minus && v < 0 ? '−' : '') + Math.abs(v), { size: zero ? 16 : 15, anchor: 'start', fill: v < 0 ? NIEB : TUSZ, waga: zero ? 800 : 700 }));
     }
     // skoki krok po kroku (łuki z lewej strony rurki)
     (o.skoki || []).forEach(function (s) {
@@ -143,6 +149,8 @@
     var s = poz >= 3 ? los(SKALE[3]) : SKALE[poz][mroz ? 1 : 0];
     return { od: s.od, do: s.do, krok: s.krok, co: s.co };
   }
+  // Skala, na której podpisy pod zerem mają znak minus.
+  function skalaMinus(poz) { var s = skala(poz, true); s.minus = true; return s; }
   // Temperatura na skali: wielokrotność kroku, bez zera i bez końców skali; znak 1 – ciepło, −1 – mróz, 0 – dowolnie.
   // Zwykle nie na podpisie (wtedy trzeba policzyć kreski).
   function temp(s, znak, o) {
@@ -261,11 +269,81 @@
       return zadanie('tr-zmiana', 'tz:' + w + ':' + s.od + ':' + s.krok + ':' + a + ':' + e, pol, mowa, [{ odp: odp }], x);
     }
   };
+
+  // Trzy odpowiedzi do wyboru: dobra + typowe błędy (pierwsze różne z listy), wymieszane.
+  function trzy(dobra, zle) {
+    var w = [dobra];
+    zle.forEach(function (x) { if (w.length < 3 && w.indexOf(x) < 0) w.push(x); });
+    return Util.tasuj(w);
+  }
+  function zWyborem(rodzaj, klucz, polecenie, mowa, wart, dobra, x) {
+    x.wart = wart;
+    return zadanie(rodzaj, klucz, polecenie, mowa, [{ odp: wart.indexOf(dobra) }], x);
+  }
+
+  // Znak minus: −3 °C to 3 stopnie mrozu. Odczyt, ustawianie słupka, która temperatura jest najniższa.
+  GEN['tr-minus'] = function (u) {
+    var poz = u.poziom, s = skalaMinus(poz), r = Util.random(), v = temp(s, Util.random() < 0.75 ? -1 : 1);
+    if (r < (poz === 1 ? 0.35 : 0.3)) {
+      return zadanie('tr-minus', 'tnu:' + s.od + ':' + s.krok + ':' + v, 'Pokaż na termometrze: ' + TR.stC(v) + '.', 'Ustaw czerwony słupek termometru: ' + TR.glosC(v) + '.',
+        [{ odp: v }], { s: s, v: v, wariant: 'ustaw', polecenieDruk: 'Zamaluj słupek do: ' + TR.stC(v) + '.' });
+    }
+    if (poz === 1 || r < 0.65) {
+      // błędy: brak minusa, liczenie pod zerem w złą stronę, pomyłka o kreski
+      var n = Math.abs(v), zn = v < 0 ? -1 : 1, L = Math.ceil(n / s.co) * s.co;
+      var bl = [2 * L - n, n + 2 * s.krok, n - 2 * s.krok, n + s.co].filter(function (x) { return x > 0 && x !== n && x < (zn < 0 ? -s.od : s.do); }).map(function (x) { return zn * x; });
+      return zWyborem('tr-minus', 'tnc:' + s.od + ':' + s.krok + ':' + v, 'Jaką temperaturę pokazuje termometr?', 'Jaką temperaturę pokazuje termometr? Sprawdź, czy czubek jest nad zerem, czy pod zerem.',
+        trzy(v, [-v].concat(bl)), v, { s: s, v: v, wariant: 'czytaj' });
+    }
+    // najniższa albo najwyższa: zawsze co najmniej dwie temperatury pod zerem
+    var a = temp(s, -1), b, c, proba = 0;
+    do { b = temp(s, -1); c = temp(s, Util.random() < 0.6 ? 1 : -1); proba++; } while (proba < 200 && (Math.abs(a - b) < 2 * s.krok || Math.abs(a - c) < 2 * s.krok || Math.abs(b - c) < 2 * s.krok));
+    var naj = Util.random() < 0.65, t = Util.tasuj([a, b, c]), dobra = naj ? Math.min(a, b, c) : Math.max(a, b, c);
+    return zWyborem('tr-minus', 'tnn:' + (naj ? 'z' : 'c') + ':' + [a, b, c].sort(function (x, y) { return x - y; }).join(':'), naj ? 'Która temperatura jest najniższa? Wtedy jest najzimniej.' : 'Która temperatura jest najwyższa? Wtedy jest najcieplej.',
+      (naj ? 'Która temperatura jest najniższa: ' : 'Która temperatura jest najwyższa: ') + t.map(TR.glosC).join(', ').replace(/, ([^,]*)$/, ' czy $1') + '?',
+      t, dobra, { s: s, wariant: 'naj', naj: naj ? -1 : 1 });
+  };
+
+  // Liczenie w dół pod zero i zmiany temperatury ze znakiem minus.
+  GEN['tr-zero'] = function (u) {
+    var poz = u.poziom, s = skalaMinus(poz), k = s.krok, w = poz === 1 ? 'dalej' : los(poz === 2 ? ['dalej', 'spadek', 'wzrost', 'roznica'] : ['spadek', 'wzrost', 'roznica', 'roznica']), a, e, d;
+    if (w === 'dalej') {
+      var dol = Util.random() < 0.7, ciag = [];
+      a = dol ? los([1, 2, 3]) * k : -los([4, 5, 6, 7]) * k;
+      for (var j = 0; j < 4; j++) ciag.push(a + (dol ? -j : j) * k);
+      var ost = ciag[3];
+      e = ost + (dol ? -k : k);
+      return zWyborem('tr-zero', 'tzd:' + k + ':' + ciag[0] + ':' + e, 'Co godzinę jest o ' + TR.slownie(k) + (dol ? ' zimniej' : ' cieplej') + '. Jaka temperatura będzie następna?',
+        'Co godzinę jest o ' + TR.slownie(k) + (dol ? ' zimniej: ' : ' cieplej: ') + ciag.map(TR.glosC).join(', ') + '. Jaka temperatura będzie następna?',
+        trzy(e, [ost + (dol ? k : -k), -e, e + (dol ? -k : k)].filter(function (x) { return x > s.od && x < s.do; })), e, { s: s, wariant: w, ciag: ciag, dol: dol, a: ost, e: e, d: k });
+    }
+    var przezZero = w === 'roznica' ? (poz < 3 || Util.random() < 0.7) : w === 'spadek' || Util.random() < 0.6;
+    for (var proba = 0; proba < 200; proba++) {
+      if (w === 'spadek') { a = temp(s, 1, { max: 12 }); e = temp(s, -1, { min: -10 }); }
+      else if (przezZero) { a = temp(s, -1, { min: -10 }); e = temp(s, 1, { max: 12 }); }
+      else { a = temp(s, -1); e = temp(s, -1); if (a > e) { d = a; a = e; e = d; } }   // oba pod zerem, ociepla się
+      d = Math.abs(e - a);
+      if (d >= 2 * k && d <= 20 && a !== -e) break;
+    }
+    if (w === 'roznica') {
+      var pol = 'Rano termometr pokazywał ' + TR.stC(a) + ', a w południe ' + TR.stC(e) + '. O ile stopni się ociepliło?';
+      return zadanie('tr-zero', 'tzr:' + s.krok + ':' + a + ':' + e, pol, 'Rano termometr pokazywał ' + TR.glosC(a) + ', a w południe ' + TR.glosC(e) + '. O ile stopni się ociepliło?', [{ odp: d }],
+        { s: s, wariant: w, a: a, e: e, d: d, start: 'rano', koniec: 'poł.' });
+    }
+    var sp = w === 'spadek';
+    var tr = function (f) {
+      return sp ? 'Wieczorem termometr pokazywał ' + f(a) + '. W nocy ochłodziło się o ' + TR.slownie(d) + '. Jaka temperatura była w nocy?'
+        : 'Rano termometr pokazywał ' + f(a) + '. Do południa ociepliło się o ' + TR.slownie(d) + '. Jaka temperatura była w południe?';
+    };
+    // błędy: zgubiony minus, krok w złą stronę, dodane liczby bez patrzenia na zero
+    return zWyborem('tr-zero', 'tz' + w.charAt(0) + ':' + s.krok + ':' + a + ':' + e, tr(TR.stC), tr(TR.glosC),
+      trzy(e, [-e, sp ? a + d : a - d, Math.abs(a) + d, e + 2 * k]), e, { s: s, wariant: w, a: a, e: e, d: d, start: sp ? 'wiecz.' : 'rano' });
+  };
   TR.GEN = GEN;
 
   // ------------------------------------------------------------------ karty
 
-  function sc(t, o) { var x = { od: t.s.od, do: t.s.do, krok: t.s.krok, co: t.s.co }; for (var k in o) x[k] = o[k]; return x; }
+  function sc(t, o) { var x = { od: t.s.od, do: t.s.do, krok: t.s.krok, co: t.s.co }; if (t.s.minus) x.minus = true; for (var k in o) x[k] = o[k]; return x; }
   TR.scena = sc;
   function rysEl(r, klasa, aria) { return el('div', { class: 'tr-rys', html: owin(r, klasa, aria) }); }
   function wiersz(dz, kl) { return el('div', { class: 'tr-odp' + (kl ? ' ' + kl : '') }, dz); }
@@ -307,6 +385,27 @@
       k.appendChild(wiersz(dz));
     }
   };
+  // słupek ustawia dziecko (tr-ustaw i „Pokaż: −6 °C”)
+  function ustawiany(t) { return t.rodzaj === 'tr-ustaw' || t.wariant === 'ustaw'; }
+  function opcjeC(t, i) { return T.opcje(t, i, 0, t.wart.map(TR.stC), 'tr-opcje tr-opcje-3 tr-opcje-c'); }
+  KARTY['tr-minus'] = function (t, i, k) {
+    if (t.wariant === 'ustaw') { KARTY['tr-ustaw'](t, i, k); return; }
+    k.appendChild(rysEl(TR.rys(sc(t, { t: t.wariant === 'czytaj' ? t.v : null })), 'tr-svg-1', t.wariant === 'czytaj' ? 'termometr' : 'termometr bez słupka – do pomocy'));
+    k.appendChild(opcjeC(t, i));
+  };
+  KARTY['tr-zero'] = function (t, i, k) {
+    if (t.wariant === 'dalej') {
+      k.appendChild(el('div', { class: 'tr-ciag' }, t.ciag.map(function (v) { return el('span', { text: TR.stC(v).replace(/\u00a0°C/, '°') }); }).concat([el('span', { class: 'tr-ciag-nast', text: '?' })])));
+      k.appendChild(rysEl(TR.rys(sc(t, { t: t.a })), 'tr-svg-1', 'termometr'));
+      k.appendChild(opcjeC(t, i));
+      return;
+    }
+    var zn = [{ v: t.a, et: t.start, kol: NIEB }];
+    if (t.koniec) zn.push({ v: t.e, et: t.koniec, kol: ZIEL });
+    k.appendChild(rysEl(TR.rys(sc(t, { t: t.a, znaki: zn })), 'tr-svg-1 tr-svg-znaki', 'termometr'));
+    if (t.wariant === 'roznica') k.appendChild(wiersz([st('o'), T.pole(t, i, 0, { dl: 2, aria: 'o ile stopni' }), st()]));
+    else k.appendChild(opcjeC(t, i));
+  };
 
   // ------------------------------------------------------------------ ustawianie słupka
 
@@ -326,7 +425,7 @@
   TR.ustawSlupek = ustawSlupek;
 
   function odswiez(k, t) {
-    if (t.rodzaj !== 'tr-ustaw') return;
+    if (!ustawiany(t)) return;
     var p = t.pola[0], gotowe = !!(p.dobre || t.rozwiazane);
     ustawSlupek(k, t, gotowe ? p.odp : p.w);
     k.classList.toggle('tr-gotowe', gotowe);
@@ -342,7 +441,7 @@
   // Przyciski ▲ ▼ (myszą, palcem i z klawiatury).
   function klik(e, t, k) {
     var kr = e.target.closest && e.target.closest('[data-krok]');
-    if (!kr || t.rodzaj !== 'tr-ustaw' || t.pola[0].dobre) return;
+    if (!kr || !ustawiany(t) || t.pola[0].dobre) return;
     var p = t.pola[0], d = +kr.dataset.krok * t.s.krok;
     var v = p.w != null ? p.w + d : d > 0 ? t.s.od + t.s.krok : t.s.od;
     zapisz(t, k, Math.max(t.s.od, Math.min(t.s.do, v)));
@@ -364,7 +463,7 @@
   // Przeciąganie słupka (mysz, palec, rysik) albo dotknięcie kreski.
   function wskaznik(e, t, k) {
     var svg = e.target.closest && e.target.closest('.tr-klik');
-    if (!svg || t.rodzaj !== 'tr-ustaw' || t.pola[0].dobre || (e.button != null && e.button > 0)) return;
+    if (!svg || !ustawiany(t) || t.pola[0].dobre || (e.button != null && e.button > 0)) return;
     e.preventDefault();
     var ost = t.pola[0].w;
     function ruch(ev) {
@@ -402,9 +501,10 @@
     return out;
   }
   // wartości mijane po drodze (bez ostatniej – ta jest odpowiedzią)
+  function pd(s, v) { return (s.minus && v < 0 ? '−' : '') + Math.abs(v); }   // podpis kreski: „5” albo „−5”
   function mijane(s, z, na) {
     var t = [], kr = na > z ? s.krok : -s.krok;
-    for (var v = z + kr; v !== na; v += kr) t.push(Math.abs(v));
+    for (var v = z + kr; v !== na; v += kr) t.push(pd(s, v));
     return t.length > 5 ? t.slice(0, 4).join(', ') + '…' : t.join(', ') + (t.length ? '…' : '');
   }
   // najbliższy podpis (podpisy co s.co)
@@ -421,7 +521,7 @@
   function krokSkali(t, v, wstep) {
     var s = t.s, B = Math.floor(v / s.co) * s.co;
     if (B + s.co > s.do) B -= s.co;
-    var tekst = (wstep || '') + 'Najpierw sprawdź, co ile są kreski. Od ' + Math.abs(B) + ' do ' + Math.abs(B + s.co) + ' jest ' + (s.co / s.krok) + ' odstępów, a to ' + s.co + ' stopni. ' +
+    var tekst = (wstep || '') + 'Najpierw sprawdź, co ile są kreski. Od ' + pd(s, B) + ' do ' + pd(s, B + s.co) + ' jest ' + (s.co / s.krok) + ' odstępów, a to ' + s.co + ' stopni. ' +
       (s.krok === 1 ? 'Więc jedna kreska to 1 stopień.' : 'Więc jedna kreska to 2 stopnie, a nie 1! Licz stopnie, nie kreski.');
     return krok(tekst, rysT(t, { t: null, skoki: skokiOd(s, B, B + s.co, POM), grupy: [{ z: B, na: B + s.co, et: s.co + '°' }] }), [s.co + ' : ' + (s.co / s.krok) + ' = ' + s.krok]);
   }
@@ -431,7 +531,7 @@
     o = o || {};
     var s = t.s, L = podpisBlisko(s, v), ile = Math.abs(v - L) / s.krok, w, zapis;
     if (v === L) {
-      return krok('Czubek jest dokładnie przy podpisie ' + Math.abs(L) + (v < 0 ? ' – pod zerem, więc to mróz.' : '.'), rysT(t, { t: o.slupek === false ? null : v, znaki: [{ v: v, et: o.et || '?' }] }), [o.zapisWynik || '?']);
+      return krok('Czubek jest dokładnie przy podpisie ' + pd(s, L) + (v < 0 ? ' – pod zerem, więc to mróz.' : '.'), rysT(t, { t: o.slupek === false ? null : v, znaki: [{ v: v, et: o.et || '?' }] }), [o.zapisWynik || '?']);
     }
     var wGore = v > L, jedna = ile === 1;
     if (v > 0) {
@@ -440,10 +540,11 @@
       zapis = Math.abs(L) + (wGore ? ' + ' : ' − ') + Math.abs(v - L) + ' = ?';
     } else {
       // mróz: w dół – coraz zimniej (dodajemy), w górę – w stronę zera (odejmujemy)
-      w = 'Najbliższy podpis to ' + Math.abs(L) + (L === 0 ? ' – samo zero' : ' – pod zerem') + '. ' + (jedna ? 'Czubek jest jedną kreskę ' + (wGore ? 'wyżej, w stronę zera' : 'niżej') + ', a kreska to ' + s.krok + ' ' + stopni(s.krok) + '. ' :
+      w = 'Najbliższy podpis to ' + pd(s, L) + (L === 0 ? ' – samo zero' : ' – pod zerem') + '. ' + (jedna ? 'Czubek jest jedną kreskę ' + (wGore ? 'wyżej, w stronę zera' : 'niżej') + ', a kreska to ' + s.krok + ' ' + stopni(s.krok) + '. ' :
         'Od niego liczymy kreski w ' + (wGore ? 'górę, w stronę zera' : 'dół') + ', za każdym razem o ' + s.krok + ': ' + mijane(s, L, v) + ' ') +
         (wGore ? 'W górę jest cieplej, więc stopni mrozu ubywa.' : 'W dół jest coraz zimniej, więc stopni mrozu przybywa.');
       zapis = Math.abs(L) + (wGore ? ' − ' : ' + ') + Math.abs(v - L) + ' = ?';
+      if (s.minus) w += ' Tak policzysz liczbę po minusie.';
     }
     return krok(w, rysT(t, { t: o.slupek === false ? null : v, skoki: skokiOd(s, L, v), grupy: [{ z: L, na: v, et: Math.abs(v - L) + '°' }], znaki: [{ v: v, et: o.et || '?' }] }), [zapis]);
   }
@@ -471,9 +572,9 @@
       var v = t.v, s = t.s, co = TR.slownie(v, s.od < 0);
       var k = [krokSkali(t, v, 'Mamy pokazać ' + co + '. ' + (v < 0 ? 'To mróz – czubek ma być POD zerem. ' : s.od < 0 ? 'To ciepło – czubek ma być NAD zerem. ' : ''))];
       var L = podpisBlisko(s, v);
-      if (L === v) k.push(krok('Liczba ' + Math.abs(v) + ' jest podpisana na termometrze. Czubek ma stanąć dokładnie przy niej.', rysT(t, { t: null, znaki: [{ v: v, et: 'tu' }] })));
-      else k.push(krok('Szukamy kreski: najbliższy podpis to ' + Math.abs(L) + ', a od niego ' + Math.abs(v - L) / s.krok + ' ' + odm(Math.abs(v - L) / s.krok, 'kreska', 'kreski', 'kresek') + ' w ' + (v > L ? 'górę' : 'dół') + '.',
-        rysT(t, { t: null, skoki: skokiOd(s, L, v), grupy: [{ z: L, na: v, et: Math.abs(v - L) + '°' }], znaki: [{ v: v, et: 'tu' }] }), [Math.abs(L) + (v > L === v > 0 ? ' + ' : ' − ') + Math.abs(v - L) + ' = ' + Math.abs(v)]));
+      if (L === v) k.push(krok('Liczba ' + pd(s, v) + ' jest podpisana na termometrze. Czubek ma stanąć dokładnie przy niej.', rysT(t, { t: null, znaki: [{ v: v, et: 'tu' }] })));
+      else k.push(krok('Szukamy kreski: najbliższy podpis to ' + pd(s, L) + ', a od niego ' + Math.abs(v - L) / s.krok + ' ' + odm(Math.abs(v - L) / s.krok, 'kreska', 'kreski', 'kresek') + ' w ' + (v > L ? 'górę' : 'dół') + '.',
+        rysT(t, { t: null, skoki: skokiOd(s, L, v), grupy: [{ z: L, na: v, et: Math.abs(v - L) + '°' }], znaki: [{ v: v, et: 'tu' }] }), [Math.abs(L) + (v > L === v > 0 ? ' + ' : ' − ') + Math.abs(v - L) + ' = ' + Math.abs(v)].concat(s.minus && v < 0 ? ['pod zerem: ' + TR.stC(v)] : [])));
       k.push(krok('Teraz przeciągnij czubek słupka do tej kreski – palcem albo myszką. Możesz też dotknąć kreski albo użyć przycisków ▲ ▼ pod termometrem.', rysT(t, { t: v, znaki: [{ v: v, et: 'tu' }] })));
       return { metoda: { id: 'tr-ustaw', nazwa: 'Jak ustawić słupek termometru' }, kroki: k, zadanie: 'Pokaż: ' + co };
     },
@@ -547,34 +648,102 @@
       return { metoda: { id: 'tr-zmiana', nazwa: 'Zmiana temperatury – skaczemy po kreskach' }, kroki: k, zadanie: t.polecenie };
     }
   };
+  // co znaczy minus – na innym przykładzie niż w zadaniu
+  function coZnaczyMinus(v) { var n = Math.abs(v) === 4 ? 6 : 4; return 'Na przykład ' + TR.stC(-n) + ' czytamy „minus ' + n + ' ' + stopni(n) + '” – to ' + n + ' ' + stopni(n) + ' mrozu.'; }
+
+  PODP['tr-minus'] = function (t) {
+    var s = t.s, v = t.v, k;
+    if (t.wariant === 'ustaw') {
+      k = PODP['tr-ustaw'](t).kroki;
+      if (v < 0) k.unshift(krok('Znak minus przed liczbą mówi: temperatura jest POD zerem. ' + coZnaczyMinus(v), rysT(t, { t: null, znaki: [{ v: 0, et: 'zero', kol: ZIEL }] })));
+      return { metoda: { id: 'tr-minus', nazwa: 'Znak minus na termometrze' }, kroki: k, zadanie: 'Pokaż: ' + TR.stC(v) };
+    }
+    if (t.wariant === 'czytaj') {
+      k = podpOdczyt(t, v, true);
+      k.pop();
+      k.splice(k.length - 1, 0, krok(v < 0 ? 'Czubek jest pod zerem, więc przed liczbą stoi znak minus. ' + coZnaczyMinus(v) : 'Czubek jest nad zerem, więc przed liczbą nie ma minusa.',
+        rysT(t, { t: v, znaki: [{ v: 0, et: 'zero', kol: ZIEL }, { v: v, et: '?' }] })));
+      k.push(krok('Wybierz odpowiedź: zgadza się liczba ' + (v < 0 ? 'i jest przed nią minus.' : 'i nie ma przed nią minusa.'), rysT(t, { t: v, znaki: [{ v: v, et: '?' }] })));
+      return { metoda: { id: 'tr-minus', nazwa: 'Znak minus na termometrze' }, kroki: k, zadanie: 'Termometr pokazuje ? °C' };
+    }
+    var zn = t.wart.map(function (x) { return { v: x, et: TR.stC(x), kol: x < 0 ? NIEB : POM_TXT }; }), zimno = t.naj < 0;
+    k = [krok('Na termometrze ZIMNIEJ znaczy NIŻEJ, a CIEPLEJ znaczy WYŻEJ. ' + coZnaczyMinus(100), rysT(t, { t: null, znaki: [{ v: 0, et: 'zero', kol: ZIEL }] })),
+      krok('Zaznaczmy wszystkie trzy temperatury. Te z minusem są pod zerem.', rysT(t, { t: null, znaki: zn })),
+      krok('Pułapka: przy temperaturach z minusem większa liczba po minusie to większy mróz – leży niżej na termometrze. Nie patrz tylko na liczbę, patrz na miejsce.', rysT(t, { t: null, znaki: zn })),
+      krok('Znajdź znak, który jest ' + (zimno ? 'NAJNIŻEJ – tam jest najzimniej.' : 'NAJWYŻEJ – tam jest najcieplej.') + ' Wybierz tę temperaturę.', rysT(t, { t: null, znaki: zn }))];
+    return { metoda: { id: 'tr-minus-naj', nazwa: zimno ? 'Gdzie najzimniej?' : 'Gdzie najcieplej?' }, kroki: k, zadanie: t.polecenie };
+  };
+
+  PODP['tr-zero'] = function (t) {
+    var s = t.s, a = t.a, e = t.e, d = t.d, w = t.wariant, k, A = Math.abs(a), zn = [{ v: a, et: t.start || 'teraz', kol: NIEB }], M;
+    if (w === 'dalej') {
+      var c = t.ciag, dol = t.dol;
+      k = [krok('Zobacz, jak zmienia się temperatura: ' + c.map(function (x) { return pd(s, x); }).join(', ') + '. Za każdym razem o ' + s.krok + ' ' + stopni(s.krok) + (dol ? ' mniej – idziemy w DÓŁ.' : ' więcej – idziemy w GÓRĘ.'),
+        rysT(t, { t: c[0], skoki: skokiOd(s, c[0], a), znaki: [{ v: c[0], et: 'start', kol: NIEB }, { v: a, et: 'teraz', kol: POM_TXT }] })),
+      krok(dol ? 'Po zerze liczenie się nie kończy! Pod zerem dalej schodzimy w dół, tylko przed liczbą stoi znak minus. Im niżej, tym większa liczba po minusie – i tym zimniej.'
+        : 'Pod zerem w górę jest cieplej: liczba po minusie robi się coraz mniejsza, aż dojdziemy do zera. Nad zerem minusa już nie ma.',
+      rysT(t, { t: a, znaki: [{ v: 0, et: 'zero', kol: ZIEL }].concat(a === 0 ? [] : [{ v: a, et: 'teraz', kol: POM_TXT }]) })),
+      krok('Zrób jeszcze jeden skok w ' + (dol ? 'dół' : 'górę') + ' – o ' + s.krok + ' ' + stopni(s.krok) + '. Przy jakiej liczbie wylądujesz?', rysT(t, { t: a, skoki: skokiOd(s, a, e), znaki: [{ v: e, et: '?', kol: ZIEL }] }))];
+      return { metoda: { id: 'tr-zero-dalej', nazwa: dol ? 'Liczymy w dół: temperatura spada' : 'Liczymy w górę: temperatura rośnie' }, kroki: k, zadanie: c.map(function (x) { return pd(s, x); }).join(', ') + ', ?' };
+    }
+    if (a < 0 && e < 0) {
+      M = Math.abs(e);
+      if (w === 'roznica') {
+        var z2 = [{ v: a, et: 'rano', kol: NIEB }, { v: e, et: 'poł.', kol: ZIEL }];
+        k = [krok('Obie temperatury mają minus, więc oba czubki są pod zerem. W południe czubek był wyżej, bliżej zera.', rysT(t, { t: null, znaki: z2 })),
+          krok('Liczymy kreski od niższego do wyższego: od ' + pd(s, a) + ' do ' + pd(s, e) + (s.krok === 2 ? ', po 2 stopnie' : '') + '. Oba po tej samej stronie zera, więc odejmujemy.',
+            rysT(t, { t: null, znaki: z2, skoki: skokiOd(s, a, e), grupy: [{ z: a, na: e, et: '?' }] }), [A + ' − ' + M + ' = ?']),
+          krok('Wpisz, o ile stopni się ociepliło. To „ile razem kresek”, więc bez minusa.', null, [A + ' − ' + M + ' = ?'])];
+      } else {
+        k = [krok('Zaczynamy ' + A + ' ' + stopni(A) + ' pod zerem. Ociepla się, więc idziemy w GÓRĘ o ' + d + ' ' + stopni(d) + '.', rysT(t, { t: a, znaki: zn })),
+          krok('Do zera jest ' + A + ' ' + stopni(A) + ', a my idziemy tylko o ' + d + '. Nie dojdziemy do zera – zostajemy pod nim.',
+            rysT(t, { t: a, znaki: zn.concat([{ v: e, et: '?', kol: ZIEL }]), skoki: skokiOd(s, a, e), grupy: [{ z: a, na: e, et: d + '°' }] }), [A + ' − ' + d + ' = ?']),
+          krok('Dalej jesteśmy pod zerem, więc przed liczbą stoi minus. Wybierz taką odpowiedź.', null, [A + ' − ' + d + ' = ?'])];
+      }
+      return { metoda: { id: 'tr-zero', nazwa: 'Zmiana temperatury pod zerem' }, kroki: k, zadanie: t.polecenie };
+    }
+    // przez zero: te same kroki co w „Zmianie temperatury” (najpierw do zera, potem reszta)
+    var kopia = {};
+    for (var x in t) kopia[x] = t[x];
+    kopia.wariant = { spadek: 'zimniej0', wzrost: 'cieplej0', roznica: 'oile0' }[w];
+    k = PODP['tr-zmiana'](kopia).kroki;
+    if (w !== 'roznica') {
+      var ost = k.pop();
+      k.push(krok(e < 0 ? 'Wylądowaliśmy pod zerem, więc przed liczbą stoi znak minus. Wybierz taką odpowiedź.' : 'Wylądowaliśmy nad zerem, więc przed liczbą nie ma minusa. Wybierz taką odpowiedź.', null, ost.zapis));
+    }
+    return { metoda: { id: 'tr-zero', nazwa: 'Zmiana temperatury przez zero' }, kroki: k, zadanie: t.polecenie };
+  };
 
   // ------------------------------------------------------------------ rejestracja
 
   T.rejestruj({
     id: 'termometr', nazwa: 'Termometr', krotko: 'zadań z termometrem', ikona: '🌡️',
     pytanieRodzaje: 'Jakie zadania z termometrem?', pytaniePoziom: 'Jaki termometr?',
-    drobny: 'Czubek słupka pokazuje temperaturę. Mróz zapisujemy słowami – „3 stopnie mrozu”, bez liczb ujemnych. Punkt za każde zadanie (pół – z podpowiedzią).',
+    drobny: 'Czubek słupka pokazuje temperaturę. Mróz zapisujemy słowami – „3 stopnie mrozu” – albo ze znakiem minus: −3 °C. Punkt za każde zadanie (pół – z podpowiedzią).',
     liczby: [6, 9, 12],   // karty po 3 w rzędzie (ekran i kartka) – zawsze pełne rzędy
     rodzaje: {
       'tr-odczyt': { ikona: '🌡️', nazwa: 'Ile stopni?', opis: 'Sprawdź, co ile są kreski, i patrz na czubek słupka.', opisFormularz: 'odczytaj temperaturę z termometru' },
       'tr-ustaw': { ikona: '👆', nazwa: 'Ustaw słupek', opis: 'Znajdź kreskę i przeciągnij do niej czubek słupka.', opisFormularz: 'przeciągnij słupek: pokaż 14 stopni' },
       'tr-mroz': { ikona: '❄️', nazwa: 'Mróz czy ciepło?', opis: 'Nad zerem – ciepło, pod zerem – mróz. Pod zerem licz od zera w dół.', opisFormularz: '„3 stopnie mrozu” – czubek 3 kreski pod zerem' },
       'tr-porownaj': { ikona: '↕️', nazwa: 'Gdzie cieplej?', opis: 'Cieplej tam, gdzie słupek wyżej. Policz kreski między czubkami.', opisFormularz: 'dwa termometry: gdzie cieplej i o ile stopni?' },
-      'tr-zmiana': { ikona: '☀️', nazwa: 'Zmiana temperatury', opis: 'Cieplej – w górę, zimniej – w dół. Przez zero: do zera i od zera.', opisFormularz: 'rano 5 stopni, w południe o 7 stopni cieplej – ile?' }
+      'tr-zmiana': { ikona: '☀️', nazwa: 'Zmiana temperatury', opis: 'Cieplej – w górę, zimniej – w dół. Przez zero: do zera i od zera.', opisFormularz: 'rano 5 stopni, w południe o 7 stopni cieplej – ile?' },
+      'tr-minus': { ikona: '➖', nazwa: 'Znak minus', opis: '−3 °C to 3 stopnie mrozu: 3 kreski pod zerem.', opisFormularz: 'temperatury ujemne: odczytaj i pokaż −3 °C, która jest najniższa?' },
+      'tr-zero': { ikona: '🧊', nazwa: 'W dół przez zero', opis: '2, 1, 0, −1, −2… Pod zerem liczby mają minus.', opisFormularz: 'licz w dół: 1, 0, −1, −2; było 4 °C, ochłodziło się o 6 stopni – ile jest?' }
     },
     poziomy: {
       1: { nazwa: 'Skala co 1', opis: 'do 20 stopni, kreska = 1 stopień' },
       2: { nazwa: 'Skala co 2', opis: 'do 40 stopni, kreska = 2 stopnie' },
       3: { nazwa: 'Mróz i ciepło 💪', opis: 'nad zerem i pod zerem, także przez zero' }
     },
-    domyslne: { rodzaje: ['tr-odczyt', 'tr-ustaw', 'tr-mroz', 'tr-porownaj'], poziom: 1, liczba: 9 },
+    domyslne: { rodzaje: ['tr-odczyt', 'tr-ustaw', 'tr-mroz', 'tr-porownaj', 'tr-minus', 'tr-zero'], poziom: 1, liczba: 9 },
     generuj: function (r, u) { return GEN[r](u); },
     karta: function (t, i, k) { KARTY[t.rodzaj](t, i, k); },
     odswiez: odswiez, klik: klik, wskaznik: wskaznik,
-    klucz: function (k, t) { if (t.rodzaj === 'tr-ustaw') ustawSlupek(k, t, t.pola[0].odp); },
+    klucz: function (k, t) { if (ustawiany(t)) ustawSlupek(k, t, t.pola[0].odp); },
     podpowiedz: function (t) { return PODP[t.rodzaj](t); },
     odpowiedzTekst: function (t) {
       var o = t.pola.map(function (p) { return p.odp; });
+      if (t.rodzaj === 'tr-minus' || t.rodzaj === 'tr-zero') return t.wart ? TR.stC(t.wart[o[0]]) : t.wariant === 'ustaw' ? TR.stC(o[0]) : 'o ' + o[0] + '°';
       if (t.rodzaj === 'tr-ustaw') return TR.krotko(o[0], t.s.od < 0);
       if (t.rodzaj === 'tr-mroz' && t.wariant === 'ktory') return 'termometr ' + LITERY[o[0]];
       if (t.znakowe) return o[0] + '° ' + (o[1] ? 'mrozu' : 'ciepła');
@@ -583,19 +752,19 @@
       return o[0] + '°';
     },
     instrukcja: function (lista) {
-      var ma = function (r) { return lista.some(function (t) { return t.rodzaj === r; }); };
-      return 'Patrz na czubek czerwonego słupka. Wpisz liczbę stopni albo dotknij odpowiedzi.' + (ma('tr-ustaw') ? ' Słupek ustawiasz palcem albo myszką – albo przyciskami ▲ ▼.' : '');
+      return 'Patrz na czubek czerwonego słupka. Wpisz liczbę stopni albo dotknij odpowiedzi.' + (lista.some(ustawiany) ? ' Słupek ustawiasz palcem albo myszką – albo przyciskami ▲ ▼.' : '');
     },
     instrukcjaDruk: function (lista) {
-      var ma = function (r) { return lista.some(function (t) { return t.rodzaj === r; }); };
-      return 'Wpisz liczbę stopni albo zakreśl odpowiedź.' + (ma('tr-ustaw') ? ' Gdzie trzeba – zamaluj słupek kredką do właściwej kreski.' : '');
+      return 'Wpisz liczbę stopni albo zakreśl odpowiedź.' + (lista.some(ustawiany) ? ' Gdzie trzeba – zamaluj słupek kredką do właściwej kreski.' : '');
     },
     cwiczyc: {
       'tr-odczyt': 'najpierw sprawdź, co ile są kreski, potem licz od najbliższego podpisu do czubka słupka.',
       'tr-ustaw': 'znajdź podpis najbliżej szukanej liczby i odlicz od niego kreski.',
       'tr-mroz': 'pod zerem jest mróz – licz od zera w dół; 3 stopnie mrozu to 3 kreski pod zerem.',
       'tr-porownaj': 'cieplej tam, gdzie słupek wyżej; przez zero licz do zera i od zera, potem dodaj.',
-      'tr-zmiana': 'cieplej – skacz w górę, zimniej – w dół; przez zero rozbij skok na dwie części.'
+      'tr-zmiana': 'cieplej – skacz w górę, zimniej – w dół; przez zero rozbij skok na dwie części.',
+      'tr-minus': 'minus przed liczbą znaczy „pod zerem”: −3 °C to 3 stopnie mrozu. Im większa liczba po minusie, tym zimniej.',
+      'tr-zero': 'licz w dół po kreskach: 1, 0, −1, −2. Przy zmianie temperatury najpierw dojdź do zera, potem idź dalej.'
     }
   });
 

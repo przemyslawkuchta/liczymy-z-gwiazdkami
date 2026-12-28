@@ -259,8 +259,9 @@
         if (t.temat) {
           var d = Tematy.def(t.temat);
           if (!d || !d.rodzaje[t.rodzaj] || d.rodzaje[t.rodzaj].ukryty) return null;
-          x = nowe([d.generuj(t.rodzaj, Tematy.ustawienia(t.temat, u.temat))]);
-          if (x) Tematy.przygotuj(x, t.temat);
+          // w rozgrzewce każde zadanie z działu ma własne ustawienia (t.ustTematu, rozgrzewka.js)
+          x = nowe([d.generuj(t.rodzaj, Tematy.ustawienia(t.temat, t.ustTematu || u.temat))]);
+          if (x) { Tematy.przygotuj(x, t.temat); if (t.ustTematu) x.ustTematu = Util.kopia(t.ustTematu); }
         } else if (t.przestrzen) x = nowe(Przestrzen.generuj({ rodzaje: [t.rodzaj.replace(/^pr-/, '')], trudnosc: u.przestrzen.trudnosc, liczba: u.przestrzen.liczba }));
         else if (t.pisemne) x = nowe(Pisemne.generuj(Object.assign({}, u.pisemne, { dzialania: [t.typ] })), function (z) { return !!z.przekroczenie === !!t.przekroczenie; });
         else if (t.zagadka) x = nowe(Zagadki.generuj(Generator.ustawieniaZagadek(u)).filter(function (z) { return z.rodzaj === t.rodzaj; }));
@@ -317,6 +318,7 @@
     if (s.pisemne) { punktyRanking = punkty; maxRanking = max; }   // działania pisemne: wszystkie zadania liczą się do procentu
     if (s.temat) { punktyRanking = punkty; maxRanking = max; }   // tematy z klas 1–3 (tematy.js): tak samo
     if (s.przestrzen) { punktyRanking = punkty; maxRanking = max; }   // myślenie przestrzenne: tak samo
+    if (s.rozgrzewka) { punktyRanking = punkty; maxRanking = max; }   // codzienna rozgrzewka (rozgrzewka.js): tak samo
     var u = s.ustawienia;
     var tablica = Session.kategoriaTablicy(s);
     var zakresy = s.przestrzen && window.Przestrzen ? Przestrzen.opisUstawien(u.przestrzen) : s.pisemne && window.Pisemne ? Pisemne.opisUstawien(u.pisemne) : u.dzialania.map(function (op) {
@@ -325,6 +327,7 @@
       return (op === 'dodawanie' ? '+' : '−') + ' do ' + u[op].zakres + (u[op].przekroczenie ? ' z przekr.' : ' bez przekr.');
     }).join('; ');
     if (s.temat && window.Tematy) zakresy = Tematy.opisUstawien(u.temat);
+    if (s.rozgrzewka) zakresy = 'codzienna rozgrzewka';
     return {
       id: s.id,
       imie: s.imie,
@@ -336,7 +339,7 @@
       liczbowe: Session.liczbowe(s),
       tekstowe: Session.ileTekstowych(s),
       zagadki: Session.ileZagadek(s),
-      typZagadek: Session.ileZagadek(s) ? u.zagadki : null,
+      typZagadek: Session.ileZagadek(s) && !s.rozgrzewka ? u.zagadki : null,
       punkty: punkty,
       max: max,
       procent: Scoring.procent(punkty, max),
@@ -346,8 +349,9 @@
       pisemne: s.pisemne || undefined,   // działania pisemne (osobny tryb) – bez tablicy wyników
       temat: s.temat || undefined,       // temat z klas 1–3 (osobny tryb, tematy.js) – bez tablicy wyników
       przestrzen: s.przestrzen || undefined,   // myślenie przestrzenne (osobny tryb) – bez tablicy wyników
-      tablica: s.duza || s.pisemne || s.przestrzen || s.temat ? null : tablica,              // 20, 30 albo null (bez tablicy)
-      standard: !s.duza && !s.pisemne && !s.przestrzen && !s.temat && tablica !== null,
+      rozgrzewka: s.rozgrzewka || undefined,   // codzienna rozgrzewka (zadania z różnych działów) – bez tablicy wyników
+      tablica: s.duza || s.pisemne || s.przestrzen || s.temat || s.rozgrzewka ? null : tablica,              // 20, 30 albo null (bez tablicy)
+      standard: !s.duza && !s.pisemne && !s.przestrzen && !s.temat && !s.rozgrzewka && tablica !== null,
       // ranking liczy tylko zadania liczbowe i tekstowe – zagadki tylko do gwiazdek
       punktyRanking: punktyRanking,
       maxRanking: maxRanking,

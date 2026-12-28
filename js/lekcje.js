@@ -1322,10 +1322,10 @@
   });
 
   // ============ TERMOMETR (termometr.js rysuje scenę „tm-termo”) ============
-  // Bez liczb ujemnych: pod zerem podpisy są niebieskie i bez minusa, w treści – „stopnie mrozu”.
+  // Najpierw słowami: pod zerem podpisy są niebieskie i bez minusa, w treści – „stopnie mrozu”. Znak minus (−3 °C) wprowadza lekcja „tr-minus”.
 
-  var TER1 = { od: 0, do: 20, krok: 1, co: 5 }, TER2 = { od: 0, do: 40, krok: 2, co: 10 }, TERM = { od: -10, do: 10, krok: 1, co: 5 };
-  function ter(skala, o) { var s = sc('tm-termo', { od: skala.od, do: skala.do, krok: skala.krok, co: skala.co, t: null }); if (o) for (var x in o) s[x] = o[x]; return s; }
+  var TER1 = { od: 0, do: 20, krok: 1, co: 5 }, TER2 = { od: 0, do: 40, krok: 2, co: 10 }, TERM = { od: -10, do: 10, krok: 1, co: 5 }, TERMM = { od: -10, do: 10, krok: 1, co: 5, minus: true };
+  function ter(skala, o) { var s = sc('tm-termo', { od: skala.od, do: skala.do, krok: skala.krok, co: skala.co, t: null }); if (skala.minus) s.minus = true; if (o) for (var x in o) s[x] = o[x]; return s; }
   function terKilka(skala, lista) { return sc('tm-termo', { skala: 1.2, lista: lista.map(function (o) { var s = ter(skala, o); delete s.typ; return s; }) }); }
   // skoki co jedną kreskę od z do na (łuki przy rurce)
   function terSkoki(skala, z, na) { var t = [], kr = na > z ? skala.krok : -skala.krok; for (var v = z; v !== na; v += kr) t.push({ z: v, na: v + kr }); return t; }
@@ -1408,6 +1408,42 @@
       var v;
       do { v = los1(los, 1, 9); } while (v === 5);
       return { zad: 'Ile stopni mrozu pokazuje termometr? ?', odp: v, fakt: true, klucz: 'trm:' + v, rys: ter(TERM, { t: -v }) };
+    }
+  });
+
+  lekcja({
+    id: 'tr-minus', dzial: 'termometr', kl: 3, nazwa: 'Znak minus: −3\u00a0°C', krotko: 'Minus znaczy: pod zerem.',
+    regula: 'Minus przed liczbą znaczy: pod zerem. −3 °C to 3 stopnie mrozu. Im większa liczba po minusie, tym niżej i tym zimniej.',
+    obrazek: function () { return ter(TERMM, { t: -3, skoki: terSkoki(TERMM, 0, -3), znaki: [{ v: -3, et: '−3 °C' }] }); },
+    kroki: function () {
+      return [
+        K('poco', 'W prognozie pogody zimą zobaczysz czasem taki zapis: −4 °C. Kreska przed liczbą to znak minus. Mówi, że temperatura jest PONIŻEJ zera.',
+          terKilka(TERMM, [{ t: 4, pod: '4 °C' }, { t: -4, pod: '−4 °C' }])),
+        K('pokaz', 'Znaczek °C czytamy „stopni Celsjusza”. To jednostka temperatury – tak jak cm to jednostka długości. 7 °C to 7 stopni.',
+          ter(TERMM, { t: 7, znaki: [{ v: 7, et: '7 °C' }] })),
+        K('pokaz', 'Ten czubek jest 3 kreski pod zerem. Możesz powiedzieć „3 stopnie mrozu” albo „minus 3 stopnie”. To ta sama temperatura, tylko inaczej zapisana.',
+          ter(TERMM, { t: -3, skoki: terSkoki(TERMM, 0, -3), znaki: [{ v: -3, et: '−3 °C' }] }), ['3 stopnie mrozu to −3 °C']),
+        K('pokaz', 'Policzmy w dół, przez zero: 2, 1, 0, a dalej −1, −2, −3. Po zerze liczenie się nie kończy – pojawia się minus i jest coraz zimniej.',
+          ter(TERMM, { t: 2, skoki: terSkoki(TERMM, 2, -3), znaki: [{ v: 2, et: 'start', kol: '#2e7d4f' }, { v: -3, et: 'meta' }] }), ['2, 1, 0, −1, −2, −3']),
+        K('zapis', 'Jak zapisać temperaturę? Częsty błąd: zgubić minus. 6 °C i −6 °C to zupełnie inna pogoda!', null, ['nad zerem: 6 °C', 'zero: 0 °C', 'pod zerem: −6 °C']),
+        P('zrob', 'Jaką temperaturę pokazuje termometr?', ter(TERMM, { t: -7 }), [], '−7 °C', wyb(['−7 °C', '7 °C', '−3 °C'], { poDobrej: 'Brawo! Czubek jest 7 kresek pod zerem: −7 °C, czyli 7 stopni mrozu.' })),
+        K('pokaz', 'Pułapka! 8 to więcej niż 3. Ale −8 °C leży na termometrze NIŻEJ niż −3 °C. Dlatego −8 °C to większy mróz – jest zimniej.',
+          ter(TERMM, { znaki: [{ v: 0, et: 'zero', kol: '#2e7d4f' }, { v: -3, et: '−3 °C' }, { v: -8, et: '−8 °C' }] })),
+        P('zrob', 'W Zakopanem jest −9 °C, a w Gdańsku −2 °C. Gdzie jest zimniej?', ter(TERMM, { znaki: [{ v: -2, et: 'Gdańsk' }, { v: -9, et: 'Zakop.' }] }), [], 'w Zakopanem',
+          wyb(['w Zakopanem', 'w Gdańsku'], { staly: true, poDobrej: 'Tak! −9 °C jest niżej na termometrze niż −2 °C, więc w Zakopanem jest zimniej.' })),
+        P('zrob', 'Wieczorem były 2 °C. W nocy ochłodziło się o 5 stopni. Skacz po kreskach w dół od 2. Ile stopni było w nocy?', ter(TERMM, { t: 2, znaki: [{ v: 2, et: 'wiecz.' }] }), [], '−3 °C',
+          wyb(['−3 °C', '3 °C', '7 °C'], { poDobrej: 'Brawo! 2 stopnie do zera i jeszcze 3 pod zero: −3 °C.' }))
+      ];
+    },
+    proba: function (los) {
+      var v, a;
+      if (los() < 0.5) {
+        v = los1(los, 1, 9);
+        return { zad: 'Termometr pokazuje −? °C', odp: v, fakt: true, klucz: 'trn:' + v, rys: ter(TERMM, { t: -v }) };
+      }
+      a = los1(los, 1, 6); v = los1(los, 1, 8);
+      return { zad: 'Wieczorem termometr pokazywał ' + a + ' °C. W nocy ochłodziło się o ' + terStopnie(a + v) + '. W nocy było −? °C', odp: v, dzialanie: (a + v) + ' − ' + a,
+        rys: ter(TERMM, { t: a, znaki: [{ v: a, et: 'wiecz.' }] }) };
     }
   });
 
@@ -2001,9 +2037,9 @@
 
   function tekstZLiczbami(kont, t) {
     kont.innerHTML = '';
-    String(t).split(/(\d+|\?)/).forEach(function (cz) {
+    String(t).replace(/ °C/g, '\u00a0°C').split(/(−?\d+|\?)/).forEach(function (cz) {   // „−3” (temperatura) razem z minusem
       if (!cz) return;
-      if (/^\d+$/.test(cz) || cz === '?') kont.appendChild(el('b', { text: cz }));
+      if (/^−?\d+$/.test(cz) || cz === '?') kont.appendChild(el('b', { text: cz }));
       else kont.appendChild(document.createTextNode(cz));
     });
   }
@@ -2154,7 +2190,8 @@
     } else if (k.proba) {
       var z = el('div', { class: 'lk-proba' }), roz = st.rozw[st.nr];
       var ip = k.proba.zad.lastIndexOf('?');   // pole wpisu w miejscu ostatniego „?” (w treści pytania też bywa „?”)
-      [k.proba.zad.slice(0, ip), k.proba.zad.slice(ip + 1)].forEach(function (cz, j) {
+      var minus = /−$/.test(k.proba.zad.slice(0, ip));   // „−?”: minus stoi zawsze tuż przed okienkiem, w tym samym wierszu
+      [k.proba.zad.slice(0, minus ? ip - 1 : ip), k.proba.zad.slice(ip + 1)].forEach(function (cz, j) {
         if (j > 0) {
           var inp = el('input', { type: 'text', class: 'odp lk-odp', maxlength: '5', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Twoja odpowiedź' });
           if (roz) { inp.value = String(k.proba.odp); inp.disabled = true; inp.classList.add(roz === 'ok' ? 'dobrze' : 'pokazane'); }
@@ -2162,7 +2199,7 @@
           inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); });
           // „Dalej” na klawiaturze ekranowej zdejmuje fokus z pola – wtedy też sprawdzamy
           inp.addEventListener('blur', function () { if (inp.value !== '' && L.stan) setTimeout(function () { sprawdz(inp); }, 0); });
-          z.appendChild(inp);
+          z.appendChild(minus ? el('span', { class: 'lk-minus-pole' }, [el('span', { text: '−' }), inp]) : inp);
         }
         // liczba i jednostka razem w wierszu („2 l”, „50 zł”)
         if (cz) z.appendChild(el('span', { text: cz.replace(/(\d) (zł|gr|km|cm|mm|ml|kg|dag|[mlgt])(?![a-ząćęłńóśźż])/g, '$1\u00a0$2') }));
@@ -2255,6 +2292,9 @@
       else if (!s.ukonczone[st.l.id]) s.obejrzane[st.l.id] = dzis();   // zrobionej lekcji nie cofamy do obejrzanej
       if (s.wznow && s.wznow.id === st.l.id) delete s.wznow;
     });
+    // seria dni i odznaki (js/odznaki.js)
+    var nowe = L.dziecko && window.Odznaki ? Odznaki.poAktywnosci(L.dziecko) : [];
+    if (nowe.length) { st.info[st.nr].tekst = info += ' 🏅 ' + (nowe.length > 1 ? 'Nowe odznaki: ' : 'Nowa odznaka: ') + nowe.map(function (o) { return '„' + o.nazwa + '”'; }).join(', ') + '!'; odp.textContent = info; }
     if (window.Sounds && Sounds.fanfara) Sounds.fanfara();
     if (window.Confetti && st.okno.getBoundingClientRect().width) Confetti(null, null, 120);
   }

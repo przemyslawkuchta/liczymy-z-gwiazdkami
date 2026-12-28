@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/mistrz.css">
   <link rel="stylesheet" href="css/podstawa.css">
   <link rel="stylesheet" href="css/klasy.css">
+  <link rel="stylesheet" href="css/odznaki.css">
 </head>
 <body>
 
@@ -54,6 +55,7 @@
     <div class="karta karta-co">
       <h2>Co dziś robimy<span id="co-dla" class="co-dla"></span>?</h2>
       <p id="co-info" class="co-info" hidden></p>
+      <div id="rozgrzewka-box" class="rozg-box"></div>
       <div class="przyciski-dol dzialy">
         <button id="btn-zadania" type="button" class="btn btn-dzial-glowny">
           <span class="ikona-dzialan" aria-hidden="true"><span>+</span><span>−</span><span>×</span><span>:</span></span>
@@ -311,6 +313,7 @@
       </div>
       <p id="pods-tablica" class="pods-tablica"></p>
     </div>
+    <div id="pods-odznaki" class="pods-odznaki"></div>
     <div class="pods-uwagi">
       <div class="karta pods-dobrze">
         <h2>👍 Co poszło dobrze</h2>
@@ -392,6 +395,15 @@
     </div>
     <p class="drobny galeria-wstep">Kliknij sposób, żeby zobaczyć go krok po kroku. Tu można oglądać do woli – nie ma punktów. 🙂</p>
     <div id="galeria-tresc"></div>
+  </section>
+
+  <!-- ================= ODZNAKI I SERIA DNI (odznaki.js) ================= -->
+  <section id="ekran-odznaki" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" id="odznaki-wroc">← Wróć</button>
+      <h1>🏅 Odznaki: <span id="odznaki-imie"></span></h1>
+    </div>
+    <div id="odznaki-tresc"></div>
   </section>
 
   <!-- ================= POSTĘPY (wykres) ================= -->
@@ -657,6 +669,9 @@
   <script src="js/lekcje.js"></script>
   <script src="js/lekcje-dzialy.js"></script>
   <script src="js/mistrz.js"></script>
+  <script src="js/odznaki-rysunki.js"></script>
+  <script src="js/odznaki.js"></script>
+  <script src="js/rozgrzewka.js"></script>
   <script src="js/offline.js"></script>
   <script src="js/licznik.js"></script>
 </body>

@@ -1029,11 +1029,12 @@
     if (window.Termometr) {
       grupa('Tematy: 🌡️ termometr (js/termometr.js)');
       var TRt = Termometr;
+      var SLOWNE = ['tr-odczyt', 'tr-ustaw', 'tr-mroz', 'tr-porownaj', 'tr-zmiana'], ZE_ZNAKIEM = ['tr-minus', 'tr-zero'];   // mróz słowami / ze znakiem minus
       var bezMinusa = function (s, co) { ok(!/[−-]\s?\d/.test(String(s)), (co || '') + ': liczba ujemna w treści – ' + s); };
 
       test('termometr: odpowiedzi poprawne, temperatury na kreskach skali, mróz tylko słowami', function () {
         [1, 2, 3].forEach(function (poz) {
-          Object.keys(T.def('termometr').rodzaje).forEach(function (r) {
+          SLOWNE.forEach(function (r) {
             wiele('termometr', poz, r, 80).forEach(function (t) {
               var s = t.s;
               bezMinusa(t.polecenie, t.klucz); bezMinusa(t.mowa, t.klucz); bezMinusa(t.polecenieDruk || '', t.klucz);
@@ -1071,7 +1072,7 @@
 
       test('termometr: karty, podpowiedzi krok po kroku z rysunkiem, wynik w sesji', function () {
         [1, 2, 3].forEach(function (poz) {
-          var s = Session.nowa('Test', ustTematu('termometr', { poziom: poz, liczba: 12 }));
+          var s = Session.nowa('Test', ustTematu('termometr', { poziom: poz, liczba: 12, rodzaje: SLOWNE }));
           rowne(s.zadania.length, 12);
           s.zadania.forEach(function (t, nr) {
             var k = Zagadki.karta(t, nr);
@@ -1115,6 +1116,66 @@
         var svg = TRt.rys({ od: -10, do: 10, krok: 1, co: 5, t: -3 }).svg;
         ok(svg.indexOf('mróz') >= 0 && svg.indexOf('ciepło') >= 0, 'pola „mróz” i „ciepło” podpisane słowami');
         ok(!/>-\d/.test(svg), 'pod zerem podpisy bez minusa');
+      });
+
+      test('termometr ze znakiem minus: odpowiedzi, skala i trzy różne propozycje', function () {
+        rowne([TRt.stC(-3), TRt.stC(0), TRt.stC(12)], ['−3\u00a0°C', '0\u00a0°C', '12\u00a0°C']);
+        rowne([TRt.glosC(-1), TRt.glosC(-3), TRt.glosC(-12)], ['minus 1 stopień', 'minus 3 stopnie', 'minus 12 stopni']);
+        rowne(Podpowiedzi.mowa('−3 °C to 3 stopnie mrozu'), 'minus 3 stopnie to 3 stopnie mrozu', 'czytanie na głos');
+        var ujemne = 0;
+        [1, 2, 3].forEach(function (poz) {
+          ZE_ZNAKIEM.forEach(function (r) {
+            wiele('termometr', poz, r, 150).forEach(function (t) {
+              var s = t.s, d = t.wart ? t.wart[t.pola[0].odp] : t.pola[0].odp;
+              ok(s.minus && s.od < 0, 'skala z minusem');
+              ok(s.krok === (poz === 1 ? 1 : poz === 2 ? 2 : s.krok), 'krok skali poziomu');
+              ok(!/[-−] |-\d|undefined|NaN/.test(t.polecenie + t.mowa), t.polecenie);
+              ok(!/−/.test(t.mowa), 'na głos „minus” słowem: ' + t.mowa);
+              if (t.wart) {
+                rowne(t.wart.length, 3, t.klucz + ': trzy odpowiedzi');
+                rowne(t.wart.filter(function (v, j) { return t.wart.indexOf(v) === j; }).length, 3, t.klucz + ': różne odpowiedzi ' + t.wart);
+                ok(t.pola[0].odp >= 0, 'dobra jest na liście');
+                if (d < 0) ujemne++;
+              }
+              var wSkali = [t.v, t.a, t.e, d].filter(function (v) { return v != null; });
+              if (t.wariant !== 'roznica') ok(wSkali.every(function (v) { return v >= s.od && v <= s.do && v % s.krok === 0; }), t.klucz + ': na kresce');
+              if (t.wariant === 'czytaj') { rowne(d, t.v); ok(t.wart.indexOf(-t.v) >= 0, 'pułapka: zgubiony minus'); }
+              if (t.wariant === 'ustaw') { rowne(d, t.v); ok(t.polecenie.indexOf(TRt.stC(t.v)) > 0, t.polecenie); }
+              if (t.wariant === 'naj') { rowne(d, Math[t.naj < 0 ? 'min' : 'max'].apply(null, t.wart)); ok(t.wart.filter(function (v) { return v < 0; }).length >= 2, 'co najmniej dwie pod zerem'); }
+              if (t.wariant === 'dalej') { rowne(d, t.ciag[3] + (t.dol ? -s.krok : s.krok), 'następna w ciągu'); if (t.dol) ok(t.ciag[0] > 0 && d < 0, 'liczenie w dół przechodzi przez zero: ' + t.ciag); }
+              if (t.wariant === 'spadek') { rowne(d, t.a - t.d); ok(t.a > 0 && d < 0, 'ze słońca w mróz'); }
+              if (t.wariant === 'wzrost') { rowne(d, t.a + t.d); ok(t.a < 0, 'zaczyna się pod zerem'); }
+              if (t.wariant === 'roznica') { rowne(d, t.e - t.a); ok(t.a < 0 && d > 0, 'różnica bez minusa'); }
+            });
+          });
+        });
+        ok(ujemne > 300, 'dużo odpowiedzi z minusem: ' + ujemne);
+      });
+
+      test('termometr ze znakiem minus: karty, podpowiedzi, wydruk i klucz', function () {
+        [1, 2, 3].forEach(function (poz) {
+          var s = Session.nowa('Test', ustTematu('termometr', { poziom: poz, liczba: 12, rodzaje: ZE_ZNAKIEM }));
+          s.zadania.forEach(function (t, nr) {
+            var k = Zagadki.karta(t, nr);
+            rowne(k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.tr-klik') ? 1 : 0), 1, t.klucz + ': jedno miejsce na odpowiedź');
+            ok(/>−\d/.test(k.querySelector('svg').innerHTML), 'podpisy pod zerem mają minus');
+            bezBledow(k.innerHTML, t.klucz); bezBledow(T.odpowiedzTekst(t), t.klucz);
+            var hp = Zagadki.podpowiedz(s, nr);
+            ok(hp.kroki.length >= 3, t.klucz + ': co najmniej 3 kroki');
+            hp.kroki.forEach(function (x) {
+              ok(x.tekst.length > 20, x.tekst); bezBledow(x.tekst, t.klucz); ok(!/-\d/.test(x.tekst), 'prawdziwy minus: ' + x.tekst);
+              x.zapis.forEach(function (z) { bezBledow(z, t.klucz); });
+              if (x.rys) bezBledow(PodpRysuj.svg(x.rys), t.klucz);
+            });
+          });
+          s.zadania.forEach(function (t, nr) { rozwiaz(s, nr); });
+          ok(Session.sprawdz(s).koniec, 'poziom ' + poz + ': wszystko dobrze – koniec');
+        });
+        var ark = Druk.przygotuj(ustTematu('termometr', { liczba: 9, poziom: 2, rodzaje: ['tr-minus'] }), { numer: 3 }), kont = document.createElement('div');
+        Druk.zbuduj(kont, ark, { klucz: true, tytul: 'Test' });
+        rowne(kont.querySelector('.kartka').querySelectorAll('.tr-svg').length, 9, 'na kartce 9 termometrów');
+        ok(/Zamaluj słupek do: −?\d+/.test(kont.querySelector('.kartka').textContent), 'polecenie na kartkę');
+        rowne([Klasy.temat({ klasa: 2 }, 'termometr').rodzaje.indexOf('tr-zero') < 0, Klasy.temat({ klasa: 3 }, 'termometr').rodzaje.indexOf('tr-zero') >= 0], [true, true], 'liczenie przez zero od klasy 3');
       });
 
       test('termometr – słupek: dotknięcie wybiera kreskę, przyciski ▲ ▼, klucz ze słupkiem', function () {

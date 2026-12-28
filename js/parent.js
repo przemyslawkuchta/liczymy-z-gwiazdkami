@@ -78,6 +78,7 @@
   }
 
   function opisZadan(h) {
+    if (h.rozgrzewka) return '☀️ ' + h.max + ' – rozgrzewka';
     if (h.duza) return '🧩 ' + h.max + ' pól';
     if (h.pisemne) return '✏️ ' + h.max + ' pisemnie';
     if (h.temat && window.Tematy) return Tematy.opisWpisu(h);
@@ -141,6 +142,7 @@
     kont.appendChild(el('h2', { class: 'panel-imie', text: imie }));
 
     if (window.Klasy) kont.appendChild(Klasy.kartaPanelu(imie, renderDzieci));
+    if (window.Odznaki) kont.appendChild(Odznaki.kartaPanelu(imie));
 
     // słabe punkty
     var lista = Slabe.lista(imie);
@@ -184,23 +186,26 @@
 
     // inne trudności z ostatnich sesji (zadania z treścią i zagadki – nie trafiają do losowania)
     var hist = historiaDziecka(imie);
-    var ost = hist.slice(-10), tx = { n: 0, zle: 0 }, zg = {};
+    var ost = hist.slice(-10), tx = { n: 0, zle: 0 }, zg = {}, dz = {};
     ost.forEach(function (h) {
       (h.zadania || []).forEach(function (z) {
         if (z.tx) { tx.n++; if (z.p || z.h) tx.zle++; }
         if (z.pol) { var qd = zg[z.zg] || (zg[z.zg] = { n: 0, zle: 0, pola: true }); qd.n += z.pol; qd.zle += z.pol - (z.odRazu || 0); return; }
+        // zadania z działów (zegar, termometr…, także z rozgrzewki) – razem dla całego działu
+        if (z.zg && window.Tematy && Tematy.jest(z.typ)) { var qt = dz[z.typ] || (dz[z.typ] = { n: 0, zle: 0 }); qt.n++; if (z.p || z.h) qt.zle++; return; }
         if (z.zg) { var q = zg[z.zg] || (zg[z.zg] = { n: 0, zle: 0 }); q.n++; if (z.p || z.h) q.zle++; }
       });
     });
     var inne = [];
     if (tx.n) inne.push('Zadania z treścią: ' + (tx.n - tx.zle) + ' z ' + tx.n + ' za pierwszym razem bez podpowiedzi.');
+    Object.keys(dz).forEach(function (id) { inne.push(Tematy.def(id).ikona + ' ' + Tematy.def(id).nazwa + ': ' + (dz[id].n - dz[id].zle) + ' z ' + dz[id].n + ' za pierwszym razem bez podpowiedzi.'); });
     Object.keys(zg).forEach(function (r) {
       if (zg[r].pola) inne.push('Wielkie wyzwanie – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' pól od razu dobrze.');
       else if (/^p-/.test(r)) inne.push(Zagadki.NAZWY[r] + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' za pierwszym razem bez podpowiedzi.');
       else inne.push('Wyzwania – ' + Zagadki.NAZWY[r].toLowerCase() + ': ' + (zg[r].n - zg[r].zle) + ' z ' + zg[r].n + ' za pierwszym razem bez podpowiedzi.');
     });
     if (inne.length) {
-      kont.appendChild(el('div', { class: 'karta' }, [el('h2', { text: '📖 Zadania z treścią i wyzwania (liczba ostatnich sesji: ' + ost.length + ')' }),
+      kont.appendChild(el('div', { class: 'karta' }, [el('h2', { text: '📖 Zadania z treścią, działy i wyzwania (liczba ostatnich sesji: ' + ost.length + ')' }),
         el('ul', {}, inne.map(function (x) { return el('li', { text: x }); }))]));
     }
 

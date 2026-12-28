@@ -121,6 +121,8 @@
         });
         if (ist.lekcje.obejrzane && ist.lekcje.ukonczone) Object.keys(ist.lekcje.ukonczone).forEach(function (k) { delete ist.lekcje.obejrzane[k]; });
       }
+      // seria dni i odznaki (js/odznaki.js): suma; przy odznakach zostaje wcześniejsza data
+      if (ist && window.Odznaki) Odznaki.scal(ist, d);
       // Mistrz tabliczki (js/mistrz.js): dla każdego iloczynu wygrywa nowszy wpis (pole d), przy remisie – więcej odpowiedzi
       if (ist && d.mistrz && d.mistrz.f) {
         ist.mistrz = ist.mistrz || {};

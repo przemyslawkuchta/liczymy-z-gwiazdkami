@@ -1,0 +1,70 @@
+/* odznaki.css – codzienna rozgrzewka, seria dni i odznaki (js/rozgrzewka.js, js/odznaki.js). */
+
+/* ---------- przycisk rozgrzewki na ekranie startowym ---------- */
+.rozg-box { margin: 10px 0 16px; }
+.rozg-btn { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; padding: 14px 20px; border-width: 3px; border-color: #f0a500; border-radius: 18px; background: #fff3c4; color: #5a3d00; text-align: left; }
+.rozg-btn:hover:not(:disabled) { border-color: #c98500; background: #ffecaa; }
+.rozg-ikona { font-size: 2.3rem; line-height: 1; }
+.rozg-tekst { display: flex; flex-direction: column; min-width: 0; }
+.rozg-tekst b { font-size: 1.35rem; line-height: 1.25; }
+.rozg-tekst small { font-size: 1rem; font-weight: 500; }
+.rozg-btn.rozg-zrobiona { background: #eaf7ea; border-color: #4c9a5e; color: #1f5a2c; }
+.od-paski { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.od-pasek { min-height: 48px; padding: 8px 16px; font-size: 1.05rem; background: #fff; }
+.od-pasek.od-dzis { background: #fff0e0; border-color: #ef7d17; color: #7a3a00; }
+.bez-imienia .rozg-btn { opacity: .6; }
+
+/* ---------- rozgrzewka na ekranie zadań: bloki działów ---------- */
+.rozg-dzialy { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px 18px; align-items: start; }
+@media (min-width: 760px) { .rozg-dzialy[data-ile="2"], .rozg-dzialy[data-ile="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rozg-dzialy > .lista-zadan.rozg-blok { grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
+.rozg-dzialy > .rozg-blok > .zadanie { grid-column: 1 / -1 !important; }
+.rozg-gora { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; margin-top: 14px; min-height: 52px; }
+.rozg-dzial { margin: 0; font-size: 1.25rem; color: var(--glowny-ciemny); }
+.rozg-gora .zagadki-instrukcja { margin: 0; grid-column: 1 / -1; flex-direction: column; align-items: flex-start; }
+.rozg-gora .zagadki-instrukcja p { font-size: 1.05rem; line-height: 1.4; }
+.rozg-gora .zagadki-instrukcja.zwinieta:not(.rozwinieta) { grid-column: auto; padding: 0; border: 0; background: none; }
+.zagadki-instrukcja.zwinieta:not(.rozwinieta) > :not(.btn-instrukcja) { display: none; }
+.zagadki-instrukcja.zwinieta:not(.rozwinieta) .btn-instrukcja { display: inline-flex; min-height: 44px; font-size: .95rem; }
+
+/* ---------- odznaki ---------- */
+.od-rzad { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; }
+.od-odznaka { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.od-odznaka b { font-size: 1.05rem; line-height: 1.25; }
+.od-odznaka small { font-size: .95rem; line-height: 1.3; color: #46506a; }
+.od-rys { display: block; width: 112px; }
+.od-svg { display: block; width: 100%; height: auto; }
+.od-brak .od-svg { filter: grayscale(1); opacity: .38; }
+.od-odznaka .od-kiedy { color: #1f5a2c; font-weight: 700; }
+.od-postep { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; }
+.od-tor { display: block; width: 100px; height: 9px; border-radius: 5px; background: #e2e6ef; overflow: hidden; }
+.od-tor > span { display: block; height: 100%; border-radius: 5px; background: #f0a500; }
+.od-licznik { font-size: 1.15rem; font-weight: 700; text-align: center; margin: 4px 0 16px; }
+.od-swieza { background: #fff7dc; border-radius: 16px; box-shadow: 0 0 0 3px #f0c54a; }
+.od-nowe { text-align: center; background: #fff7dc; border: 3px solid #f0c54a; }
+.od-nowe .od-rzad { display: flex; flex-wrap: wrap; justify-content: center; }
+.od-nowe .od-odznaka { width: 170px; }
+.od-nowe .od-rys { animation: od-wejscie .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes od-wejscie { from { transform: scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .od-nowe .od-rys { animation: none; } }
+.pods-odznaki .od-paski { justify-content: center; margin: 0 0 18px; }
+
+/* ---------- ostatnie 14 dni ---------- */
+.od-dni { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; max-width: 760px; margin: 0 0 10px; }
+.od-dzien { display: flex; flex-direction: column; align-items: center; padding: 5px 0; border-radius: 10px; background: #f1f3f8; border: 2px solid transparent; }
+.od-dzien small { font-size: .85rem; color: #46506a; line-height: 1.2; }
+.od-dzien b { font-size: 1.35rem; line-height: 1.15; color: #9aa3b5; }
+.od-dzien.od-byl { background: #fff0c2; }
+.od-dzien.od-byl b { color: #e08a00; }
+.od-dzien.od-teraz { border-color: var(--glowny); }
+
+@media (max-width: 700px) {
+  .rozg-btn { padding: 12px 14px; gap: 12px; }
+  .rozg-ikona { font-size: 2rem; }
+  .rozg-tekst b { font-size: 1.2rem; }
+  .od-pasek { flex: 1 1 auto; font-size: 1rem; padding: 8px 10px; }
+  .od-dni { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .od-rzad { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 10px; }
+  .od-rys { width: 96px; }
+  .od-nowe .od-odznaka { width: 128px; }
+}

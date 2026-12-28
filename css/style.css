@@ -1563,6 +1563,13 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .tr-opcje-3 { grid-template-columns: repeat(3, 1fr); max-width: 260px; }
 .tr-opcje .opcja.tm-opcja { font-size: 1.05rem; min-height: 44px; }
 .tr-opcje-3 .opcja.tm-opcja { font-size: 1.4rem; font-weight: 800; }
+.tr-opcje-c { max-width: 330px; }
+.tr-opcje-c .opcja.tm-opcja { font-size: 1.15rem; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+.lk-minus-pole { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+/* ciąg temperatur „2°, 1°, 0°, −1°, ?” – liczymy w dół przez zero */
+.tr-ciag { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.tr-ciag span { min-width: 2.5em; padding: 4px 4px; text-align: center; font-size: 1.15rem; font-weight: 800; border: 2px solid #c9d6ea; border-radius: 10px; background: #f7faff; white-space: nowrap; }
+.tr-ciag .tr-ciag-nast { border: 2px dashed var(--glowny); color: var(--glowny); background: #fff; }
 .kartka .dr-zagadki.dr-temat-termometr { grid-template-columns: repeat(3, 1fr); }
 /* na kartce wszystkie termometry tej samej wysokości (szerokość z proporcji rysunku); karta zadania ma zoom ok. .56,
    więc 78mm daje na papierze ok. 44 mm – cyfry na skali muszą być czytelne */
@@ -1570,6 +1577,8 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .kartka .tr-uchwyt { display: none; }
 .kartka .tr-st { font-size: 1.1rem; }
 .kartka .tr-opcje .opcja.tm-opcja { font-size: .9rem; min-height: 0; }
+.kartka .tr-ciag span { border: 1.5px solid #8a93a6; background: #fff; font-size: .95rem; padding: 1px 2px; }
+.kartka .tr-ciag { margin: 0 0 2px; gap: 3px; }
 .kartka .tr-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* ================= TELEFON =================
@@ -1663,7 +1672,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .podp-narracja { flex-wrap: wrap; justify-content: center; padding: 10px 12px; }
   .podp-narracja p { flex: 1 1 100%; }
   .podp-przyciski, .lk-przyciski { gap: 6px; }
-  .podp-przyciski .btn, .lk-przyciski .btn { padding: 8px 6px; font-size: 1rem; white-space: nowrap; }
+  .podp-przyciski .btn, .lk-przyciski .btn { flex: 1 1 auto; padding: 8px 6px; font-size: 1rem; white-space: nowrap; }   /* szerokość według napisu – „Policzę sam!” jest najdłuższe */
 
   /* tabele: wyniki w dwóch wierszach na wpis zamiast ośmiu kolumn */
   .filtr-poziom, .filtr-liczba { flex-wrap: wrap; gap: 8px; }
@@ -1716,7 +1725,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .dz-znaki { gap: 2px; }
   .dz-znaki .opcja-znak { min-width: 34px; }
   .zagadka.duza .zg-cegla { font-size: 1rem; }
-  .podp-przyciski .btn, .lk-przyciski .btn { font-size: .92rem; }
+  .podp-przyciski .btn, .lk-przyciski .btn { font-size: .92rem; padding: 8px 4px; }
   .odp-zdanie input.odp { width: 2.2em; }
 }
 @media print { body::after { display: none; } }
