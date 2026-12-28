@@ -2012,12 +2012,17 @@
     });
     kroki.forEach(function (k) {
       var g = k.rys && w[kluczSceny(k)];
-      if (g && g.tnij) g.tresc = Math.max(g.tresc, szerokoscTresci(PodpRysuj.svg(k.rys, g.w, g.h)));
+      if (!g) return;
+      var svg = PodpRysuj.svg(k.rys, g.w, g.h);
+      if (g.tnij) g.tresc = Math.max(g.tresc, szerokoscTresci(svg));
+      (g.svgs = g.svgs || []).push(svg);
     });
+    Object.keys(w).forEach(function (key) { w[key].kadr = PodpRysuj.kadr(w[key].svgs || []); delete w[key].svgs; });   // tylko telefon
     return w;
   }
   L.svgSceny = function (rys, g) {
     var svg = PodpRysuj.svg(rys, g && g.w, g && g.h);
+    if (g && g.kadr) return PodpRysuj.wKadrze(svg, g.kadr);
     if (g && g.tnij && g.tresc && g.tresc + 40 < g.w) {
       var cw = Math.max(g.tresc + 40, 420);
       svg = svg.replace(/viewBox="0 0 ([\d.]+) ([\d.]+)"/, function (_, W, H) { return 'viewBox="' + PodpRysuj.pom.n1((W - cw) / 2) + ' 0 ' + PodpRysuj.pom.n1(cw) + ' ' + H + '"'; });

@@ -749,7 +749,7 @@
         });
         var s = Session.nowa('Test', ustTematu('wazenie', { poziom: 1, liczba: 3, rodzaje: ['waz-waga', 'waz-wiedza'] }));
         var t = s.zadania[2], k = Zagadki.karta(t, 2), kat0 = Wz.katZadania(t);
-        ok(k.querySelector('.wz-svg').innerHTML.indexOf('WIEDZA') >= 0, 'sześcian WIEDZA');
+        ok(k.querySelector('.wz-waga-svg').innerHTML.indexOf('WIEDZA') >= 0, 'sześcian WIEDZA');
         ok(!k.querySelector('input.tm-pole').disabled, 'okienko od razu otwarte');
         for (var j = 0; j < 12; j++) d.klik({ target: k.querySelector('.wz-odw[data-g="5000"]') }, t, k);
         rowne(Wz.katZadania(t), kat0, 'szalka ani drgnie');

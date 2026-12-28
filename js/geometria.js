@@ -206,14 +206,14 @@
     var mm = '', cm = '', liczby = '';
     for (var m = 0; m <= 120; m++) {
       var xx = RP + m * MM, h = m % 10 === 0 ? 15 : m % 5 === 0 ? 10 : 6;
-      if (m % 10 === 0) { cm += 'M' + xx + ' 0v' + h; liczby += txt(xx, 34, m / 10, { size: 17, waga: 700 }); }
+      if (m % 10 === 0) { cm += 'M' + xx + ' 0v' + h; liczby += txt(xx, 35, m / 10, { size: 22, waga: 700 }); }
       else mm += 'M' + xx + ' 0v' + h;
     }
     var o = ['<g class="geo-lin' + (klasa ? ' ' + klasa : '') + '" transform="translate(' + x + ',' + y + ')">'];
     o.push('<rect x="0" y="0" width="' + LW + '" height="' + LH + '" rx="5" fill="#fff3b8" fill-opacity=".94" stroke="#b08a10" stroke-width="1.5"/>');
     (zazn || []).forEach(function (v) { o.push('<circle cx="' + (RP + v * CM) + '" cy="26" r="12" fill="' + ZOLTY + '" fill-opacity=".45" stroke="' + ZOLTY + '" stroke-width="2"/>'); });
     o.push('<path d="' + mm + '" stroke="' + TUSZ + '" stroke-width="1"/><path d="' + cm + '" stroke="' + TUSZ + '" stroke-width="1.8"/>');
-    o.push(liczby + txt(RP + 0.5 * CM, 36, 'cm', { size: 11, waga: 500 }));
+    o.push(liczby + txt(RP + 0.5 * CM, 35, 'cm', { size: 15, waga: 500 }));
     o.push('</g>');
     return o.join('');
   };
@@ -222,7 +222,7 @@
     [[o.x1, o.a, zaznA], [o.x2, o.b, zaznB]].forEach(function (k) {
       if (k[2]) out.push('<circle cx="' + k[0] + '" cy="' + o.y + '" r="11" fill="' + ZOLTY + '" fill-opacity=".45"/>');
       out.push('<line x1="' + k[0] + '" y1="' + (o.y - 8) + '" x2="' + k[0] + '" y2="' + (o.y + 8) + '" stroke="' + NIEB + '" stroke-width="2.5"/>');
-      out.push(txt(k[0], o.y - 13, k[1], { size: 17, fill: NIEB }));
+      out.push(txt(k[0], o.y - 13, k[1], { size: 22, fill: NIEB }));
     });
     return out.join('');
   }
@@ -494,7 +494,10 @@
     },
     'g-boki': function (t, i, k) {
       k.appendChild(rys(G.scena({ ksz: t.ksz, w: t.sw, h: t.sh }), 'geo-svg-fig', 'wielokąt'));
-      k.appendChild(wiersz([etyk('Boki:'), T.pole(t, i, 0, { dl: 1, aria: 'liczba boków' }), etyk('Wierzchołki:'), T.pole(t, i, 1, { dl: 1, aria: 'liczba wierzchołków' })]));
+      k.appendChild(wiersz([
+        el('span', { class: 'tm-para' }, [etyk('Boki:'), T.pole(t, i, 0, { dl: 1, aria: 'liczba boków' })]),
+        el('span', { class: 'tm-para' }, [etyk('Wierzchołki:'), T.pole(t, i, 1, { dl: 1, aria: 'liczba wierzchołków' })])
+      ]));
     },
     'g-linijka': function (t, i, k) {
       var dwa = t.odc.length > 1;

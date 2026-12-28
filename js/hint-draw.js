@@ -10,7 +10,10 @@
   var JASNY = { a: '#d9e5fb', b: '#fde2c6', c: '#d3f0de', d: '#ebdcf9', x: '#f9d6d6', g: '#eef1f6' };
   var TUSZ = '#1f2a44';
   var PISMO = "'Segoe Print','Comic Sans MS','Segoe UI',cursive";
-  var MIN_W = 920;
+  // Szerokość płótna: 920 jednostek na komputerze i tablecie, 560 na telefonie – tam płótno ma ok. 300 px,
+  // więc przy 920 cyfry miałyby 4–7 px. Mierzymy przy każdym rysowaniu (telefon można obrócić).
+  var SZEROKIE = 920, WASKIE = 560, MIN_W = SZEROKIE;
+  function dobierzPlotno() { MIN_W = window.matchMedia && window.matchMedia('(max-width: 700px)').matches ? WASKIE : SZEROKIE; }
 
   function n1(x) { return Math.round(x * 10) / 10; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -74,11 +77,12 @@
       if (j.pytanie) dodaj(j.na, '?', 'y', true, j.nowy, 1.2);
       else if (!s.bezLadowan) dodaj(j.na, String(j.na), j.minus ? 'x' : (j.kolor || 'c'), false, j.nowy, 1.2);
     });
-    var rzedy = [[], []];
+    var rzedy = [[], [], []];
     function wolne(rz, x, w) { return rzedy[rz].every(function (p) { return Math.abs(p[0] - x) >= (p[1] + w) / 2 + 6; }); }
     kolejnosc.sort(function (p, q) { return p - q; }).forEach(function (v) {
       var e = wazne[v], x = X(v), w = e.pyt ? 44 : e.t.length * 15 + 6;
-      var rz = wolne(0, x, w) ? 0 : 1;
+      var rz = wolne(0, x, w) ? 0 : wolne(1, x, w) || MIN_W === SZEROKIE ? 1 : 2;   // trzeci rząd tylko na wąskim płótnie
+      if (rz === 2) H = 334;
       rzedy[rz].push([x, w]);
       var yy = y + 46 + rz * 34, cls = e.nowy ? 'pr-pojaw' : '';
       out.push('<circle cx="' + n1(x) + '" cy="' + y + '" r="6" fill="' + KOL[e.kolor] + '"' + (cls ? ' class="' + cls + '"' : '') + opoz(e.nowy ? e.delay : 0) + '/>');
@@ -103,7 +107,7 @@
       var kat = Math.atan2(yy - (yy - 2 * h), x2 - mx);
       out.push(grot(x2, yy, kat, kolor, j.nowy ? 'pr-pojaw' : '', j.nowy ? 1.1 : 0));
       if (j.et === '?') out.push(pytajnik(mx, yy - h - 22, 17, j.nowy ? 'pr-pojaw' : '', j.nowy ? 0.6 : 0));
-      else out.push(tekst(mx, yy - h - 10, j.et, { size: 26, fill: kolor, waga: 700, cls: j.nowy ? 'pr-pojaw' : '', delay: j.nowy ? 0.6 : 0 }));
+      else out.push(tekst(mx, yy - h - 10, j.et, { size: dx < 44 ? 20 : 26, fill: kolor, waga: 700, cls: j.nowy ? 'pr-pojaw' : '', delay: j.nowy ? 0.6 : 0 }));
       if (j.nowy) sciezkaZabki = d;
     });
     if (sciezkaZabki) {
@@ -271,7 +275,7 @@
   // ------------------------------------------------------------------ pasek części (model taśmowy)
 
   function tasma(s) {
-    var x0 = 40, BW = 820, h = 58, y1 = 20, y2 = y1 + h + 30, out = [];
+    var x0 = 40, BW = MIN_W - 100, h = 58, y1 = 20, y2 = y1 + h + 30, out = [];
     var c = s.calosc;
     out.push('<rect x="' + x0 + '" y="' + y1 + '" width="' + BW + '" height="' + h + '" rx="10" fill="' + (c.pyt ? '#fff4c2' : JASNY.a) + '" stroke="' + (c.pyt ? KOL.y : KOL.a) + '" stroke-width="3"' + (c.pyt ? ' stroke-dasharray="9 6"' : '') + '/>');
     if (c.pyt) out.push(pytajnik(x0 + BW / 2, y1 + h / 2, 21));
@@ -296,7 +300,9 @@
 
   function rozklad(s) {
     var tok = s.tokeny, sz = [], suma = 0, out = [];
-    tok.forEach(function (t) { var w = /^\d+$/.test(t) || t === '?' ? t.length * 34 + 34 : 56; sz.push(w); suma += w; });
+    // dwa rozkłady obok siebie (23 + 14): znak szerszy, żeby „3” i „10” z sąsiednich gałązek nie zlały się w „310”
+    var znak = (s.drzewka || []).length > 1 ? 140 : 56;
+    tok.forEach(function (t) { var w = /^\d+$/.test(t) || t === '?' ? t.length * 34 + 34 : znak; sz.push(w); suma += w; });
     var W = Math.max(MIN_W, suma + 40), x = (W - suma) / 2, srodki = [];
     tok.forEach(function (t, i) { srodki.push(x + sz[i] / 2); x += sz[i]; });
     var y = 74;
@@ -338,7 +344,7 @@
   var PALCE_L = [[-62, 30, -52, 92, 40], [-44, -26, -16, 118, 35], [-10, -32, -3, 132, 35], [24, -27, 10, 122, 34], [55, -12, 24, 98, 31]];
 
   function dlonie(s) {
-    var CX = 460, HX = 190, Y = 236, palce = [];
+    var waskie = MIN_W < SZEROKIE, W = waskie ? 820 : MIN_W, CX = W / 2, HX = waskie ? 150 : 190, Y = 236, palce = [];
     PALCE_L.forEach(function (p, i) { palce.push({ x: CX - HX + p[0], y: Y + p[1], kat: p[2], dl: p[3], sz: p[4], nr: i + 1 }); });
     PALCE_L.slice().reverse().forEach(function (p, i) { palce.push({ x: CX + HX - p[0], y: Y + p[1], kat: -p[2], dl: p[3], sz: p[4], nr: 6 + i }); });
 
@@ -391,7 +397,7 @@
       }
     });
     var SKALA = 1.25;   // większe dłonie – czytelniej dla dziecka
-    return { svg: '<g transform="translate(' + CX + ',' + (-14) + ') scale(' + SKALA + ') translate(' + (-CX) + ',0)">' + out.join('') + '</g>', w: MIN_W, h: Math.round((Y + 110) * SKALA) - 14 };
+    return { svg: '<g transform="translate(' + CX + ',' + (-14) + ') scale(' + SKALA + ') translate(' + (-CX) + ',0)">' + out.join('') + '</g>', w: W, h: Math.round((Y + 110) * SKALA) - 14 };
   }
 
   // ------------------------------------------------------------------ wierszyk z gruszką
@@ -405,13 +411,14 @@
   }
 
   function wierszyk(s) {
-    var out = [gruszka(150, 130)], x0 = 270;
+    var waskie = MIN_W < SZEROKIE, out = [gruszka(waskie ? 64 : 150, 130)], x0 = waskie ? 136 : 270, W = MIN_W;
     s.linie.forEach(function (l, i) {
       var y = 72 + i * 70, cls = l.nowy ? 'pr-pojaw' : '';
       out.push(tekst(x0, y, l.t, { size: 42, anchor: 'start', fill: '#23408e', cls: cls }));
       if (l.pyt) out.push(pytajnik(x0 + l.t.length * 22 + 34, y - 14, 24, 'pr-pojaw', 0.8));
+      if (waskie) W = Math.max(W, x0 + l.t.length * 24 + (l.pyt ? 60 : 0));
     });
-    return { svg: out.join(''), w: MIN_W, h: 260 };
+    return { svg: out.join(''), w: W, h: 260 };
   }
 
   // ------------------------------------------------------------------ treść zadania z wyróżnieniami
@@ -445,6 +452,7 @@
 
   // Wymiary sceny (gracz wyrównuje wysokość wszystkich kroków jednej podpowiedzi).
   R.wymiary = function (rys) {
+    dobierzPlotno();
     if (!rys) return { w: MIN_W, h: 0 };
     var cz = czesci(rys), w = MIN_W, h = 0;
     cz.forEach(function (c, i) { w = Math.max(w, c.w); h += c.h + (i ? 16 : 0); });
@@ -454,6 +462,7 @@
   // Pełny element <svg>. minW/minH – żeby rysunek nie zmieniał skali między krokami.
   R.svg = function (rys, minW, minH) {
     if (!rys) return '';
+    dobierzPlotno();
     var cz = czesci(rys), wym = R.wymiary(rys);
     var W = Math.max(wym.w, minW || 0), H = Math.max(wym.h, minH || 0, 120);
     var y = Math.max(0, (H - wym.h) / 2), tresc = '';
@@ -464,6 +473,28 @@
     return '<svg class="pr-svg" viewBox="0 0 ' + n1(W) + ' ' + n1(H) + '" xmlns="http://www.w3.org/2000/svg" role="img">' + tresc + '</svg>';
   };
 
+  // Na telefonie obcinamy puste brzegi wokół rysunku. svgs – wszystkie kroki jednej sceny: kadr obejmuje je razem,
+  // żeby rysunek nie zmieniał skali między krokami. Zwraca viewBox albo null (komputer i tablet – bez zmian).
+  R.kadr = function (svgs) {
+    dobierzPlotno();
+    if (MIN_W === SZEROKIE || !svgs.length || !document.body) return null;
+    var p = document.createElement('div'), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    p.className = 'pr-miara';   // niewidoczne, bez animacji (css/style.css)
+    p.innerHTML = svgs.join('');
+    document.body.appendChild(p);
+    Array.prototype.forEach.call(p.querySelectorAll('.pr-svg'), function (s) {
+      var b = s.getBBox();
+      if (!b.width && !b.height) return;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+    });
+    document.body.removeChild(p);
+    if (x1 <= x0) return null;
+    var w = Math.max(340, x1 - x0 + 20);   // nie węziej niż 340 – krótkie działanie nie może być ogromne
+    return [(x0 + x1 - w) / 2, y0 - 10, w, y1 - y0 + 20].map(n1).join(' ');
+  };
+  R.wKadrze = function (svg, kadr) { return kadr ? svg.replace(/viewBox="[^"]*"/, 'viewBox="' + kadr + '"') : svg; };
+  R.klucz = function (rys) { return rys ? (Array.isArray(rys) ? rys : [rys]).filter(Boolean).map(function (s) { return s.typ; }).join('+') : ''; };
+
   // Teksty widoczne na rysunku (do testów: wynik nie może się na nim pojawić).
   R.tekstyRysunku = function (rys) {
     var s = R.svg(rys), out = [], re = /<(?:text|span)[^>]*>([^<]*)<\/(?:text|span)>/g, m;
@@ -473,7 +504,8 @@
 
   // Etap 4: zagadki dokładają własne sceny (puzzles.js) i korzystają z tych samych pomocników.
   R.dodaj = function (typ, fn) { RYSUJ[typ] = fn; };
-  R.pom = { tekst: tekst, pytajnik: pytajnik, grot: grot, jablko: jablko, n1: n1, esc: esc, opoz: opoz, KOL: KOL, JASNY: JASNY, TUSZ: TUSZ, PISMO: PISMO, MIN_W: MIN_W };
+  R.pom = { tekst: tekst, pytajnik: pytajnik, grot: grot, jablko: jablko, n1: n1, esc: esc, opoz: opoz, KOL: KOL, JASNY: JASNY, TUSZ: TUSZ, PISMO: PISMO };
+  Object.defineProperty(R.pom, 'MIN_W', { get: function () { return MIN_W; } });   // szerokość płótna zależy od ekranu
 
   window.PodpRysuj = R;
 })();

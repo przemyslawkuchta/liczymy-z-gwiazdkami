@@ -93,7 +93,7 @@
     for (var i = 0; i <= o.ile; i++) {
       var v = o.od + i * o.krok, x = X0 + i * dx, gl = i === 0 || i === o.ile || (o.ile === 10 && i === 5);
       out.push('<line x1="' + x + '" y1="' + (y - (gl ? 12 : 8)) + '" x2="' + x + '" y2="' + (y + (gl ? 12 : 8)) + '" stroke="#232a36" stroke-width="' + (gl ? 2.5 : 1.5) + '"/>');
-      if ((gl || o.wszystkie) && v !== o.cel) out.push(txt(x, y + 32, v, { size: o.wszystkie ? 13 : 16, waga: gl ? 700 : 500 }));
+      if ((gl || o.wszystkie) && v !== o.cel) out.push(txt(x, y + 32, v, { size: o.wszystkie ? 14 : 20, waga: gl ? 700 : 500 }));
     }
     (o.skoki || []).forEach(function (s) {
       var xa = X(s.od), xb = X(s.do), xm = (xa + xb) / 2;
@@ -103,7 +103,7 @@
     if (o.cel != null) {
       var xc = X(o.cel);
       out.push('<path d="M' + xc + ' ' + (y - 14) + ' l-8 -16 h16 Z" fill="' + NIEB + '"/>');
-      out.push(txt(xc, y + 32, o.pokazCel ? o.cel : '?', { size: 18, fill: NIEB }));
+      out.push(txt(xc, y + 32, o.pokazCel ? o.cel : '?', { size: 20, fill: NIEB }));
     }
     return { svg: out.join(''), w: W, h: y + 44 };
   };
@@ -145,7 +145,7 @@
       else { var zm = los([1, 10, 100]); do { b = a + zm * li(-5, 5); } while (b === a || b < 100 || b > 999); if (Util.random() < 0.3) b = Number(String(a).split('').reverse().join('')); if (b < 100 || b === a) b = a < 999 ? a + 1 : a - 1; }
       var lewa = opis ? L.opis(b) : String(a), prawa = opis ? String(a) : String(b);
       var vl = opis ? b : a, vp = opis ? a : b, odp = vl < vp ? 0 : vl === vp ? 1 : 2;
-      return zadanie('t-porownaj', 'tp:' + lewa + ':' + prawa, 'Wstaw znak: <, = albo >.', 'Porównaj: ' + lewa + ' i ' + prawa + '. Wybierz znak: mniejsze, równe albo większe.',
+      return zadanie('t-porownaj', 'tp:' + lewa + ':' + prawa, 'Wstaw znak: <, = albo >.', 'Porównaj: ' + lewa + ' i ' + prawa + '. Wybierz znak: mniejsze, równe albo większe.',
         [{ odp: odp }], { a: vl, b: vp, lewa: lewa, prawa: prawa, opis: opis, opcje: ZNAKI });
     },
     't-os': function (u) {
@@ -183,10 +183,11 @@
         k.appendChild(wiersz('Liczba:', [T.pole(t, i, 0, { dl: 3, aria: 'liczba' })]));
         return;
       }
-      var w = el('div', { class: 'tm-ty-rozklad' }, [el('span', { class: 'tm-kwota', text: t.n + ' =' })]);
+      var w = el('div', { class: 'tm-ty-rozklad' }, [el('span', { class: 'tm-kwota', text: t.n + ' =' })]), kol = el('div', { class: 'tm-ty-kolumny' });
       [['setki', 'S'], ['dziesiątki', 'D'], ['jedności', 'J']].forEach(function (p, j) {
-        w.appendChild(el('div', { class: 'tm-ty-kol tm-ty-kol-' + p[1] }, [T.pole(t, i, j, { dl: 1, aria: p[0] }), el('span', { class: 'tm-jedn', text: p[0] })]));
+        kol.appendChild(el('div', { class: 'tm-ty-kol tm-ty-kol-' + p[1] }, [T.pole(t, i, j, { dl: 1, aria: p[0] }), el('span', { class: 'tm-jedn', text: p[0] })]));
       });
+      w.appendChild(kol);
       k.appendChild(w);
     },
     't-porownaj': function (t, i, k) {
@@ -259,7 +260,7 @@
     pytanieRodzaje: 'Jakie zadania?', pytaniePoziom: 'Jakie liczby?',
     drobny: 'Setki, dziesiątki i jedności. Punkt za każde zadanie (pół – z podpowiedzią). Wynik i czas zapisują się w historii.',
     rodzaje: {
-      't-klocki': { ikona: '🧊', nazwa: 'Setki, dziesiątki, jedności', opis: 'Setka = 100, dziesiątka = 10, jedność = 1.', opisFormularz: 'rozłóż 347 na setki, dziesiątki, jedności' },
+      't-klocki': { ikona: '📦', nazwa: 'Setki, dziesiątki, jedności', opis: 'Setka = 100, dziesiątka = 10, jedność = 1.', opisFormularz: 'rozłóż 347 na setki, dziesiątki, jedności' },
       't-porownaj': { ikona: '⚖️', nazwa: 'Porównywanie', opis: 'Porównuj od setek.', opisFormularz: '347 ? 374 – wstaw <, = albo >' },
       't-os': { ikona: '📍', nazwa: 'Oś liczbowa', opis: 'Sprawdź, co ile są kreski.', opisFormularz: 'jaka liczba jest w miejscu strzałki?' },
       't-rachunki': { ikona: '➕', nazwa: 'Pełne setki i dziesiątki', opis: 'Liczymy setkami albo dziesiątkami.', opisFormularz: '300 + 400, 450 − 30, 470 + 50' }

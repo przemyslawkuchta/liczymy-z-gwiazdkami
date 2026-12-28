@@ -52,9 +52,9 @@
     for (var i = 0; i <= o.cm * 10; i++) {
       var h = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7;
       out.push('<line x1="' + x(i) + '" y1="' + yL + '" x2="' + x(i) + '" y2="' + (yL + h) + '" stroke="#5a4310" stroke-width="' + (i % 10 ? 0.8 : 1.4) + '"/>');
-      if (i % 10 === 0) out.push(txt(x(i), yL + 36, i / 10, { size: 13 }));
+      if (i % 10 === 0) out.push(txt(x(i), yL + 36, i / 10, { size: 18 }));
     }
-    out.push(txt(W - 8, yL + 44, 'cm', { size: 10, anchor: 'end', waga: 600, fill: '#5a4310' }));
+    out.push(txt(x(5), yL + 36, 'cm', { size: 12, waga: 600, fill: '#5a4310' }));
     var H = yL + 50;
     (o.znaczniki || []).forEach(function (z) {
       var xx = x(z.mm), k = z.kolor || NIEB;
@@ -238,7 +238,7 @@
         tA = M.dwie(Math.floor(A / mn), D, A % mn, m); tB = B + ' ' + m; jA = D; jB = m;
       }
       if (Util.random() < 0.5) { var x = A; A = B; B = x; x = tA; tA = tB; tB = x; }
-      return zadanie('miary-ciezsze', 'mcz:' + tA + ':' + tB, 'Wstaw znak: <, = albo >.', 'Porównaj: ' + tA + ' i ' + tB + '. Wybierz znak: mniejsze, równe albo większe.',
+      return zadanie('miary-ciezsze', 'mcz:' + tA + ':' + tB, 'Wstaw znak: <, = albo >.', 'Porównaj: ' + tA + ' i ' + tB + '. Wybierz znak: mniejsze, równe albo większe.',
         [{ odp: A < B ? 0 : A === B ? 1 : 2 }], { wariant: 'znak', a: A, b: B, lewaT: tA, prawaT: tB, mn: mn, opcje: ZNAKI });
     },
     'miary-pojemnosc': function (u) {

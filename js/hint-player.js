@@ -40,7 +40,7 @@
     var poprz = (!wstecz && nr > 0) ? st.kroki[nr - 1].zapis : (wstecz ? k.zapis : []);
     st.nr = nr;
     var scena = $('#podp-scena');
-    scena.innerHTML = PodpRysuj.svg(k.rys, st.minW, st.minH);
+    scena.innerHTML = PodpRysuj.wKadrze(PodpRysuj.svg(k.rys, st.minW, st.minH), st.kadry[PodpRysuj.klucz(k.rys)]);
     scena.hidden = !k.rys;
     zbudujZapis(k.zapis, poprz);
     pokazTekst(k.tekst);
@@ -66,7 +66,11 @@
     o = o || {};
     var minW = 0, minH = 0;
     h.kroki.forEach(function (k) { var w = PodpRysuj.wymiary(k.rys); minW = Math.max(minW, w.w); minH = Math.max(minH, w.h); });
-    O.stan = { h: h, kroki: h.kroki, nr: 0, tryb: o.tryb || 'zadanie', naKoniec: o.naKoniec, minW: minW, minH: minH };
+    // telefon: kadr wspólny dla kroków z tą samą sceną
+    var sceny = {}, kadry = {};
+    h.kroki.forEach(function (k) { if (k.rys) { var kl = PodpRysuj.klucz(k.rys); (sceny[kl] = sceny[kl] || []).push(PodpRysuj.svg(k.rys, minW, minH)); } });
+    Object.keys(sceny).forEach(function (kl) { kadry[kl] = PodpRysuj.kadr(sceny[kl]); });
+    O.stan = { h: h, kroki: h.kroki, nr: 0, tryb: o.tryb || 'zadanie', naKoniec: o.naKoniec, minW: minW, minH: minH, kadry: kadry };
     $('#podp-metoda').textContent = h.metoda.nazwa;
     $('#podp-dzialanie').innerHTML = '';
     h.zadanie.split('?').forEach(function (cz, j) {

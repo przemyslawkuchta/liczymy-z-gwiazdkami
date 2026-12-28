@@ -1,4 +1,4 @@
-/* przestrzen.js – tryb „🧊 Myślenie przestrzenne” (etap 1, 06.12.2026).
+/* przestrzen.js – tryb „📦 Myślenie przestrzenne” (etap 1, 06.12.2026).
    Osobny tryb jak „Liczymy pisemnie”: wybór dziecka, rodzaje zadań, trudność, liczba zadań.
    Każde zadanie to zagadka z jednym polem (t.zagadka = true, t.przestrzen = true, rodzaj 'pr-…'):
    sprawdzanie i punkty jak w zagadkach (Session.sprawdz) – punkt za zadanie, pół z podpowiedzią.
@@ -691,7 +691,7 @@
     else if (zad.length && ok / zad.length >= 0.6) dobrze.push(ok + ' z ' + zad.length + ' zadań od razu dobrze.');
     Object.keys(P.NAZWY).forEach(function (r) {
       var l = zad.filter(function (z) { return z.zg === r; });
-      if (l.length >= 2 && l.every(czyste)) dobrze.push(P.NAZWY[r] + ': wszystkie od razu dobrze! 🧊');
+      if (l.length >= 2 && l.every(czyste)) dobrze.push(P.NAZWY[r] + ': wszystkie od razu dobrze! 📦');
       if (l.some(function (z) { return !czyste(z); })) cwiczyc.push(RADA[r]);
     });
     if (zad.length && zad.every(function (z) { return !z.h; })) dobrze.push('Wszystko bez podpowiedzi! 💪');

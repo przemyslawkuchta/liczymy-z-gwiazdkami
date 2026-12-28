@@ -980,7 +980,7 @@
     dopelnianie: 'Ile brakuje do całości? Szukamy odejmowaniem.',
     rodzina: 'Trzy liczby z domku dają cztery działania.'
   };
-  Z.SYMBOL = { porownanie: '3 × 4 ? 2 × 6', piramida: '🧱', lancuch: '5 → +3 → ?', grupy: '🍎🍎🍎', dopelnianie: '7 + ? = 10', rodzina: '3, 4, 12' };
+  Z.SYMBOL = { porownanie: '3 × 4 ? 2 × 6', piramida: '🔺', lancuch: '5 → +3 → ?', grupy: '🍎🍎🍎', dopelnianie: '7 + ? = 10', rodzina: '3, 4, 12' };
 
   Z.USTAWIENIA_PRZYKLADU = {
     dzialania: ['dodawanie', 'odejmowanie', 'mnozenie'],

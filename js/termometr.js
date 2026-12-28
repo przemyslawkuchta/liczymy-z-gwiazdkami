@@ -51,8 +51,12 @@
   // Wysokość czubka słupka (null – pusty: tylko kulka i kawałek nad nią).
   TR.yCzubka = function (o, v) { var g = TR.geo(o); return v == null ? g.yb + 12 : g.y(v); };
 
+  // Podpis znaku zaczyna się na 159 i ma ok. 8 jednostek na literę – długi („po południu”) poszerza rysunek, żeby się nie ucinał.
+  function szerZnakow(znaki) {
+    return Math.max.apply(null, znaki.map(function (z) { return 164 + String(z.et == null ? '' : z.et).length * 8; }));
+  }
   TR.rys = function (o) {
-    var g = TR.geo(o), Y = g.y, out = [], szer = o.znaki && o.znaki.length ? W_ZNAKI : W;
+    var g = TR.geo(o), Y = g.y, out = [], szer = o.znaki && o.znaki.length ? Math.max(W_ZNAKI, szerZnakow(o.znaki)) : W;
     var gora = Y(o.do) - 14;
     if (o.pod) out.push(txt(o.waski ? (WASKI + W) / 2 : XC, 18, o.pod, { size: o.waski && o.pod.length > 10 ? 13 : 15 }));
     // pasy: ciepło (pomarańczowy) i mróz (niebieski) – tylko gdy skala sięga pod zero
@@ -117,7 +121,7 @@
   };
 
   function owin(r, klasa, aria) {
-    return '<svg class="tr-svg' + (klasa ? ' ' + klasa : '') + '" viewBox="0 0 ' + r.w + ' ' + r.h + '" width="' + r.w + '" height="' + r.h + '" role="img" aria-label="' + esc(aria || 'termometr') + '">' + r.svg + '</svg>';
+    return '<svg class="tr-svg' + (klasa ? ' ' + klasa : '') + '" viewBox="0 0 ' + r.w + ' ' + r.h + '" width="' + r.w + '" height="' + r.h + '" style="--tr-w:' + r.w + 'px" role="img" aria-label="' + esc(aria || 'termometr') + '">' + r.svg + '</svg>';
   }
 
   // Scena podpowiedzi i lekcji: { typ: 'tm-termo', lista: [o, …] } albo pojedynczy termometr (pola o wprost w scenie).

@@ -56,19 +56,19 @@
     for (var i = 0; i <= o.ile; i++) {
       var v = o.od + i * o.krok, x = n1(X(v)), pod = et.indexOf(v) >= 0;
       if (pod) grube += 'M' + x + ' ' + (OY - 13) + 'v26'; else kreski += 'M' + x + ' ' + (OY - 8) + 'v16';
-      if (pod && v !== o.cel) out.push(txt(x, OY + 36, v, { size: 17 }));
+      if (pod && v !== o.cel) out.push(txt(x, OY + 38, v, { size: 22 }));
     }
     out.push('<path d="' + kreski + '" stroke="' + TUSZ + '" stroke-width="1.6"/><path d="' + grube + '" stroke="' + TUSZ + '" stroke-width="2.8"/>');
     (o.liczone || []).forEach(function (p) { out.push(txt(X(p.v), OY + 36, p.et, { size: 13, fill: p.kol || POM, obrys: true })); });
     (o.skoki || []).forEach(function (s) { out.push(luk(X(s.od), X(s.do), OY - 6, Math.min(30, Math.max(12, Math.abs(X(s.do) - X(s.od)) * 0.45)), s.kol || POM, s.et, { size: 14, sw: 2.5 })); });
     (o.kropki || []).forEach(function (p) {
       out.push('<circle cx="' + n1(X(p.v)) + '" cy="' + OY + '" r="7" fill="' + (p.kol || NIEB) + '" stroke="#fff" stroke-width="2"/>');
-      if (p.et != null) out.push(txt(X(p.v), OY + 36, p.et, { size: 17, fill: p.kol || NIEB, obrys: true }));
+      if (p.et != null) out.push(txt(X(p.v), OY + 36, p.et, { size: 20, fill: p.kol || NIEB, obrys: true }));
     });
     if (o.cel != null) {
       var xc = n1(X(o.cel));
       out.push('<path d="M' + xc + ' ' + (OY - 16) + ' l-9 -18 h18 Z" fill="' + NIEB + '"/>');
-      if (o.celEt !== '') out.push(txt(xc, OY + 36, o.celEt != null ? o.celEt : '?', { size: 18, fill: NIEB, obrys: true }));
+      if (o.celEt !== '') out.push(txt(xc, OY + 36, o.celEt != null ? o.celEt : '?', { size: 22, fill: NIEB, obrys: true }));
     }
     return { svg: out.join(''), w: OSW, h: H };
   };
@@ -284,7 +284,7 @@
       if (poz === 3 && b < 100) b += 100 * li(1, 9);
       if (poz === 2 && b < 10) b += 10 * li(1, 9);
       var z = a < b ? 0 : a === b ? 1 : 2;
-      return zadanie('l-porownaj', 'lr:' + a + ':' + b, 'Wstaw znak: <, = albo >.', 'Porównaj liczby ' + a + ' i ' + b + '. Wstaw znak: mniejsze, równe albo większe.',
+      return zadanie('l-porownaj', 'lr:' + a + ':' + b, 'Wstaw znak: <, = albo >.', 'Porównaj liczby ' + a + ' i ' + b + '. Wstaw znak: mniejsze, równe albo większe.',
         [{ odp: z }], { a: a, b: b, opcje: ZNAKI });
     },
 
@@ -320,8 +320,8 @@
     'l-ciagi': function (t, i, k) {
       var w = el('div', { class: 'lb-ciag' });
       t.wyr.forEach(function (v, j) {
-        if (j) w.appendChild(el('span', { class: 'lb-przecinek', text: ',' }));
-        w.appendChild(j === t.brak ? T.pole(t, i, 0, { dl: 4, aria: 'brakująca liczba' }) : el('span', { class: 'lb-wyraz', text: String(v) }));
+        var wyraz = j === t.brak ? T.pole(t, i, 0, { dl: 4, aria: 'brakująca liczba' }) : el('span', { class: 'lb-wyraz', text: String(v) });
+        w.appendChild(el('span', { class: 'lb-para' }, j < t.wyr.length - 1 ? [wyraz, el('span', { class: 'lb-przecinek', text: ',' })] : [wyraz]));
       });
       k.appendChild(w);
     },

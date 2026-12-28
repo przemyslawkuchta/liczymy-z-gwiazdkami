@@ -304,7 +304,7 @@
     formularz.classList.toggle('tryb-temat', tm);
     formularz.dataset.temat = tm ? App.tryb : '';
     if ($('#form-powitanie')) $('#form-powitanie').hidden = karta;
-    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jakie wielkie wyzwanie? 🧩' : pis ? 'Liczymy pisemnie ✏️' : prz ? 'Myślenie przestrzenne 🧊' : 'Co ćwiczymy?';
+    $('#form-pytanie').textContent = karta ? '🖨 Karta pracy dla nauczyciela' : duzy ? 'Jakie wielkie wyzwanie? 🧩' : pis ? 'Liczymy pisemnie ✏️' : prz ? 'Myślenie przestrzenne 📦' : 'Co ćwiczymy?';
     $('#btn-start').textContent = karta ? 'Przygotuj wydruk 🖨' : 'Start! 🚀';
     if (tm) $('#form-pytanie').textContent = Tematy.def(App.tryb).nazwa + ' ' + Tematy.def(App.tryb).ikona;
     if (formularz['druk-tytul']) {   // brak przy starym index.html z pamięci przeglądarki
@@ -682,7 +682,7 @@
       if (t.przestrzen && !naglowekZagadek) {
         naglowekZagadek = true;
         var lpr = s.zadania.filter(function (x) { return x.przestrzen; });
-        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki naglowek-przestrzen', text: '🧊 Myślenie przestrzenne' }));
+        lista.appendChild(Util.el('h2', { class: 'naglowek-tekstowe naglowek-zagadki naglowek-przestrzen', text: '📦 Myślenie przestrzenne' }));
         lista.appendChild(instrukcjaZagadek(s, 'przestrzen', Przestrzen.instrukcja(lpr), Przestrzen.instrukcja(lpr).replace('Dotknij 🔈, żeby usłyszeć pytanie. ', '')));
       }
       if (t.pisemne && !naglowekZagadek) {
@@ -1108,7 +1108,7 @@
         (w.zagadki ? ' Na tablicy liczą się zadania bez wyzwań: ' + Scoring.format(w.punktyRanking) + ' / ' + w.maxRanking + '. Wyzwania dały gwiazdki! 🧩' : '');
     } else {
       $('#pods-tablica').textContent = w.przestrzen
-        ? '🧊 Myślenie przestrzenne: punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
+        ? '📦 Myślenie przestrzenne: punkt za każde zadanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
         : w.pisemne
         ? '✏️ Liczenie pisemne: punkt za każde działanie (pół – z podpowiedzią). Zbiera gwiazdki – bez tablicy wyników.'
         : w.duza

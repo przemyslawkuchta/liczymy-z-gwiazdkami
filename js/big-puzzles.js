@@ -30,7 +30,7 @@
     dopelnianie: 'po schodkach do pełnej dziesiątki i do celu',
     porownanie: 'cała plansza znaków <, >, = – im większa, tym dłuższe działania'
   };
-  Duze.SYMBOL = { piramida: '🧱', waz: '🐍', krzyzowka: '#️⃣', rodzina: '🏠', dopelnianie: '🪜', porownanie: '⚖️' };
+  Duze.SYMBOL = { piramida: '🔺', waz: '🐍', krzyzowka: '#️⃣', rodzina: '🏠', dopelnianie: '🎯', porownanie: '⚖️' };
   Duze.WIELKOSC = { 1: 'małe wyzwanie', 2: 'średnie wyzwanie', 3: 'duże wyzwanie' };
   // rodzaj zadania to 'd-' + typ; nazwy także w Zagadki.NAZWY (nagłówki, podsumowanie)
   Duze.TYPY.forEach(function (t) { Z.NAZWY['d-' + t] = Duze.NAZWY[t]; });
@@ -213,7 +213,7 @@
   function kartaWaz(t, i, k) {
     var P = t.kolumny || Duze.W_RZEDZIE, n = t.kroki.length + 1, g = el('div', { class: 'dz-waz dz-waz-' + P });
     // telefon: 6 kółek się nie mieści – po 4 w rzędzie (wąż ma wtedy więcej rzędów)
-    if (P > 4 && window.matchMedia && window.matchMedia('(max-width: 600px)').matches) P = 4;
+    if (P > 4 && window.matchMedia && window.matchMedia('(max-width: 700px)').matches) P = 4;
     g.style.gridTemplateColumns = 'repeat(' + (2 * P - 1) + ', auto)';
     for (var j = 0; j < n; j++) {
       var p = Duze.pozycjaWeza(j, P);

@@ -34,7 +34,7 @@
     owoce: { nazwa: 'owoce', el: [['🍎', 'jabłko'], ['🍐', 'gruszka'], ['🍌', 'banan'], ['🍓', 'truskawka'], ['🍇', 'winogrona'], ['🍒', 'wiśnie']] },
     pojazdy: { nazwa: 'pojazdy', el: [['🚗', 'auto'], ['🚌', 'autobus'], ['🚲', 'rower'], ['🚂', 'pociąg'], ['🚜', 'traktor'], ['🚀', 'rakieta']] },
     zwierzeta: { nazwa: 'zwierzęta', el: [['🐶', 'pies'], ['🐱', 'kot'], ['🐰', 'królik'], ['🐻', 'miś'], ['🐸', 'żaba'], ['🐷', 'świnka']] },
-    warzywa: { nazwa: 'warzywa', el: [['🥕', 'marchewka'], ['🥦', 'brokuł'], ['🌽', 'kukurydza'], ['🥒', 'ogórek'], ['🧅', 'cebula'], ['🥔', 'ziemniak']] },
+    warzywa: { nazwa: 'warzywa', el: [['🥕', 'marchewka'], ['🥦', 'brokuł'], ['🌽', 'kukurydza'], ['🥒', 'ogórek'], ['🍆', 'bakłażan'], ['🥔', 'ziemniak']] },
     ubrania: { nazwa: 'ubrania', el: [['👕', 'koszulka'], ['👖', 'spodnie'], ['🧦', 'skarpetki'], ['🧢', 'czapka'], ['👗', 'sukienka'], ['🧤', 'rękawiczki']] }
   };
   // pary rodzajów: proste – bardzo różne, wyżej – bliższe sobie (owoce i warzywa)

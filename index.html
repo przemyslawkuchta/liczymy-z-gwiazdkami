@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
   <meta name="author" content="Przemysław Kuchta">
   <title>Liczymy z gwiazdkami</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -52,7 +52,7 @@
           <span class="dzial-tekst"><b>Dodawanie, odejmowanie, mnożenie, dzielenie</b><small>działania, zadania tekstowe i zagadki</small></span>
         </button>
         <button id="btn-pisemne" type="button" class="btn">✏️ Liczymy pisemnie</button>
-        <button id="btn-przestrzen" type="button" class="btn">🧊 Myślenie przestrzenne</button>
+        <button id="btn-przestrzen" type="button" class="btn">📦 Myślenie przestrzenne</button>
         <button id="btn-duza" type="button" class="btn">🧩 Wyzwania</button>
         <button id="btn-lekcje" type="button" class="btn">🎓 Lekcje – jak liczyć?</button>
         <button id="btn-galeria" type="button" class="btn">💡 Galeria sposobów liczenia</button>
@@ -168,7 +168,7 @@
         <div class="poziomy pr-rodzaje">
           <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="kierunki"><span><b>↔️ Lewo, prawo, nad, pod</b> co jest obok przedmiotu na regale?</span></label>
           <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="droga"><span><b>🤖 Droga robota</b> strzałki „→ 3, ↑ 2” – gdzie stanie robot?</span></label>
-          <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="klocki"><span><b>🧊 Budowle z klocków</b> ile klocków, także schowanych?</span></label>
+          <label class="kafel"><input type="checkbox" name="pr-rodzaj" value="klocki"><span><b>📦 Budowle z klocków</b> ile klocków, także schowanych?</span></label>
         </div>
         <h2>2. Jak trudne?</h2>
         <div class="poziomy">
@@ -265,7 +265,7 @@
     <div class="naglowek naglowek-zadania">
       <button type="button" class="btn btn-maly" id="btn-przerwij">⏸ Przerwij</button>
       <h1 class="imie-dziecka"></h1>
-      <button type="button" class="btn btn-maly" id="btn-drukuj-sesje" title="Wydrukuj te zadania na kartce A4">🖨 Drukuj</button>
+      <button type="button" class="btn btn-maly" id="btn-drukuj-sesje" title="Wydrukuj te zadania na kartce A4" aria-label="Drukuj">🖨 <span class="tylko-szeroki">Drukuj</span></button>
       <div id="zegar" class="zegar" hidden>00:00:00</div>
     </div>
     <p class="postep" id="postep"></p>

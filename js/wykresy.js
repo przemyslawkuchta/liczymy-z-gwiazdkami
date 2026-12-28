@@ -116,7 +116,7 @@
     o = o || {};
     var SW = o.podp ? 440 : 380, SH = o.podp ? 340 : 270, x0 = o.podp ? 90 : 52, x1 = SW - 12, yT = 56, yB = SH - 52, n = d.kat.length, slot = (x1 - x0) / n, bw = Math.min(58, slot * 0.58);
     var Y = function (v) { return yB - v / d.M * (yB - yT); }, out = [tytul(d, SW)];
-    out.push(txt(Math.max(4, x0 - 46), 40, d.kolL, { size: 12, anchor: 'start', waga: 600, fill: '#5b6475' }));
+    out.push(txt(Math.max(4, x0 - 46), 40, d.kolL, { size: 14, anchor: 'start', waga: 600, fill: '#5b6475' }));
     for (var v = 0; v <= d.M; v += d.s) {
       var y = n1(Y(v));
       out.push('<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + (v ? '#b9c0cd' : TUSZ) + '" stroke-width="' + (v ? 1 : 2) + '"' + (v ? ' stroke-dasharray="4 3"' : '') + '/>');
@@ -144,7 +144,7 @@
       if (v > 0) out.push('<rect class="wy-slupek" x="' + bx + '" y="' + n1(Y(v)) + '" width="' + n1(bw) + '" height="' + n1(yB - Y(v)) + '" fill="' + (brak ? (o.zle ? CZER : POM) : KOLORY[i % KOLORY.length]) + '"' +
         (szary ? ' fill-opacity=".28"' : '') + ' stroke="' + TUSZ + '" stroke-width="1.6"/>');
       if (c.ik) out.push(txt(cx, yB + 23, c.ik, { size: 19, waga: 400 }));
-      out.push(txt(cx, yB + (c.ik ? 44 : 27), c.et, { size: 15, fill: brak ? POM : TUSZ }));
+      out.push(txt(cx, yB + (c.ik ? 44 : 27), c.et, { size: 16, fill: brak ? POM : TUSZ }));
       if (brak && o.klik) out.push('<rect class="wy-kol" data-tm-klik="1" role="button" tabindex="0" aria-label="słupek ' + esc(c.et) + ': dotknij na wysokości liczby" x="' + n1(cx - slot / 2 + 2) + '" y="' + (yT - 14) + '" width="' + n1(slot - 4) + '" height="' + (yB - yT + 24) + '" fill="#000" fill-opacity="0"/>');
     });
     (o.linia || []).forEach(function (i) {

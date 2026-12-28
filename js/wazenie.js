@@ -129,7 +129,7 @@
       (o.wiedza ? szescian(C - R, PY + ZW + 8) : '<text x="' + (C - R) + '" y="' + (PY + ZW + 6) + '" font-size="110" text-anchor="middle">' + o.rzecz + '</text>') + '</g>');
     out.push('<g class="wz-prawa" style="transform: translate(' + (k.px - (C + R)) + 'px,' + (k.py - PY) + 'px)">' + szalka(C + R, PY) +
       '<g class="wz-odw-szalka">' + naSzalce(o.naSzalce || [], C + R, PY + ZW + 4, o.klik) + '</g></g>');
-    return '<svg class="wz-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="waga szalkowa">' + out.join('') + '</svg>';
+    return '<svg class="wz-waga-svg" viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="waga szalkowa">' + out.join('') + '</svg>';
   };
   if (window.PodpRysuj) PodpRysuj.dodaj('tm-wazenie', function (s) {
     var svg = W.waga(s).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');

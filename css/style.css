@@ -201,7 +201,7 @@ body.liczydlo-otwarte .btn-klawiatura { right: 556px; }
 
 /* ---------- nakładki ---------- */
 .nakladka { position: fixed; inset: 0; z-index: 80; background: rgba(20, 30, 55, .55); display: flex; align-items: center; justify-content: center; padding: 20px; }
-.nakladka-tresc { background: #fff; border-radius: 24px; padding: 30px 40px; text-align: center; max-width: 640px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.nakladka-tresc { background: #fff; border-radius: 24px; padding: 30px 40px; text-align: center; max-width: 640px; width: 100%; max-height: 100%; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 .nakladka-tresc h1 { font-size: 2.4rem; }
 .dialog p { font-size: 1.2rem; }
 .dialog .przyciski-rzad { justify-content: center; }
@@ -300,7 +300,7 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 
 .podp-nakladka { z-index: 85; padding: 12px; }
 .podp-okno {
-  position: relative; width: 100%; max-width: 1040px; max-height: calc(100vh - 24px); overflow-y: auto;
+  position: relative; width: 100%; max-width: 1040px; max-height: 100%; overflow-y: auto;   /* 100% nakładki – na telefonie 100vh sięga pod pasek adresu */
   border-radius: 22px; box-shadow: 0 10px 40px rgba(0,0,0,.3); padding: 16px 22px 14px 74px;
   /* kartka z zeszytu: kratka i margines jak w tle aplikacji */
   background-color: #fdfdf8;
@@ -318,6 +318,8 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   border: 3px dashed #e0a800; border-radius: 10px; background: #fff4c2; color: #9a6b00;
 }
 .podp-scena { margin: 6px 0 2px; }
+.pr-miara { position: absolute; left: 0; top: 0; width: 300px; height: 0; overflow: hidden; visibility: hidden; }   /* pomiar rysunku na telefonie (hint-draw.js) */
+.pr-miara * { animation: none !important; }
 .pr-svg { display: block; width: 100%; height: auto; max-height: 46vh; margin: 0 auto; overflow: visible; }
 .podp-zapis { font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: 1.6rem; line-height: 1.5; text-align: center; color: #23408e; }
 .podp-linia.nowa { animation: prPojaw .7s ease-out both; }
@@ -1149,7 +1151,8 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 
 .tm-ty-rys { display: flex; justify-content: center; }
 .tm-ty-svg { max-width: 100%; height: auto; width: 460px; }
-.tm-ty-rozklad { display: flex; align-items: flex-end; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.tm-ty-rozklad { display: flex; align-items: flex-end; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.tm-ty-kolumny { display: flex; gap: 8px; }   /* setki, dziesiątki i jedności zawsze w jednym wierszu */
 .tm-ty-kol { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tm-ty-kol .tm-jedn { font-size: .9rem; }
 .tm-ty-kol-S .tm-jedn { color: #2b59c3; } .tm-ty-kol-D .tm-jedn { color: #c25e00; } .tm-ty-kol-J .tm-jedn { color: #2e7d32; }
@@ -1179,8 +1182,8 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .lista-zadan.lista-temat-wazenie { grid-template-columns: 1fr; }
 .lista-zadan .tm-karta.tm-wazenie { grid-column: 1 / -1; }
 .wz-uklad { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; width: 100%; }
-.wz-rys { flex: 1 1 520px; max-width: 760px; }
-.wz-svg { width: 100%; height: auto; display: block; }
+.wz-rys { flex: 1 1 520px; max-width: 760px; min-width: 0; }
+.wz-waga-svg { width: 100%; height: auto; display: block; }   /* nie .wz-svg – tę klasę mają obrazki we Wzorach */
 .wz-belka { transform-box: view-box; transform-origin: 380px 74px; transition: transform .7s ease; }
 .wz-lewa, .wz-prawa { transition: transform .7s ease; }
 .wz-na-szalce { cursor: pointer; }
@@ -1324,6 +1327,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .lb-ciag { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 3px; font-size: 1.5rem; font-weight: 700; }
 .lb-wyraz { min-width: 1.4em; text-align: center; }
 .lb-przecinek { color: #8a93a6; margin-right: 2px; }
+.lb-para { display: inline-flex; align-items: center; gap: 3px; }   /* liczba razem z przecinkiem – przecinek nie zaczyna wiersza */
 .lb-ciag .odp.tm-pole { width: 2.3em; height: 1.5em; font-size: 1.5rem; }
 .lb-zaokr { font-size: 1.9rem; gap: 6px 10px; }
 .lb-zaokr .odp.tm-pole { font-size: 1.7rem; }
@@ -1519,7 +1523,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .tr-rys { display: flex; justify-content: center; width: 100%; }
 .tr-svg { max-width: 100%; height: auto; display: block; }
 .tr-svg-1 { width: 150px; }
-.tr-svg-znaki { width: 200px; }
+.tr-svg-znaki { width: var(--tr-w, 200px); }
 .tr-svg-2 { width: 220px; }
 .tr-svg-3 { width: 300px; }
 .tr-klik { cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -1543,9 +1547,159 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .tr-opcje .opcja.tm-opcja { font-size: 1.05rem; min-height: 44px; }
 .tr-opcje-3 .opcja.tm-opcja { font-size: 1.4rem; font-weight: 800; }
 .kartka .dr-zagadki.dr-temat-termometr { grid-template-columns: repeat(3, 1fr); }
-/* na kartce wszystkie termometry tej samej wysokości (szerokość z proporcji rysunku) */
-.kartka .tr-svg { width: auto; height: 56mm; max-width: 100%; }
+/* na kartce wszystkie termometry tej samej wysokości (szerokość z proporcji rysunku); karta zadania ma zoom ok. .56,
+   więc 78mm daje na papierze ok. 44 mm – cyfry na skali muszą być czytelne */
+.kartka .tr-svg { width: auto; height: 78mm; max-width: 100%; }
 .kartka .tr-uchwyt { display: none; }
 .kartka .tr-st { font-size: 1.1rem; }
 .kartka .tr-opcje .opcja.tm-opcja { font-size: .9rem; min-height: 0; }
 .kartka .tr-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ================= TELEFON =================
+   Zasada: nic nie może być szersze od ekranu. Gdy cokolwiek wystaje, telefon rozciąga całą stronę, a okna
+   i przyciski przyklejone do ekranu (podpowiedź, gwiazdki, liczydło) lądują poza jego krawędzią.
+   Pilnuje tego test „telefon: nic nie wystaje poza ekran” (js/tests-telefon.js). */
+.naglowek .btn { flex: none; white-space: nowrap; }
+.naglowek h1 { min-width: 0; overflow-wrap: anywhere; }
+.zadanie, .karta { min-width: 0; }
+.tm-ty-rozklad .odp.tm-pole { width: 2em; }
+.tm-ty-rozklad { gap: 8px; }
+.tm-para { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }   /* podpis zawsze obok swojego okienka */
+
+/* tablet w pionie: długi wąż po 6 kółek mieści się w karcie */
+@media (max-width: 1000px) and (min-width: 701px) {
+  .dz-waz-6 .zg-wezel { width: 3.1rem; height: 3.1rem; font-size: 1.3rem; }
+  .dz-waz-6 .zg-wezel .odp { width: 2.6rem; height: 2.6rem; font-size: 1.15rem; }
+  .dz-waz-6 .zg-strzalka { min-width: 2.5rem; }
+  .dz-waz-6 .zg-op { font-size: 1.15rem; }
+  .dz-waz-6 .zg-grot { font-size: 1.5rem; }
+}
+
+@media (max-width: 700px) {
+  :root { --margines: 26px; }
+  body { padding: 12px 8px 84px calc(var(--margines) + 8px); }
+  .tylko-szeroki { display: none; }
+
+  /* pasek na dole: ⌨️ 🔊 i liczydło mają swoje miejsce, więc nie zasłaniają zadań */
+  body::after {
+    content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 60px; z-index: 45; pointer-events: none;
+    background: #fdfdf8; border-top: 2px solid var(--szary);
+  }
+  .wycisz, .btn-klawiatura { width: 46px; height: 46px; bottom: 6px; font-size: 1.3rem; }
+  .btn-liczydlo { width: 50px; height: 50px; bottom: 4px; right: 12px; border-radius: 14px; padding: 3px; }
+  .wycisz, body.liczydlo-otwarte .wycisz { right: 74px; }
+  .btn-klawiatura, body.liczydlo-otwarte .btn-klawiatura { right: 130px; }
+  .klawiatura { z-index: 46; }
+  .sprawdz-pasek { margin-bottom: 12px; }
+  #ekran-lekcje, #ekran-autor { padding-bottom: 0; }
+
+  /* nagłówki */
+  h1 { font-size: 1.45rem; }
+  .tytul { font-size: clamp(1.25rem, 6.6vw, 2.2rem); margin: 6px 0 16px; }
+  .postep:empty { display: none; }
+  .naglowek { padding-right: 0; gap: 10px; }
+  .naglowek .btn-maly { padding: 6px 10px; }
+  .naglowek-zadania { flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+  .naglowek-zadania h1 { order: 1; flex: 1 1 100%; font-size: 1.35rem; }
+  .naglowek-zadania #btn-drukuj-sesje { margin-left: 0; min-width: 46px; }
+  .zegar { font-size: 1.15rem; padding: 6px 10px; }
+  .naglowek-tekstowe { margin-top: 8px; }
+  #ekran-podsumowanie h1 { font-size: 1.7rem; }
+
+  /* karty i listy */
+  .karta { padding: 14px 12px; }
+  .lista-zadan, .lista-zadan.poziom-1, .lista-zadan.lista-pisemne { grid-template-columns: minmax(0, 1fr); }
+  .zadanie { padding: 24px 9px 12px; }
+  .pods-uwagi, .panel-dzieci, .dz-porownania, .dz-porownania.dz-por-dlugie { grid-template-columns: minmax(0, 1fr); }
+  .zagadki-instrukcja { padding: 10px 12px; }
+  .zagadki-instrukcja p { font-size: 1.05rem; }
+
+  /* formularz */
+  .opcje-dzialania { margin-left: 0; }
+  .formularz select { min-width: 0; max-width: 100%; }
+  .przelacznik { display: flex; width: 100%; }
+  .przelacznik label { flex: 1 1 0; min-width: 0; }
+  .przelacznik span { display: flex; align-items: center; justify-content: center; height: 100%; padding: 8px 6px; text-align: center; line-height: 1.25; }
+  .przelacznik label + label { border-left: 2px solid var(--szary); }
+  .btn-start { min-width: 0; width: 100%; font-size: 1.4rem; }
+  .nowe-imie input { min-width: 0; flex: 1 1 180px; }
+  .kafel span { min-width: 0; }
+
+  /* działania: długie (okienko w środku, trzy liczby) też mieszczą się w jednym rzędzie */
+  .dzialanie-tekst { font-size: clamp(1.45rem, 7.6vw, 2.1rem); gap: clamp(4px, 1.8vw, 10px); }
+  .dzialanie-tekst .odp { font-size: 1em; width: 2.35em; }
+
+  /* okna: podpowiedź, gwiazdki, komunikaty */
+  .nakladka { padding: 12px; }
+  .nakladka-tresc { padding: 20px 14px; }
+  .nakladka-tresc h1 { font-size: 1.6rem; }
+  .gwiazdki-duze { gap: 6px; }
+  .gwiazda { flex: 0 1 90px; min-width: 0; height: auto; aspect-ratio: 1; }
+  .podp-nakladka { padding: 6px; }
+  .podp-okno { padding: 10px 10px 12px 26px;
+    background-image: linear-gradient(90deg, transparent 15px, rgba(214,72,96,.55) 15px, rgba(214,72,96,.55) 17px, transparent 17px),
+      linear-gradient(var(--kratka) 1px, transparent 1px), linear-gradient(90deg, var(--kratka) 1px, transparent 1px); }
+  .podp-gora > :first-child { min-width: 0; }
+  .podp-gora .btn { flex: none; white-space: nowrap; padding: 6px 10px; }
+  .podp-dzialanie { font-size: 1.6rem; overflow-wrap: anywhere; }
+  .podp-zapis { font-size: 1.35rem; overflow-wrap: anywhere; }
+  .podp-narracja { flex-wrap: wrap; justify-content: center; padding: 10px 12px; }
+  .podp-narracja p { flex: 1 1 100%; }
+  .podp-przyciski, .lk-przyciski { gap: 6px; }
+  .podp-przyciski .btn, .lk-przyciski .btn { padding: 8px 6px; font-size: 1rem; white-space: nowrap; }
+
+  /* tabele: wyniki w dwóch wierszach na wpis zamiast ośmiu kolumn */
+  .filtr-poziom, .filtr-liczba { flex-wrap: wrap; gap: 8px; }
+  .filtr-poziom button, .filtr-liczba button { padding: 8px 14px; }
+  .tablica th, .tablica td { padding: 8px 4px; font-size: .9rem; }
+  #postepy-tabela, #panel-tresc .karta { overflow-x: auto; }
+  #tablica-tresc .tablica, #tablica-tresc .tablica tbody { display: block; }
+  #tablica-tresc .tablica thead { display: none; }
+  #tablica-tresc .tablica tr { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 8px 4px; border-bottom: 1px solid #dfe5ef; }
+  #tablica-tresc .tablica tr.swiezy { background: #fff8e1; }
+  #tablica-tresc .tablica td { border: 0; padding: 1px 0; min-width: 0; }
+  #tablica-tresc .tablica td:nth-child(1) { grid-row: 1 / 3; font-size: 1.3rem; text-align: center; }
+  #tablica-tresc .tablica td:nth-child(2) { grid-row: 1; grid-column: 2; font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+  #tablica-tresc .tablica td:nth-child(3) { grid-row: 1; grid-column: 3; font-weight: 700; }
+  #tablica-tresc .tablica td:nth-child(4) { grid-row: 1; grid-column: 4; }
+  #tablica-tresc .tablica td:nth-child(4)::after { content: '%'; }
+  #tablica-tresc .tablica td:nth-child(5) { grid-row: 2; grid-column: 2; }
+  #tablica-tresc .tablica td:nth-child(6) { grid-row: 2; grid-column: 3 / 5; }
+  #tablica-tresc .tablica td:nth-child(7) { grid-row: 3; grid-column: 2 / 5; color: var(--tekst-2); font-size: .8rem; }
+  #tablica-tresc .tablica td:nth-child(8) { grid-row: 4; grid-column: 2 / 5; }
+
+  /* zadania: szerokości liczone z ekranu */
+  .zagadka.duza .zg-cegla { width: clamp(1.9rem, calc((100vw - 66px) / var(--n, 6) - 4px), 4.4rem); }
+  .dz-waz { gap: 4px 1px; }
+  .dz-waz .zg-wezel { width: clamp(2.2rem, calc((100vw - 176px) / 4), 2.9rem); height: clamp(2.2rem, calc((100vw - 176px) / 4), 2.9rem); }
+  .dz-waz .zg-wezel .odp { width: 88%; height: 88%; }
+  .dz-waz .zg-strzalka { min-width: 2rem; }
+  .dz-krzyzowka { padding: 4px; max-width: 100%; }
+  .dz-krzyzowka.dz-kk-4 { --kc: min(2.6rem, calc((100vw - 122px) / 4)); --kz: 1.2rem; }
+  .dz-krzyzowka.dz-kk-5 { --kc: min(2.25rem, calc((100vw - 134px) / 5)); --kz: .9rem; }
+  .dz-sekcja { padding: 8px 6px; }
+  .dz-dopelnianie .dzialanie-tekst { font-size: clamp(1.2rem, 6vw, 1.6rem); flex-wrap: wrap; }
+  .dz-schodek-1 { margin-left: 1rem; }
+  .dz-znaki .opcja-znak { min-width: 38px; min-height: 40px; }
+  .wz-rys { flex-basis: 100%; }
+  .wz-taca { min-width: 0; padding: 8px 6px; }
+  .wz-taca-siatka { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wz-odw { min-width: 0; padding: 2px; }
+  .wz-odw svg { max-width: 100%; height: auto; }
+  .geo-siatka { --kom: min(32px, calc((100vw - 76px) / var(--k, 8))); }
+  .tm-polecenie-wiersz .btn-maly { min-width: 40px; }
+  .druk-strony { align-items: flex-start; overflow-x: auto; }   /* kartka A4 na telefonie: przesuwana palcem w swojej ramce */
+}
+/* liczydło: druty (420 jednostek) mieszczą się w ramce także na najwęższych telefonach */
+@media (max-width: 520px) { .liczydlo-ramka { overflow-x: clip; } }
+@media (max-width: 367px) { .drut { transform: scale(.76); } }
+@media (max-width: 355px) { .drut { transform: scale(.67); } }
+@media (max-width: 380px) {
+  .dz-para { font-size: 1.05rem; }
+  .dz-znaki { gap: 2px; }
+  .dz-znaki .opcja-znak { min-width: 34px; }
+  .zagadka.duza .zg-cegla { font-size: 1rem; }
+  .podp-przyciski .btn, .lk-przyciski .btn { font-size: .92rem; }
+  .odp-zdanie input.odp { width: 2.2em; }
+}
+@media print { body::after { display: none; } }

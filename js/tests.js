@@ -3482,13 +3482,17 @@
   if (window.TestyMistrza) window.TestyMistrza({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-mistrz.js
 
   // ------------------------------------------------------------------
-  var p = document.getElementById('podsumowanie');
-  if (niezaliczone) {
-    p.textContent = 'NIEZALICZONE: ' + niezaliczone + ' z ' + (zaliczone + niezaliczone);
-    p.className = 'zle';
-  } else {
-    p.textContent = 'WSZYSTKIE TESTY ZALICZONE (' + zaliczone + ')';
-    p.className = 'ok';
+  function podsumuj() {
+    var p = document.getElementById('podsumowanie');
+    if (niezaliczone) {
+      p.textContent = 'NIEZALICZONE: ' + niezaliczone + ' z ' + (zaliczone + niezaliczone);
+      p.className = 'zle';
+    } else {
+      p.textContent = 'WSZYSTKIE TESTY ZALICZONE (' + zaliczone + ')';
+      p.className = 'ok';
+    }
+    document.title = (niezaliczone ? '✘ ' : '✔ ') + document.title;
   }
-  document.title = (niezaliczone ? '✘ ' : '✔ ') + document.title;
+  // na końcu układ na telefonie (js/tests-telefon.js) – ramki wczytują się chwilę, więc podsumowanie dopiero po nich
+  if (window.TestyTelefonu) window.TestyTelefonu({ grupa: grupa, test: test, ok: ok, rowne: rowne }, podsumuj); else podsumuj();
 })();
