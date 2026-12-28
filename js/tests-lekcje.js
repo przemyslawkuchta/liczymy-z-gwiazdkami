@@ -369,7 +369,7 @@
       ['liczby', 'geometria', 'tabliczka', 'ulamki', 'dane'].forEach(function (d) { ok(L.wDziale(d).length >= 3, d + ': co najmniej 3 lekcje'); });
       ok(L.wDziale('ulamki').length >= 4 && L.wDziale('dane').length >= 4, 'ułamki i dane – po kilka lekcji');
       ['g-figury', 'g-boki', 'g-linijka', 'g-obwod', 'g-symetria', 'tb-razy9', 'tb-razy4', 'tb-kwadraty', 'lb-parzyste', 'lb-ciagi', 'lb-os', 'lb-porownaj', 'lb-zaokr',
-        'u-polowa', 'u-czesci', 'u-z-liczby', 'd-tabela', 'd-slupki', 'd-pytania', 'd-piktogram'].forEach(function (id) { ok(L.znajdz(id), 'brak lekcji ' + id); });
+        'u-polowa', 'u-czesci', 'u-z-liczby', 'u-piata-osma', 'd-tabela', 'd-slupki', 'd-pytania', 'd-piktogram'].forEach(function (id) { ok(L.znajdz(id), 'brak lekcji ' + id); });
       ok(!L.LISTA.some(function (l) { return l.dzial === 'tabliczka' && /grupy|tablica|latwe/.test(l.id); }), 'Mistrz tabliczki nie powtarza lekcji mnożenia');
       L.DZIALY.forEach(function (d) {
         var k = L.wDziale(d.id).map(function (l) { return l.kl; });
@@ -410,6 +410,7 @@
         while (!L.stan.kroki[L.stan.nr].pytanie) L.dalej();
         ok([].some.call(kont.querySelectorAll('.lk-opcja'), function (b) { return b.textContent === '¼'; }), 'symbole ułamków na przyciskach');
         ok(/jedna czwarta/.test(L.mowa({ tekst: 'Ile to ¼ z 8?', etap: 'zrob' })), 'mowa czyta ułamki słowami');
+        ok(/jedna piąta.*jedna ósma/.test(L.mowa({ tekst: '⅕ i ⅛', etap: 'zrob' })), 'mowa czyta ⅕ i ⅛');
       });
     });
 

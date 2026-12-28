@@ -9,7 +9,7 @@
   var KOL = { a: '#2b59c3', b: '#ef7d17', c: '#2e9d5b', d: '#8a4fd0', x: '#d83a3a', g: '#aab4c5', y: '#e0a800' };
   var JASNY = { a: '#d9e5fb', b: '#fde2c6', c: '#d3f0de', d: '#ebdcf9', x: '#f9d6d6', g: '#eef1f6' };
   var TUSZ = '#1f2a44';
-  var PISMO = "'Segoe Print','Comic Sans MS','Segoe UI',cursive";
+  var PISMO = "Ulamki,'Segoe Print','Comic Sans MS','Segoe UI',cursive";
   // Szerokość płótna: 920 jednostek na komputerze i tablecie, 560 na telefonie – tam płótno ma ok. 300 px,
   // więc przy 920 cyfry miałyby 4–7 px. Mierzymy przy każdym rysowaniu (telefon można obrócić).
   var SZEROKIE = 920, WASKIE = 560, MIN_W = SZEROKIE;

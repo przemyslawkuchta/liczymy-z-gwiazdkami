@@ -1288,7 +1288,10 @@
             var o = t.o, P = o ? Ul.ileCzesci(o) : 0;
             if (r === 'u-nazwij') {
               ok(Ul.rowne(o), 'części równe');
-              rowne(t.pola[0].odp, [2, 3, 4].indexOf(t.d), 'odpowiedź = mianownik');
+              rowne(t.opcjeD[t.pola[0].odp], t.d, 'odpowiedź = mianownik');
+              ok(t.opcjeD.length === 3 && t.opcjeD.every(function (x, i) { return !i || t.opcjeD[i - 1] < x; }), 'trzy różne odpowiedzi od największej: ' + t.opcjeD);
+              if (poz === 1) rowne(t.opcjeD, [2, 3, 4], 'poziom 1: ½, ⅓, ¼');
+              ok(P <= (o.typ === 'zbior' ? 16 : o.typ === 'czek' ? 16 : 12), 'kawałków da się policzyć: ' + P);
               rowne(o.zam.length * t.d, P, t.klucz + ': zamalowana 1 z ' + t.d + ' równych części');
               if (poz === 1) rowne(P, t.d, 'poziom 1: tyle kawałków, ile mówi ułamek');
               var gr = Ul.grupy(o, t.d), g = gr[o.zam[0]];
@@ -1303,13 +1306,14 @@
             }
             if (r === 'u-zamaluj') {
               rowne(P % t.d, 0, 'da się podzielić na ' + t.d);
+              ok(poz > 1 || t.d <= 4, 'poziom 1: ½, ⅓, ¼');
               rowne(t.pola[0].odp, P / t.d, 'odpowiedź = liczba kawałków do zamalowania');
               var gz = Ul.grupy(o, t.d);
               for (var g2 = 0; g2 < t.d; g2++) rowne(gz.filter(function (x) { return x === g2; }).length, P / t.d, 'grupy równe');
               if (o.typ === 'czek' && o.kom) {
                 var g0 = Ul.grupa0(o, t.d), kol = {}, rz = {};
                 g0.forEach(function (i) { kol[i % o.k] = 1; rz[Math.floor(i / o.k)] = 1; });
-                ok(Object.keys(kol).length * o.w === g0.length || Object.keys(rz).length * o.k === g0.length, 'grupa to całe kolumny albo rzędy');
+                ok(g0.length === 1 || Object.keys(kol).length * o.w === g0.length || Object.keys(rz).length * o.k === g0.length, 'grupa to całe kolumny albo rzędy');
               }
               if (poz === 1) rowne(t.pola[0].odp, 1, 'poziom 1: jeden kawałek');
             }
@@ -1319,7 +1323,7 @@
               rowne(P % t.d, 0, t.klucz + ': kawałki dzielą się na ' + t.d);
               ok(t.k >= 1 && t.k < t.d || (t.k === 1 && t.d === 2), 'ułamek mniejszy od całości');
               rowne(t.pola[0].odp, t.k * P / t.d, t.klucz + ': liczba kawałków do zamalowania');
-              ok(P <= 12 && t.d <= 6, 'najwyżej 12 kawałków, mianownik do 6');
+              ok(P <= 12 && [2, 3, 4, 5, 6, 8].indexOf(t.d) >= 0, 'najwyżej 12 kawałków, mianownik do 6 albo 8');
               if (poz === 1) { rowne(t.k, 1, 'poziom 1: jedna część'); rowne(P, t.d, 'poziom 1: tyle kawałków, ile mówi ułamek'); }
               ok(t.polecenie.indexOf(Ul.ulamek(t.k, t.d).sym) > 0, 'symbol w poleceniu');
             }
@@ -1346,7 +1350,7 @@
           rowne(s.zadania.length, 10);
           s.zadania.forEach(function (t, nr) {
             bezBledow(t.polecenie, t.rodzaj); bezBledow(t.mowa, t.rodzaj);
-            ok(!/[½⅓¼]/.test(t.mowa), 'mowa bez symboli: ' + t.mowa);
+            ok(!/[½⅓¼⅕⅛⅙]/.test(t.mowa), 'mowa bez symboli: ' + t.mowa);
             var k = Zagadki.karta(t, nr);
             var pola = k.querySelectorAll('input.odp').length + (k.querySelector('.tm-opcja') ? 1 : 0) + (k.querySelector('.ul-klik') ? 1 : 0);
             rowne(pola, t.pola.length, t.rodzaj + ': okienka, opcje i kawałki = pola');
@@ -1430,10 +1434,52 @@
       });
       function powtIdx(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
 
+      test('ułamki: ⅕ i ⅛ z podstawy programowej – we wszystkich rodzajach zadań od poziomu 2 i w lekcji', function () {
+        [2, 3].forEach(function (poz) {
+          ['u-nazwij', 'u-zamaluj', 'u-pizza', 'u-z-liczby', 'u-porownaj'].forEach(function (r) {
+            var ma = {}, podp = {};
+            for (var i = 0; i < 400; i++) {
+              var t = Ul.GEN[r]({ poziom: poz });
+              (r === 'u-porownaj' ? [t.a.d, t.b.d] : [t.d]).forEach(function (d) { ma[d] = 1; if (!podp[d]) podp[d] = t; });
+            }
+            [2, 3, 4, 5, 8].forEach(function (d) { ok(ma[d], r + ', poziom ' + poz + ': jest 1/' + d); });
+            [5, 8].forEach(function (d) {
+              var h = T.def('ulamki').podpowiedz(podp[d]), tekst = h.kroki.map(function (k) { return k.tekst + ' ' + k.zapis.join(' '); }).join(' ') + ' ' + h.zadanie;
+              ok(!/[58] (równe|RÓWNE|talerze|grupy|kawałki (?!są)|kostki|jabłka)/.test(tekst) && !/undefined/.test(tekst), 'odmiana przy ' + d + ': ' + tekst);
+              h.kroki.forEach(function (k) { if (k.rys) bezBledow(PodpRysuj.svg(k.rys), r); });
+            });
+          });
+        });
+        rowne([Ul.ulamek(1, 8).bier, Ul.ulamek(3, 8).slow, Ul.ulamek(7, 8).bier, Ul.ulamek(3, 8).sym, Ul.ulamek(2, 8).sym, Ul.ulamek(6, 8).sym], ['jedną ósmą', 'trzy ósme', 'siedem ósmych', '⅜', '²⁄₈', '⁶⁄₈']);
+        rowne((Ul.talerze({ n: 16, g: 8, rozdane: true }).svg.match(/<rect/g) || []).length, 8, '8 talerzy');
+        ok(Ul.talerze({ n: 16, g: 8, rozdane: true }).w < 500, '8 talerzy w dwóch rzędach');
+        var l = Lekcje.znajdz('u-piata-osma'), los = Util.zZiarnem(5), dz = {};
+        for (var i = 0; i < 40; i++) dz[l.proba(los).dzialanie.split(' : ')[1]] = 1;
+        ok(l.kl === 3 && dz[5] && dz[8], 'lekcja o ⅕ i ⅛ ćwiczy oba ułamki');
+      });
+
+      test('ułamki: dwa takie same odcinki mają tę samą długość, a zamalowana część zgadza się z ułamkiem', function () {
+        function dl(f) {
+          var r = U0.rys(U0.zUlamka('pasek', f), {}), w = [], zam = 0, m, re = /<rect class="ul-j"[^>]* width="([\d.]+)"[^>]*fill="([^"]+)"/g;
+          while ((m = re.exec(r.svg))) w.push([+m[1], m[2]]);
+          var kol = w[0][1];
+          w.forEach(function (x) { if (x[1] === kol) zam += x[0]; });
+          return { razem: w.reduce(function (s, x) { return s + x[0]; }, 0), zam: zam, w: r.w };
+        }
+        var U0 = Ul;
+        [[2, 1], [3, 1], [4, 1], [4, 2], [5, 1], [8, 1]].forEach(function (p) {
+          var d = dl({ d: p[0], k: p[1] });
+          ok(Math.abs(d.razem - 400) < 1, '1/' + p[0] + ': cały odcinek ' + d.razem);
+          ok(Math.abs(d.zam - 400 * p[1] / p[0]) < 1, p[1] + '/' + p[0] + ': zamalowane ' + d.zam);
+        });
+      });
+
       test('ułamki: zapis ½ ⅓ ¼ i słownie, odpowiedzi w kluczu', function () {
         rowne([Ul.NAZWY[2].sym, Ul.NAZWY[3].sym, Ul.NAZWY[4].sym], ['½', '⅓', '¼']);
         rowne([Ul.NAZWY[2].pot, Ul.NAZWY[4].pot, Ul.NAZWY[2].slow], ['połowa', 'ćwiartka', 'jedna druga']);
-        ok(Ul.OPCJE_NAZW[0].indexOf('połowa') > 0 && Ul.OPCJE_NAZW[2].indexOf('ćwiartka') > 0, 'opcje słownie');
+        var stare = Ul.opcjeNazw({});   // zadanie zapisane, zanim doszły ⅕ i ⅛
+        rowne(stare, ['½\njedna druga\n(połowa)', '⅓\njedna trzecia', '¼\njedna czwarta\n(ćwiartka)'], 'opcje słownie; starsze zapisane zadania bez zmian');
+        rowne(Ul.opcjeNazw({ opcjeD: [4, 5, 8] }).slice(1), ['⅕\njedna piąta', '⅛\njedna ósma']);
         var t = Ul.GEN['u-zamaluj']({ poziom: 2 });
         ok(/^zamaluj \d+ (kawałek|kawałki|kawałków|kostkę|kostki|kostek|część|części|jabłko|jabłka|jabłek)$/.test(T.odpowiedzTekst(Object.assign(t, { temat: 'ulamki' }))), T.odpowiedzTekst(t));
         rowne([Ul.ulamek(2, 3).sym, Ul.ulamek(3, 5).sym, Ul.ulamek(1, 6).sym, Ul.ulamek(2, 4).sym], ['⅔', '⅗', '⅙', '²⁄₄']);

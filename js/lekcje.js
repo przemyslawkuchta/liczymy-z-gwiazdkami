@@ -960,12 +960,12 @@
     obrazek: function () { return { typ: 'talerze', ile: 2, po: 6 }; },
     kroki: function () {
       return [
-        K('poco', 'Mama ma 12 cukierków i daje Oli połowę. Ile cukierków dostanie Ola?', jab([{ n: 12, k: 'a', nowy: true }]), ['½ z 12 = ?']),
-        K('pokaz', 'Połowa to podział na 2 RÓWNE części. Rozkładamy cukierki po jednym na 2 talerze, aż wszystkie się skończą.', { typ: 'talerze', ile: 2, po: 6, noweJablka: true, noweOd: 0 }),
+        K('poco', 'Mama ma 12 jabłek i daje Oli połowę. Ile jabłek dostanie Ola?', jab([{ n: 12, k: 'a', nowy: true }]), ['½ z 12 = ?']),
+        K('pokaz', 'Połowa to podział na 2 RÓWNE części. Rozkładamy jabłka po jednym na 2 talerze, aż wszystkie się skończą.', { typ: 'talerze', ile: 2, po: 6, noweJablka: true, noweOd: 0 }),
         K('zapis', 'Na każdym talerzu jest 6. Połowa z 12 to 6 – liczymy to dzieleniem przez 2.', { typ: 'talerze', ile: 2, po: 6, podpisy: ['6', '6'] }, ['½ z 12 = 12 : 2 = 6']),
         K('pokaz', 'Trzecia część z 12: rozkładamy na 3 talerze. Na każdym są 4.', { typ: 'talerze', ile: 3, po: 4, noweJablka: true, noweOd: 0 }, ['⅓ z 12 = 12 : 3 = 4']),
         K('zapis', 'Reguła: na dole ułamka jest liczba talerzy – przez nią dzielimy.', null, ['½ z liczby → dzielę przez 2', '⅓ z liczby → dzielę przez 3', '¼ z liczby → dzielę przez 4']),
-        K('pokaz', 'Częsty błąd! Ćwiartka z 8 to nie 8 podzielić przez 2. Ćwiartka to 4 równe części – 4 talerze po 2 cukierki.', { typ: 'talerze', ile: 4, po: 2, noweJablka: true, noweOd: 0 }, ['¼ z 8 = 8 : 4 = 2']),
+        K('pokaz', 'Częsty błąd! Ćwiartka z 8 to nie 8 podzielić przez 2. Ćwiartka to 4 równe części – 4 talerze po 2 jabłka.', { typ: 'talerze', ile: 4, po: 2, noweJablka: true, noweOd: 0 }, ['¼ z 8 = 8 : 4 = 2']),
         P('zrob', 'Ile to połowa z 10?', { typ: 'talerze', ile: 2, po: 5, duchOd: 0 }, ['10 : 2 = ?'], 5),
         P('zrob', 'Ile to trzecia część z 9?', null, ['9 : 3 = ?'], 3),
         P('zrob', 'Ile to ćwiartka z 20?', null, ['20 : 4 = ?'], 5, { wybor: [5, 10, 4] })
@@ -974,6 +974,36 @@
     proba: function (los) {
       var d = losZ(los, [2, 2, 3, 4]), w = los1(los, 2, d === 2 ? 10 : 6), n = d * w;
       return { zad: { 2: '½', 3: '⅓', 4: '¼' }[d] + ' z ' + n + ' = ?', odp: w, dzialanie: n + ' : ' + d };
+    }
+  });
+
+  lekcja({
+    id: 'u-piata-osma', dzial: 'ulamki', kl: 3, nazwa: 'Jedna piąta i jedna ósma', krotko: '⅕ i ⅛ – małe kawałki.',
+    regula: '⅕ to jedna z 5 równych części, ⅛ – jedna z 8. Kawałków jest dużo, więc każdy jest mały: ⅛ to mniej niż ⅕.',
+    obrazek: function () { return ul([{ ks: 'kolo', n: 5, zazn: 1, et: '1/5', k: 'a' }, { ks: 'kolo', n: 8, zazn: 1, et: '1/8', k: 'b' }]); },
+    kroki: function () {
+      return [
+        K('poco', 'Na urodziny przyszło więcej gości. Raz pizzą dzieli się 5 osób, a raz 8. Jak nazwać kawałek jednej osoby?', ul([{ ks: 'kolo', n: 1 }])),
+        K('pokaz', 'Kroimy na 5 RÓWNYCH części. Jedna z nich to jedna piąta pizzy.', ul([{ ks: 'kolo', n: 5, zazn: 1, ciecie: true, numery: true, et: '1/5', k: 'a' }])),
+        K('pokaz', 'Kroimy na 8 RÓWNYCH części. Jedna z nich to jedna ósma pizzy.', ul([{ ks: 'kolo', n: 8, zazn: 1, ciecie: true, numery: true, et: '1/8', k: 'b' }])),
+        K('pokaz', 'Jak łatwo pokroić pizzę na 8 części? Najpierw na połowy, potem na ćwiartki, a na końcu każdą ćwiartkę jeszcze na pół.',
+          ul([{ ks: 'kolo', n: 2, zazn: 1, et: '1/2', k: 'b' }, { ks: 'kolo', n: 4, zazn: 1, et: '1/4', k: 'b' }, { ks: 'kolo', n: 8, zazn: 1, et: '1/8', k: 'b' }])),
+        K('zapis', 'Na dole ułamka jest liczba równych części, na górze 1 – bo bierzemy jedną z nich.', sc('lk-ulamek-opis', { l: 1, m: 8, k: 'b' }), ['⅕ = jedna piąta – 1 z 5 części', '⅛ = jedna ósma – 1 z 8 części']),
+        K('pokaz', 'Uwaga, pułapka! 8 to więcej niż 5, ale ⅛ to MNIEJ niż ⅕. Im więcej osób dzieli się pizzą, tym mniejszy kawałek dostaje każda.',
+          ul([{ ks: 'pasek', n: 5, zazn: 1, et: '1/5', k: 'a' }, { ks: 'pasek', n: 8, zazn: 1, et: '1/8', k: 'b' }]), ['⅛ < ⅕']),
+        K('pokaz', 'Jedna piąta z 15: rozkładamy 15 jabłek na 5 talerzy. Na każdym są 3.', { typ: 'talerze', ile: 5, po: 3, noweJablka: true, noweOd: 0 }, ['⅕ z 15 = 15 : 5 = 3']),
+        K('zapis', 'Tak samo z ósmą częścią: liczba na dole ułamka mówi, przez ile dzielimy.', null, ['⅕ z liczby → dzielę przez 5', '⅛ z liczby → dzielę przez 8', '⅛ z 24 = 24 : 8 = 3']),
+        P('zrob', 'Jaką część pizzy zamalowano?', ul([{ ks: 'kolo', n: 8, zazn: 1, k: 'b' }]), [], '⅛', wyb(['¼', '⅕', '⅛'], { staly: true, poDobrej: 'Brawo! 8 równych części, zamalowana jedna – to ⅛.' })),
+        P('zrob', 'Jaką część paska zamalowano?', ul([{ ks: 'pasek', n: 5, zazn: 1, k: 'a' }]), [], '⅕', wyb(['¼', '⅕', '⅛'], { staly: true, poDobrej: 'Brawo! 5 równych części, zamalowana jedna – to ⅕.' })),
+        P('zrob', 'Który kawałek tej samej pizzy jest większy: jedna piąta czy jedna ósma?', ul([{ ks: 'kolo', n: 5, zazn: 1, k: 'a', et: '1/5' }, { ks: 'kolo', n: 8, zazn: 1, k: 'b', et: '1/8' }]), [], '⅕',
+          wyb(['⅕', '⅛'], { staly: true, poDobrej: 'Brawo! Pizza podzielona na 5 części ma większe kawałki niż na 8.' })),
+        P('zrob', 'Ile to jedna piąta z 20?', null, ['20 : 5 = ?'], 4, { wybor: [4, 5, 15] })
+      ];
+    },
+    proba: function (los) {
+      var d = losZ(los, [5, 8]), w = los1(los, 2, d === 5 ? 6 : 5), n = d * w, sym = d === 5 ? '⅕' : '⅛';
+      return los() < 0.5 ? { zad: sym + ' z ' + n + ' = ?', odp: w, dzialanie: n + ' : ' + d }
+        : { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to ' + sym + ' czekolady? ?', odp: w, dzialanie: n + ' : ' + d, klucz: d + ':' + n, rys: ul([{ ks: 'czekolada', r: w, c: d }]) };
     }
   });
 
@@ -1480,7 +1510,7 @@
     if (k.proba) t += ' ' + (k.proba.dzialanie && !/[a-ząćęłńóśźż]\?/i.test(k.proba.zad) ? k.proba.zad.replace(/\?\s*$/, '') : k.proba.zad.replace(/\?\s+\?/, '?'));
     if (k.etap === 'zapamietaj') t = 'Zapamiętaj! ' + t;
     // ułamki i „około” słowami
-    t = t.replace(/½/g, 'jedna druga').replace(/⅓/g, 'jedna trzecia').replace(/¼/g, 'jedna czwarta').replace(/¾/g, 'trzy czwarte').replace(/⅔/g, 'dwie trzecie').replace(/≈/g, 'około');
+    t = t.replace(/½/g, 'jedna druga').replace(/⅓/g, 'jedna trzecia').replace(/¼/g, 'jedna czwarta').replace(/⅕/g, 'jedna piąta').replace(/⅛/g, 'jedna ósma').replace(/¾/g, 'trzy czwarte').replace(/⅔/g, 'dwie trzecie').replace(/≈/g, 'około');
     // liczby rzymskie po literach („V I I”) – inaczej głos przeczyta VII jako „siedem” i zdradzi wynik
     if (window.Kalendarz) t = t.replace(/(^|[\s(:])([IVX]{1,4})(?=[\s,.:;?)]|$)/g, function (_, przed, rz) { return przed + Kalendarz.rzMowa(rz); });
     return window.Podpowiedzi ? Podpowiedzi.mowa(t) : t;

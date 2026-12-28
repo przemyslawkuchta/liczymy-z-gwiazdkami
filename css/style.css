@@ -29,9 +29,12 @@ html {
   background-size: 22px 22px;
   background-attachment: fixed;
 }
+/* Segoe UI nie ma znaków ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ (system wstawiał cienkie, z innego kroju) – bierzemy je z Tahomy; na telefonach zostaje krój systemu */
+@font-face { font-family: Ulamki; font-weight: 100 600; src: local("Tahoma"); unicode-range: U+2155-215A; }
+@font-face { font-family: Ulamki; font-weight: 700 900; src: local("Tahoma Bold"), local("Tahoma-Bold"); unicode-range: U+2155-215A; }
 body {
   margin: 0; padding: 20px 20px 120px calc(var(--margines) + 20px);
-  font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+  font-family: Ulamki, "Segoe UI", "Trebuchet MS", Arial, sans-serif;
   color: var(--tekst); background: transparent;
   -webkit-tap-highlight-color: transparent;
 }
@@ -327,7 +330,7 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 .pr-miara { position: absolute; left: 0; top: 0; width: 300px; height: 0; overflow: hidden; visibility: hidden; }   /* pomiar rysunku na telefonie (hint-draw.js) */
 .pr-miara * { animation: none !important; }
 .pr-svg { display: block; width: 100%; height: auto; max-height: 46vh; margin: 0 auto; overflow: visible; }
-.podp-zapis { font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: 1.6rem; line-height: 1.5; text-align: center; color: #23408e; }
+.podp-zapis { font-family: Ulamki, "Segoe Print", "Comic Sans MS", cursive; font-size: 1.6rem; line-height: 1.5; text-align: center; color: #23408e; }
 .podp-linia.nowa { animation: prPojaw .7s ease-out both; }
 .podp-zapis .podp-okienko { font-size: 1.4rem; }
 .podp-narracja {
@@ -750,7 +753,7 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .druk-strony { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-bottom: 40px; }
 
 .kartka { --skala: 1; width: 210mm; min-height: 297mm; padding: 12mm; background: #fff; color: #111;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, .18); font-family: "Segoe UI", Arial, sans-serif; font-size: calc(13pt * var(--skala)); }
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .18); font-family: Ulamki, "Segoe UI", Arial, sans-serif; font-size: calc(13pt * var(--skala)); }
 .kartka-tresc { display: flow-root; }
 .kartka .dr-ciag { padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom-width: 1px; }
 .kartka .dr-naglowek { border-bottom: 1.5px solid #333; padding-bottom: 2.5mm; margin-bottom: 3mm; }

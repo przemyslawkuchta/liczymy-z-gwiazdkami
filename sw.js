@@ -4,7 +4,7 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = '951867de137b';
+var WERSJA = '92bbdfe501ad';
 var PLIKI = {
   "index.html": "9e1983483060b804",
   "favicon.svg": "94783cba82515de0",
@@ -13,11 +13,11 @@ var PLIKI = {
   "ikony/ikona-192.png": "41d79e66c9ef5faa",
   "ikony/ikona-512.png": "461b3d31562b6890",
   "ikony/ikona-maska-512.png": "78f44c511d44dd22",
-  "css/style.css": "ca1f10ee6da6971c",
+  "css/style.css": "e0c1f10952ca0bc2",
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
-  "js/wersja.js": "746b7706c7bf37b5",
+  "js/wersja.js": "b71a9f25b5e17901",
   "js/util.js": "0c1d55f8687c2635",
   "js/storage.js": "5120dfd3e20a2bd6",
   "js/generator.js": "6d67ecf70bca1451",
@@ -33,7 +33,7 @@ var PLIKI = {
   "js/abacus.js": "90611da20e63180d",
   "js/doodles.js": "b2c7bad3c2f93f2e",
   "js/hints.js": "897d152fcec41f8a",
-  "js/hint-draw.js": "8e7adba527dd5872",
+  "js/hint-draw.js": "76ac1233eaf4e3ec",
   "js/puzzles.js": "1a97ac424adc6e1f",
   "js/big-puzzles.js": "88020fd8862d6780",
   "js/pisemne.js": "8570a79c0077b7a9",
@@ -50,7 +50,7 @@ var PLIKI = {
   "js/reszta.js": "3164cf40cc8c7b15",
   "js/przestrzen.js": "ccb9a8edfff7d4bf",
   "js/geometria.js": "f8bed0642f9ad519",
-  "js/ulamki.js": "e911cb13434fb46b",
+  "js/ulamki.js": "6c5e8d95eeefa458",
   "js/liczby.js": "2f961defd0a4df29",
   "js/wykresy.js": "4de7e2040c2a6bd4",
   "js/wzory.js": "1afce5c0a3138872",
@@ -65,7 +65,7 @@ var PLIKI = {
   "js/app.js": "0e8225717d77b4bd",
   "js/klasy.js": "fbfaabd8c1ef2fe4",
   "js/parent.js": "1e5cc2407efce6a4",
-  "js/lekcje.js": "6353392eec4ea955",
+  "js/lekcje.js": "494e345dae5ef118",
   "js/lekcje-dzialy.js": "e59f7c3802bc5d9e",
   "js/mistrz.js": "90838347257557db",
   "js/offline.js": "b196a79433ac3218",
