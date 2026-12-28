@@ -4,7 +4,7 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = '886e85cd153c';
+var WERSJA = '9612d0c9c6a8';
 var PLIKI = {
   "index.html": "a00393856c39cb04",
   "favicon.svg": "94783cba82515de0",
@@ -13,7 +13,7 @@ var PLIKI = {
   "ikony/ikona-192.png": "41d79e66c9ef5faa",
   "ikony/ikona-512.png": "461b3d31562b6890",
   "ikony/ikona-maska-512.png": "78f44c511d44dd22",
-  "css/style.css": "5426b159cb672b20",
+  "css/style.css": "2ba216b8be0013ba",
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
@@ -21,13 +21,13 @@ var PLIKI = {
   "js/wersja.js": "def5b15797203430",
   "js/util.js": "0c1d55f8687c2635",
   "js/storage.js": "74bb8e45f0711c2d",
-  "js/generator.js": "6d67ecf70bca1451",
+  "js/generator.js": "1e1852d4a5a2693d",
   "js/scoring.js": "e3e2d2c4cd2900ae",
   "js/odmiana.js": "79c655204d9495ef",
   "data/szablony-tekstowe.js": "53fa11796a447c90",
   "js/tekstowe.js": "fe6c06927d23e5fc",
   "js/weak.js": "772739337caaf20a",
-  "js/session.js": "ea5cce27204c67c7",
+  "js/session.js": "4ba8ef1b08d74cf4",
   "js/sounds.js": "f4476e3708ecbfec",
   "js/confetti.js": "eb21f322cb046b04",
   "js/keypad.js": "c8e11021b582a084",
@@ -63,15 +63,15 @@ var PLIKI = {
   "js/tts.js": "e075d5e3936c4558",
   "js/progress.js": "965a5d7afcf4b01e",
   "js/druk.js": "f3f784956fb8d52d",
-  "js/app.js": "ba6d3bc8bac83fc9",
-  "js/klasy.js": "56e52a79cd0c834c",
+  "js/app.js": "93844d13ad2126ec",
+  "js/klasy.js": "2c7831ca0a1b8d60",
   "js/parent.js": "07710aeb904560e3",
   "js/lekcje.js": "bb8d49ec0eaa3bfa",
   "js/lekcje-dzialy.js": "e59f7c3802bc5d9e",
   "js/mistrz.js": "deb2915ed80a9c96",
   "js/odznaki-rysunki.js": "645f6dd890773655",
   "js/odznaki.js": "bc308db034e1ac72",
-  "js/rozgrzewka.js": "1909874dcba9b183",
+  "js/rozgrzewka.js": "f258b291d9a9bbdb",
   "js/offline.js": "b196a79433ac3218",
   "js/licznik.js": "69fa17d2e418c749"
 };

@@ -252,7 +252,8 @@
     // najpierw zadanie, którego w sesji jeszcze nie było; gdy zabraknie (wąskie ustawienia) – chociaż inne niż to
     var nowe = function (lista, lepsze) {
       var l = (lista || []).filter(function (z) { return z && (i < 30 ? !juz[z.klucz] : z.klucz !== t.klucz); });
-      return (lepsze && l.filter(lepsze)[0]) || l[0] || null;
+      // ta sama trudność (np. 38 + 7 → 46 + 8, nie 41 + 3); dowolne zadanie z tego działania dopiero, gdy 20 losowań jej nie dało
+      return (lepsze && l.filter(lepsze)[0]) || (lepsze && i < 20 ? null : l[0]) || null;
     };
     try {
       for (i = 0; i < 40 && !x; i++) {
@@ -267,7 +268,15 @@
         else if (t.zagadka) x = nowe(Zagadki.generuj(Generator.ustawieniaZagadek(u)).filter(function (z) { return z.rodzaj === t.rodzaj; }));
         else {
           var jedno = Object.assign(Util.kopia(u), { dzialania: [t.typ], liczba: 10 });
-          x = t.tekst ? nowe(Tekstowe.generuj(jedno, 3)) : nowe(Generator.generuj(jedno), function (z) { return window.Slabe && !/^[xp]:/.test(Slabe.klucz(t)) && Slabe.klucz(z) === Slabe.klucz(t); });
+          var razy = /^[xp]:/.test(window.Slabe ? Slabe.klucz(t) : 'x:');
+          // rozgrzewka sięga po słabe punkty spoza zwykłych ustawień (7 × 8, 27 + 15) – podobne zadanie też
+          if (s.rozgrzewka && !t.tekst) {
+            var kol = [t.a, t.b].filter(function (k) { return u.mnozenie.kolumny.indexOf(k) >= 0; });   // 3 × 8 w klasie 2 – z tabliczki ×3
+            if (t.typ === 'mnozenie') jedno.mnozenie = { kolumny: kol.length ? kol : [t.a, t.b] };
+            else if (t.typ === 'dzielenie') jedno.dzielenie = { dzielniki: [t.b] };
+            else if (i >= 8 && i < 20) jedno[t.typ] = { zakres: 100, przekroczenie: true };
+          }
+          x = t.tekst ? nowe(Tekstowe.generuj(jedno, 3)) : nowe(Generator.generuj(jedno), razy ? null : function (z) { return Slabe.klucz(z) === Slabe.klucz(t); });
         }
       }
     } catch (e) { return null; }

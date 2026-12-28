@@ -307,5 +307,9 @@
     });
   };
 
+  // Ustawienia „+ − × :” na początek, gdy dziecko nie ma wybranej klasy (app.js, klasy.js).
+  G.DOMYSLNE = { dzialania: ['dodawanie'], dodawanie: { zakres: 20, przekroczenie: true }, odejmowanie: { zakres: 20, przekroczenie: false },
+    mnozenie: { kolumny: [2, 3, 4, 5] }, dzielenie: { dzielniki: [2, 3, 4, 5] }, poziom: 2, liczba: 20, zagadki: 'brak', zegar: false };
+
   window.Generator = G;
 })();

@@ -228,6 +228,41 @@ window.TestyOdznak = function (h) {
     });
   });
 
+  test('podobne zadanie po pokazanym rozwiązaniu ma tę samą trudność, także przy słabym punkcie spoza ustawień', function () {
+    var u = Object.assign(Util.kopia(Generator.DOMYSLNE), { dzialania: ['dodawanie', 'odejmowanie'], odejmowanie: { zakres: 50, przekroczenie: true }, dodawanie: { zakres: 50, przekroczenie: true } });
+    var inne = 0, ile = 0;
+    for (var i = 0; i < 12; i++) {
+      var s = Session.nowa('T', u, []);
+      s.zadania.forEach(function (t, nr) { if (t.tekst || t.zagadka) return; ile++; if (Slabe.klucz(Session.blizniak(s, nr)) !== Slabe.klucz(t)) inne++; });
+    }
+    ok(inne <= ile * 0.03, 'inna trudność: ' + inne + ' z ' + ile);
+    function bliz(t, ust) { return Session.blizniak({ rozgrzewka: true, ustawienia: ust, zadania: [Object.assign({ klucz: 'x' }, t)] }, 0); }
+    for (var j = 0; j < 30; j++) {
+      var a = bliz({ typ: 'mnozenie', a: 3, b: 8 }, Klasy.DZIALANIA[2]), b = bliz({ typ: 'mnozenie', a: 7, b: 8 }, Klasy.DZIALANIA[2]);
+      ok(a.a === 3 || a.b === 3, '3 × 8 → tabliczka × 3');
+      ok([b.a, b.b].some(function (x) { return x === 7 || x === 8; }), '7 × 8 → tabliczka × 7 albo × 8');
+      rowne(Slabe.klucz(bliz({ typ: 'dodawanie', a: 27, b: 15 }, Klasy.DZIALANIA[1])), 'd:prog-dd', '27 + 15 przy zakresie 10');
+    }
+  });
+
+  test('rozgrzewka: klasa 2 nie dostaje tabliczek spoza ustawień, a punkt nie do ułożenia w zakresie ustępuje następnemu', function () {
+    function slabe(l) { var p = {}; l.forEach(function (k) { p[k] = { klucz: k, dzialanie: Slabe.dzialanie(k), bledy: 1, sukcesy: [] }; }); return { T: { pozycje: p, opanowane: [] } }; }
+    function ile(f) { var n = 0; for (var i = 0; i < 40; i++) if (Rozgrzewka.nowaSesja('T').zadania.some(f)) n++; return n; }
+    var f = {}; ['6x7', '7x8', '8x9'].forEach(function (k) { f[k] = { p: 0.2, n: 3, ok: 1, zle: 2, d: 1 }; });
+    var trudne = function (t) { return (t.typ === 'mnozenie' && Math.min(t.a, t.b) > 5) || (t.typ === 'dzielenie' && t.b > 5); };
+    zDanymi({ klasa: 2, mistrz: { f: f } }, [], slabe(['x:7×8', 'p:56:7', 'x:3×8']), function (d) {
+      rowne(ile(trudne), 0, 'po klasie 3 wybranej przez pomyłkę');
+      rowne(ile(function (t) { return t.slaby === 'x:3×8'; }), 40, '3 × 8 jest w ustawieniach klasy 2');
+      d.mistrz.od = 1; delete Zapis.dane.slabe.T.pozycje['x:3×8'];
+      ok(ile(trudne) > 0, 'dziecko gra w Mistrza – jego tabliczki wracają');
+      d.klasa = 3;
+      ok(ile(function (t) { return trudne(t) && t.slaby; }) > 0, 'klasa 3 bez ograniczeń');
+    });
+    zDanymi({ klasa: 1 }, [], slabe(['d:prog-j', 'd:prog-dd', 'o:prog-dd', 'd:do10', 'o:do10']), function () {
+      for (var i = 0; i < 40; i++) rowne(Rozgrzewka.nowaSesja('T').zadania.filter(function (t) { return t.slaby; }).length, 2, 'oba pasujące punkty');
+    });
+  });
+
   test('rozgrzewka: po zmianie klasy na 1 nie ma mnożenia ze starej listy; bez klasy zadanie z treścią dopiero, gdy dziecko już takie robiło', function () {
     var poz = {}; ['x:7×8', 'p:56:8', 'd:prog-dd'].forEach(function (k, i) { poz[k] = { klucz: k, dzialanie: '', dodano: i, bledy: 1, sukcesy: [], ostatniBlad: i, zmieniono: i }; });
     zDanymi({ klasa: 1 }, [], { T: { pozycje: poz, opanowane: [] } }, function () {

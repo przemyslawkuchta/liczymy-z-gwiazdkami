@@ -1698,7 +1698,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .zagadka.duza .zg-cegla { width: clamp(1.9rem, calc((100vw - 66px) / var(--n, 6) - 4px), 4.4rem); }
   .dz-waz { gap: 4px 1px; }
   .dz-waz .zg-wezel { width: clamp(2.2rem, calc((100vw - 176px) / 4), 2.9rem); height: clamp(2.2rem, calc((100vw - 176px) / 4), 2.9rem); }
-  .dz-waz .zg-wezel .odp { width: 88%; height: 88%; }
+  .dz-waz .zg-wezel .odp { width: 98%; height: 88%; padding: 0; font-size: clamp(.75rem, calc((100vw - 176px) / 10.5), 1.05rem); }   /* „100” mieści się też przy 320 px */
   .dz-waz .zg-strzalka { min-width: 2rem; }
   .dz-krzyzowka { padding: 4px; max-width: 100%; }
   .dz-krzyzowka.dz-kk-4 { --kc: min(2.6rem, calc((100vw - 122px) / 4)); --kz: 1.2rem; }

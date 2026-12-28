@@ -77,13 +77,26 @@
   };
 
   R.zadaniaLiczbowe = function (imie, d, u, ile) {
-    var juz = {}, lista = [], t, k1 = !!window.Klasy && Klasy.klasa(d) === 1;
-    // klasa 1: słabe punkty tylko z działań, które dziecko teraz ćwiczy (po zmianie klasy z 2 na 1 zostaje np. 7 × 8)
-    var slabe = Slabe.lista(imie).filter(function (p) { return !k1 || u.dzialania.indexOf(Slabe.dzialanie(p.klucz)) >= 0; });
-    Util.tasuj(slabe.slice(0, 5)).slice(0, 2).forEach(function (p) { t = liczbowe(u, null, p.klucz, juz, k1); if (t) { t.slaby = p.klucz; lista.push(t); } });
+    var juz = {}, lista = [], t, klasa = window.Klasy ? Klasy.klasa(d) : 0, k1 = klasa === 1;
+    // Po zmianie klasy na niższą na liście zostaje np. 7 × 8. Klasa 1: tylko działania, które dziecko teraz ćwiczy;
+    // klasa 2: mnożenie i dzielenie tylko z tabliczek w jego ustawieniach.
+    var znane = function (klucz) {
+      var op = Slabe.dzialanie(klucz), m = klucz.match(/(\d+)\D(\d+)$/);
+      if (k1) return u.dzialania.indexOf(op) >= 0;
+      if (klasa !== 2) return true;
+      if (op === 'mnozenie') return u.mnozenie.kolumny.indexOf(+m[1]) >= 0 || u.mnozenie.kolumny.indexOf(+m[2]) >= 0;
+      return op !== 'dzielenie' || u.dzielenie.dzielniki.indexOf(+m[2]) >= 0;
+    };
+    var slabe = Slabe.lista(imie).filter(function (p) { return znane(p.klucz); });
+    // do dwóch: najpierw z pięciu najtrudniejszych; punkt, którego nie da się ułożyć w obecnym zakresie, ustępuje następnemu
+    Util.tasuj(slabe.slice(0, 5)).concat(slabe.slice(5)).forEach(function (p) {
+      t = lista.length < 2 && liczbowe(u, null, p.klucz, juz, k1);
+      if (t) { t.slaby = p.klucz; lista.push(t); }
+    });
     if (!lista.some(function (z) { return z.typ === 'mnozenie'; })) {
       var k = R.faktMistrza(imie, d);
-      t = k && liczbowe(u, null, k, juz);
+      // dziecko, które samo gra w Mistrza, wybiera tabliczki samo – wtedy bez ograniczeń
+      t = k && (znane(k) || (!k1 && d.mistrz && d.mistrz.od)) && liczbowe(u, null, k, juz);
       if (t) lista.push(t);
     }
     // reszta: po kolei różne działania (najpierw te, których jeszcze nie ma)

@@ -72,15 +72,19 @@
     return { poziom: p[k], rodzaje: rodz.length ? rodz : def.domyslne.rodzaje.slice() };
   };
 
-  // Nowa klasa: poziomy i działania, których nikt nie zmieniał (równe podpowiedzi dla starej klasy), idą w górę razem z nią.
+  // Nowa klasa: działania, poziomy i rodzaje zadań, których nikt nie zmieniał (równe podpowiedzi dla starej klasy, a bez klasy – zwykłym
+  // domyślnym), zmieniają się razem z nią.
   K.zmienKlase = function (d, nowa) {
     var stara = klasa(d), u = d.ustawienia && Util.kopia(d.ustawienia);
-    if (u && stara && K.DZIALANIA[nowa] && nowa !== stara) {
-      var s = K.DZIALANIA[stara], n = K.DZIALANIA[nowa], pola = ['dzialania', 'dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie'];
+    if (u && K.DZIALANIA[nowa] && nowa !== stara) {
+      var s = K.DZIALANIA[stara] || Generator.DOMYSLNE, n = K.DZIALANIA[nowa], pola = ['dzialania', 'dodawanie', 'odejmowanie', 'mnozenie', 'dzielenie'];
       if (pola.every(function (p) { return JSON.stringify(u[p]) === JSON.stringify(s[p]); })) pola.concat(['poziom', 'liczba']).forEach(function (p) { u[p] = Util.kopia(n[p]); });
       Object.keys(u.tematy || {}).forEach(function (id) {
-        var p = K.POZIOMY['btn-temat-' + id];
-        if (p && p[stara] && p[nowa] && u.tematy[id].poziom === p[stara]) u.tematy[id].poziom = p[nowa];
+        var def = window.Tematy && Tematy.def(id), po = K.temat({ klasa: nowa }, id), t = u.tematy[id];
+        if (!def || !po) return;
+        var przed = K.temat(d, id) || def.domyslne, zbior = function (r) { return (r || []).slice().sort().join(); };
+        if (t.poziom === przed.poziom) t.poziom = po.poziom;
+        if (zbior(t.rodzaje) === zbior(przed.rodzaje)) t.rodzaje = po.rodzaje;
       });
     } else u = null;
     return u;

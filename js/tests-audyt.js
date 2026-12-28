@@ -138,6 +138,21 @@ window.TestyAudytu = function (h) {
     rowne(Klasy.zmienKlase(d, 2).dodawanie, { zakres: 17, przekroczenie: true }, 'własne ustawienia zostają');
   });
 
+  test('zmiana klasy zmienia też rodzaje zadań, których nikt nie ruszał; klasa wybrana po pierwszych ćwiczeniach działa tak samo', function () {
+    var wszystkie = Tematy.def('kalendarz').domyslne, k1 = Klasy.temat({ klasa: 1 }, 'kalendarz').rodzaje;
+    ok(k1.indexOf('kal-kartka') < 0 && wszystkie.rodzaje.indexOf('kal-kartka') >= 0, 'w klasie 1 bez kartki z kalendarza');
+    function zmiana(z, na, rodzaje, poziom, ust) {
+      return Klasy.zmienKlase({ klasa: z, ustawienia: Object.assign(Util.kopia(ust || Klasy.DZIALANIA[2]), { tematy: { kalendarz: { rodzaje: rodzaje, poziom: poziom } } }) }, na);
+    }
+    rowne(zmiana(2, 1, wszystkie.rodzaje.slice().reverse(), 2).tematy.kalendarz, { rodzaje: k1, poziom: 1 }, 'z 2 na 1');
+    rowne(zmiana(1, 2, k1, 1).tematy.kalendarz, { rodzaje: wszystkie.rodzaje, poziom: 2 }, 'z 1 na 2 – kartka dochodzi');
+    rowne(zmiana(2, 1, ['kal-kartka'], 2).tematy.kalendarz.rodzaje, ['kal-kartka'], 'własny wybór zostaje');
+    var bez = zmiana(0, 1, wszystkie.rodzaje, wszystkie.poziom, Generator.DOMYSLNE);
+    rowne([bez.dodawanie, bez.dzialania, bez.tematy.kalendarz.rodzaje, bez.tematy.kalendarz.poziom], [Klasy.DZIALANIA[1].dodawanie, Klasy.DZIALANIA[1].dzialania, k1, 1], 'bez klasy na 1');
+    rowne(zmiana(0, 1, k1, 1).dodawanie, Klasy.DZIALANIA[2].dodawanie, 'własny zakres sprzed wyboru klasy zostaje');
+    rowne(zmiana(2, 0, k1, 1), null, 'wszystkie działy – bez zmian');
+  });
+
   test('„Czytaj mi” jest domyślnie włączone w klasie 1 i pamięta wybór', function () {
     rowne([Klasy.czytajMi({ klasa: 1 }), Klasy.czytajMi({ klasa: 2 }), Klasy.czytajMi({}), Klasy.czytajMi({ klasa: 1, czytaj: false }), Klasy.czytajMi({ klasa: 3, czytaj: true })], [true, false, false, false, true]);
   });

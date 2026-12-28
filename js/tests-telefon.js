@@ -83,6 +83,8 @@
               Array.prototype.forEach.call(lista.querySelectorAll('input.odp'), function (inp) {
                 var t = s.zadania[+inp.dataset.nr], p = t && t.pola ? t.pola[+inp.dataset.pole || 0] : null, odp = p ? p.odp : t && t.odpowiedz;
                 if (typeof odp !== 'number') return;
+                // wyzwania w zakresie do 100: „100” wypada rzadko, więc sprawdzamy je zawsze
+                if (t.duza && odp <= 100 && t.pola.length) odp = Math.max(odp, 100);
                 inp.value = String(odp);
                 h.ok(inp.scrollWidth - inp.clientWidth <= 1, para[0] + ': odpowiedź ' + odp + ' nie mieści się w okienku');
               });
