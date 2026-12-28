@@ -4,7 +4,7 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = 'bcc9b87d1106';
+var WERSJA = '94b13923d1f7';
 var PLIKI = {
   "index.html": "5bf67296333b3d99",
   "favicon.svg": "94783cba82515de0",
@@ -13,11 +13,11 @@ var PLIKI = {
   "ikony/ikona-192.png": "41d79e66c9ef5faa",
   "ikony/ikona-512.png": "461b3d31562b6890",
   "ikony/ikona-maska-512.png": "78f44c511d44dd22",
-  "css/style.css": "c517a8fa1710443e",
+  "css/style.css": "4c97431af6ad5b0e",
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
-  "js/wersja.js": "52d8033738349d95",
+  "js/wersja.js": "746b7706c7bf37b5",
   "js/util.js": "0c1d55f8687c2635",
   "js/storage.js": "5120dfd3e20a2bd6",
   "js/generator.js": "6d67ecf70bca1451",
@@ -38,7 +38,7 @@ var PLIKI = {
   "js/big-puzzles.js": "88020fd8862d6780",
   "js/pisemne.js": "8570a79c0077b7a9",
   "js/tematy.js": "2bae8aba58e9255a",
-  "js/zegar.js": "1a779398a9e14922",
+  "js/zegar.js": "89e668affb0c94d8",
   "js/termometr.js": "d98a03f1d90b0794",
   "js/pieniadze.js": "1e4fc8ce7b8322b6",
   "js/miary.js": "370d6ec3927dc05f",

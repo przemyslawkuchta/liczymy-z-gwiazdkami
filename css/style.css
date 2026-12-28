@@ -986,6 +986,7 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 
 /* zegar */
 .tm-tarcza-wiersz { display: flex; justify-content: center; }
+.tm-pora { text-align: center; font-weight: 700; }
 .tm-tarcza { display: block; width: 190px; height: 190px; }
 .tm-tarcza-ustaw { width: 220px; height: 220px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .tm-tarcza-ustaw.tm-ciagnie { cursor: grabbing; }

@@ -94,13 +94,24 @@
       rowne(tylko.length, 6, 'sam upływ czasu – tyle zadań, ile wybrano');
     });
 
+    test('polecenia: obrazek nigdy nie stoi w zdaniu zamiast słowa („Jest 🌙” czytano jako północ)', function () {
+      T.lista.forEach(function (id) {
+        var d = T.def(id);
+        Object.keys(d.poziomy).forEach(function (p) { Object.keys(d.rodzaje).forEach(function (r) {
+          T.generuj({ id: id, rodzaje: [r], poziom: +p, liczba: 6 }).forEach(function (t) { ok(!/\p{Extended_Pictographic}/u.test(String(t.polecenie || '')), id + ' ' + r + ': ' + t.polecenie); });
+        }); });
+      });
+    });
+
     test('zegar 24-godzinny: po południu +12, z elektronicznego na tarczę −12', function () {
       wiele('zegar', 3, 'zegar-doba', 60).forEach(function (t) {
         if (t.wariant === 'na24') {
           rowne(t.pola[0].odp, t.H);
           ok((t.H >= 13 && t.H <= 21) || (t.H >= 6 && t.H <= 11), 'godzina ' + t.H);
           rowne(t.h, t.H > 12 ? t.H - 12 : t.H);
-          ok(t.polecenie.indexOf(t.H < 12 ? 'rano' : t.H < 18 ? 'po południu' : 'wieczorem') >= 0, t.polecenie);
+          var pora = t.H < 12 ? 'rano' : t.H < 18 ? 'po południu' : 'wieczór';
+          ok(t.polecenie.indexOf('Jest ' + pora + '.') >= 0 && /zegara poniżej/.test(t.polecenie), t.polecenie);
+          t.temat = 'zegar'; ok(T.karta(t, 0).querySelector('.tm-pora').textContent.indexOf(pora) >= 0, 'pora dnia pod tarczą');
         } else ok(false, 'bez zadań „zegar elektroniczny → tarcza” (usunięte 06.12.2026): ' + t.polecenie);
       });
     });
