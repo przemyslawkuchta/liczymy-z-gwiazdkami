@@ -1,0 +1,12 @@
+/* podstawa.css – nowe zadania z podstawy programowej 2026 (js/bryly.js, js/podstawa.js, js/dwucyfrowe.js). */
+.formularz.tryb-temat[data-temat="dwucyfrowe"] .karta-temat[data-temat="dwucyfrowe"] { display: block; }
+.tm-ty-kol-T .tm-jedn { color: #8e5cc9; }
+.br-svg-1 { width: 150px; } .br-svg-3 { width: 400px; } .br-svg-lin, .br-svg-siatka { width: 260px; }
+.pd-svg-metka { width: 180px; } .pd-svg-metki2 { width: 330px; } .pd-svg-rozklad { width: 280px; }
+.pd-metka-ramka { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #fff4c2; border: 2px solid #c9a227; border-radius: 10px; }
+.pd-przecinek { font-size: 2rem; font-weight: 800; line-height: 1; }
+.tm-r-dw-tresc .tm-polecenie { font-size: 1.15rem; line-height: 1.45; text-align: left; }
+.kartka .tm-odp-wiersz.tm-druk { display: flex; }
+.kartka .dr-zagadki.dr-temat-dwucyfrowe { grid-template-columns: repeat(2, 1fr); }
+.kartka .br-svg, .kartka .pd-svg { max-width: 100%; }
+.kartka .br-svg-1 { max-width: 34mm; } .kartka .br-svg-3 { max-width: 80mm; } .kartka .br-svg-lin, .kartka .br-svg-siatka { max-width: 62mm; }   /* bryły i linie na kartce – 10 zadań na 2 strony */

@@ -213,7 +213,7 @@
     o.push('<rect x="0" y="0" width="' + LW + '" height="' + LH + '" rx="5" fill="#fff3b8" fill-opacity=".94" stroke="#b08a10" stroke-width="1.5"/>');
     (zazn || []).forEach(function (v) { o.push('<circle cx="' + (RP + v * CM) + '" cy="26" r="12" fill="' + ZOLTY + '" fill-opacity=".45" stroke="' + ZOLTY + '" stroke-width="2"/>'); });
     o.push('<path d="' + mm + '" stroke="' + TUSZ + '" stroke-width="1"/><path d="' + cm + '" stroke="' + TUSZ + '" stroke-width="1.8"/>');
-    o.push(liczby + txt(RP + 0.5 * CM, 35, 'cm', { size: 15, waga: 500 }));
+    o.push(liczby + txt(RP + 0.5 * CM, 35, 'cm', { size: 18, waga: 500 }));
     o.push('</g>');
     return o.join('');
   };

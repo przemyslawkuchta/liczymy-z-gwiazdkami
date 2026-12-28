@@ -48,19 +48,19 @@
       out.push('<line x1="' + x1 + '" y1="40" x2="' + x1 + '" y2="' + yL + '" stroke="#8a93a3" stroke-dasharray="3 3"/>');
       out.push('<line x1="' + x2 + '" y1="29" x2="' + x2 + '" y2="' + yL + '" stroke="#8a93a3" stroke-dasharray="3 3"/>');
     }
-    out.push('<rect x="' + (X0 - 12) + '" y="' + yL + '" width="' + (o.cm * 10 * K + 24) + '" height="46" rx="4" fill="#fdf0bd" stroke="#b08a2e" stroke-width="1.5"/>');
+    out.push('<rect x="' + (X0 - 12) + '" y="' + yL + '" width="' + (o.cm * 10 * K + 24) + '" height="62" rx="4" fill="#fdf0bd" stroke="#b08a2e" stroke-width="1.5"/>');
     for (var i = 0; i <= o.cm * 10; i++) {
       var h = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 7;
       out.push('<line x1="' + x(i) + '" y1="' + yL + '" x2="' + x(i) + '" y2="' + (yL + h) + '" stroke="#5a4310" stroke-width="' + (i % 10 ? 0.8 : 1.4) + '"/>');
-      if (i % 10 === 0) out.push(txt(x(i), yL + 36, i / 10, { size: 18 }));
+      if (i % 10 === 0) out.push(txt(x(i), yL + 39, i / 10, { size: 21 }));
     }
-    out.push(txt(x(5), yL + 36, 'cm', { size: 12, waga: 600, fill: '#5a4310' }));
-    var H = yL + 50;
+    out.push(txt(x(5), yL + 56, 'cm', { size: 20, waga: 600, fill: '#5a4310' }));   // pod cyframi – między 0 i 1 zmieściłby się tylko maleńki napis
+    var H = yL + 66;
     (o.znaczniki || []).forEach(function (z) {
       var xx = x(z.mm), k = z.kolor || NIEB;
-      out.push('<path d="M' + xx + ' ' + (yL + 50) + ' l-7 12 h14 Z" fill="' + k + '"/>');
-      if (z.et) out.push(txt(xx, yL + 80, z.et, { size: 15, fill: k }));
-      H = yL + 86;
+      out.push('<path d="M' + xx + ' ' + (yL + 66) + ' l-7 12 h14 Z" fill="' + k + '"/>');
+      if (z.et) out.push(txt(xx, yL + 96, z.et, { size: 15, fill: k }));
+      H = yL + 102;
     });
     return { svg: out.join(''), w: W, h: H };
   };
@@ -87,7 +87,7 @@
     });
     out.push('<text x="' + xl + '" y="' + (166 + dyL) + '" font-size="64" text-anchor="middle">' + o.rzecz + '</text>');
     if (o.rzecz2) out.push('<text x="' + xp + '" y="' + (166 + dyP) + '" font-size="64" text-anchor="middle">' + o.rzecz2 + '</text>');
-    var odw = o.odw || [], n = odw.length, wRz = Math.min(3, n), szer = 68, wys = 46, rz = 0, kol = 0;
+    var odw = o.odw || [], n = odw.length, wRz = Math.min(3, n), szer = 68, wys = 50, rz = 0, kol = 0;
     odw.forEach(function (g, i) {
       var wRzedzie = rz === 0 ? wRz : n - wRz;
       var x = xp - (wRzedzie * (szer + 3)) / 2 + kol * (szer + 3), y = 170 + dyP - wys - 2 - rz * (wys + 6);
@@ -95,8 +95,8 @@
       var kg = g >= 1000, napis = M.napisMasy(g).split(' ');
       out.push('<path d="M' + (x + 6) + ' ' + y + ' h' + (szer - 12) + ' l6 ' + wys + ' h-' + szer + ' Z" fill="' + (kg ? '#3d4553' : g >= 10 ? '#8a6d3b' : '#b5873a') + '"/>');
       out.push('<rect x="' + (x + szer / 2 - 5) + '" y="' + (y - 6) + '" width="10" height="7" rx="3" fill="' + (kg ? '#3d4553' : '#8a6d3b') + '"/>');
-      out.push(txt(x + szer / 2, y + 25, napis[0], { size: 26, fill: '#fff', waga: 800 }));
-      out.push(txt(x + szer / 2, y + 41, napis[1], { size: 15, fill: '#fff' }));
+      out.push(txt(x + szer / 2, y + 23, napis[0], { size: 26, fill: '#fff', waga: 800 }));
+      out.push(txt(x + szer / 2, y + 43, napis[1], { size: 20, fill: '#fff' }));
       kol++;
       if (rz === 0 && kol === wRz) { rz = 1; kol = 0; }
     });

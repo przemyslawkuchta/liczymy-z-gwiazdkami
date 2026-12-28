@@ -105,8 +105,8 @@
     }
     out.push('<circle cx="' + c + '" cy="' + c + '" r="' + (r - 3.5) + '" fill="none" stroke="' + kol + '" stroke-opacity=".25" stroke-width="1"/>');
     var liczba = v >= 100 ? v / 100 : v;
-    out.push(napisSvg(c, c + r * 0.22, liczba, (r * 0.9).toFixed(1), kol));
-    out.push(napisSvg(c, c + r * 0.66, v >= 100 ? 'zł' : 'gr', (r * 0.42).toFixed(1), kol, 600));
+    out.push(napisSvg(c, c + r * 0.18, liczba, (r * 0.9).toFixed(1), kol));
+    out.push(napisSvg(c, c + r * 0.7, v >= 100 ? 'zł' : 'gr', (r * 0.54).toFixed(1), kol, 600));
     return { w: d, h: d, svg: out.join('') };
   };
 
@@ -513,6 +513,7 @@
     karta: function (t, i, k) { KARTY[t.rodzaj](t, i, k); },
     odswiez: odswiez, klik: klik, klucz: klucz,
     podpowiedz: function (t) { return PODP[t.rodzaj](t); },
+    pokaz: function (t) { if (t.rodzaj === 'pien-placenie') t.wybrane = (t.rozw || []).slice(); },
     odpowiedzTekst: function (t) {
       if (t.rodzaj === 'pien-placenie') return P.kw(t.cena) + ': ' + (t.rozw || []).map(function (i) { return P.napis(t.portfel[i]); }).join(' + ');
       if (t.rodzaj === 'pien-zamiana') return t.wariant === 'na-gr' ? t.A + ' gr' : t.wariant === 'na-zl' ? P.kw(t.A) : String(t.B / t.c);

@@ -699,6 +699,7 @@
       Array.prototype.forEach.call(k.querySelectorAll('.ul-kaw'), function (g) { g.classList.toggle('ul-wyb', cel.indexOf(+g.dataset.i) >= 0); });
     },
     podpowiedz: function (t) { return PODP[t.rodzaj](t); },
+    pokaz: function (t) { if (ZAMAL[t.rodzaj]) { t.zazn = []; for (var i = 0; i < t.pola[0].odp; i++) t.zazn.push(i); } },
     odpowiedzTekst: function (t) {
       var o = t.pola[0].odp;
       if (t.rodzaj === 'u-nazwij') return U.OPCJE_NAZW[o].replace(/\n/g, ' ');

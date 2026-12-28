@@ -55,8 +55,8 @@
     var kol = kg ? '#3d4553' : g >= 10 ? '#8a6d3b' : '#b5873a', nap = W.napis(g).split(' '), o = [];
     o.push('<path d="M' + (x - w / 2 + 6) + ' ' + (y - h) + ' h' + (w - 12) + ' l6 ' + h + ' h-' + w + ' Z" fill="' + kol + '"/>');
     o.push('<rect x="' + (x - 6) + '" y="' + (y - h - 7) + '" width="12" height="8" rx="3" fill="' + kol + '"/>');
-    o.push(txt(x, y - h + (kg ? 28 : 22), nap[0], { size: kg ? 24 : 18, fill: '#fff', waga: 800 }));
-    o.push(txt(x, y - 6, nap[1], { size: kg ? 14 : 12, fill: '#fff' }));
+    o.push(txt(x, y - h + (kg ? 26 : 18), nap[0], { size: kg ? 24 : 18, fill: '#fff', waga: 800 }));
+    o.push(txt(x, y - 6, nap[1], { size: kg ? 18 : 16, fill: '#fff' }));
     if (ile > 1) o.push('<circle cx="' + (x + w / 2 - 2) + '" cy="' + (y - h - 2) + '" r="13" fill="#e04b4b"/>' + txt(x + w / 2 - 2, y - h + 3, '×' + ile, { size: 13, fill: '#fff', waga: 800 }));
     return { svg: o.join(''), w: w, h: h };
   }
@@ -284,6 +284,7 @@
     karta: function (t, i, k) { KARTY[t.rodzaj](t, i, k); },
     odswiez: odswiez, klik: klik,
     podpowiedz: function (t) { return PODP[t.rodzaj](t); },
+    pokaz: function (t) { if (t.rodzaj === 'waz-waga') t.naSzalce = W.rozklad(t.masa, t.zest).slice(); },
     odpowiedzTekst: function (t) { if (t.rodzaj === 'waz-wiedza') return 'wiedzy nie da się zważyć 😉'; return t.zGr ? W.kgG(t.pola[0].odp * 1000 + t.pola[1].odp) : t.pola[0].odp + ' kg'; },
     instrukcja: function () { return 'Dotykaj odważników obok wagi – kładziesz je na prawej szalce. Dotknięty na szalce wraca na miejsce. Gdy waga stanie prosto, wpisz, ile waży rzecz.'; },
     cwiczyc: { 'waz-waga': 'zaczynaj od największego odważnika; gdy za ciężko – zamień na mniejszy.', 'waz-wiedza': 'wiedzy nie da się zważyć – ale warto ją zbierać!' }
