@@ -18,6 +18,8 @@
     function liczby(s) { return (String(s).match(/\d+/g) || []).map(Number); }
     // wartość zapisu „a ∘ b ∘ c…” (najpierw × i :, potem + i −)
     function wartosc(z) {
+      // nawiasy (kolejność działań, dzielenie z resztą): najpierw wnętrze nawiasu
+      for (var g = 0; g < 10 && z.indexOf('(') >= 0; g++) z = z.replace(/\(([^()]*)\)/, function (c, w) { return String(wartosc(w)); });
       var t = z.split(' '), st = [+t[0]], ops = [];
       for (var i = 1; i < t.length; i += 2) {
         if (t[i] === '×' || t[i] === ':') st.push(licz(st.pop(), t[i], +t[i + 1])); else { ops.push(t[i]); st.push(+t[i + 1]); }
@@ -28,6 +30,11 @@
     function zRysunku(p) {
       var r = p.rys;
       if (!r) {
+        // js/lekcje-dzialy.js: dzień tygodnia, liczba rzymska, miesiąc, cyfra na danym miejscu
+        if (p.dzien) return Kalendarz.DNI.indexOf(p.dzien) + 1;
+        if (p.mies) return Kalendarz.MIES.indexOf(p.mies) + 1;
+        if (p.rzym) { var RZ = { I: 1, V: 5, X: 10 }, sr = 0; p.rzym.split('').forEach(function (c, i, t) { sr += RZ[c] < (RZ[t[i + 1]] || 0) ? -RZ[c] : RZ[c]; }); return sr; }
+        if (p.cyfra) return Math.floor(p.cyfra.n / p.cyfra.rzad) % 10;
         var m = p.zad.match(/^Zaokrąglij (\d+)/);
         if (m) return Math.round(+m[1] / 10) * 10;
         m = p.zad.match(/(największa|najmniejsza): (\d+), (\d+) czy (\d+)/);
@@ -42,6 +49,11 @@
       if (r.typ === 'lk-tabela') return r.wiersze[p.i][1];
       if (r.typ === 'lk-wykres') return r.dane[p.i].v;
       if (r.typ === 'tm-termo') return Math.abs(r.t);   // termometr: stopnie (mróz bez minusa)
+      if (r.typ === 'tm-zegar') return p.co === 'h' ? r.h : p.co === 'nast' ? r.h % 12 + 1 : r.m;
+      if (r.typ === 'tm-monety') return r.wiersze.reduce(function (s, w) { return s + w.m.reduce(function (a, v) { return a + v; }, 0); }, 0) / 100;
+      if (r.typ === 'tm-waga') return r.odw.reduce(function (a, g) { return a + g; }, 0) / 10;   // dekagramy
+      if (r.typ === 'tm-naczynia') return r.lista.reduce(function (a, x) { return a + (x.charAt(0) === 'd' ? +x.slice(2) : +x); }, 0);
+      if (r.typ === 'tm-kartka') { var ile = 0; for (var dd = 1; dd <= Kalendarz.dniMiesiaca(r.m); dd++) if (Kalendarz.dzienTyg(r.m, dd) === p.dzienTyg) ile++; return ile; }   // termometr: stopnie (mróz bez minusa)
       if (r.typ === 'tm-wz') {   // wzory: policz w pudełku / miejsce w kolejce / numer obrazka, z którym rytm się powtarza
         if (p.licz) return r.el.filter(function (x) { return x[p.licz.c] === p.licz.v; }).length;
         var wart = function (x) { return x.pasek || x.r || 1; };
@@ -71,7 +83,9 @@
     test('są lekcje dla czterech działań, identyfikatory unikalne', function () {
       var ids = {};
       L.LISTA.forEach(function (l) { ok(!ids[l.id], 'powtórzony id ' + l.id); ids[l.id] = 1; ok(l.nazwa && l.regula && l.krotko, l.id + ': nazwa, krótko, reguła'); });
-      L.DZIALY.forEach(function (d) { ok(L.wDziale(d.id).length >= 3, d.nazwa + ': co najmniej 3 lekcje'); });
+      // działy z js/lekcje-dzialy.js (wąskie tematy) mogą mieć 1–2 lekcje
+      var WASKIE = ['duze', 'reszta', 'kolejnosc', 'dwakroki'];
+      L.DZIALY.forEach(function (d) { ok(L.wDziale(d.id).length >= (WASKIE.indexOf(d.id) >= 0 ? 1 : 3), d.nazwa + ': za mało lekcji'); });
       rowne(L.LISTA.filter(function (l) { return !L.DZIALY.some(function (d) { return d.id === l.dzial; }); }).length, 0, 'lekcje w nieznanym dziale');
     });
 
@@ -142,7 +156,7 @@
           rowne(klucze.filter(function (x, j) { return klucze.indexOf(x) === j; }).length, t.length, l.id + ': zadania się powtarzają');
           t.forEach(function (p) {
             rowne(rozwiaz(p), p.odp, l.id + ': ' + p.zad);
-            ok(p.odp >= 0 && p.odp <= 100 && Math.round(p.odp) === p.odp, l.id + ': odpowiedź ' + p.odp + ' w ' + p.zad);
+            ok(p.odp >= 0 && p.odp <= (l.dzial === 'duze' ? 10000 : 100) && Math.round(p.odp) === p.odp, l.id + ': odpowiedź ' + p.odp + ' w ' + p.zad);
           });
         }
       });
@@ -249,9 +263,10 @@
         L.dalej();
         rowne(L.stan.kroki[L.stan.nr].etap, 'zapamietaj');
         rowne(L.stan.odRazu, 3, 'za pierwszym razem dobrze');
-        ok(pam().ukonczone['mn-grupy'], 'lekcja ukończona');
-        ok(!pam().wznow, 'po ukończeniu nie ma czego wznawiać');
-        ok(/3 z 4/.test(kont.querySelector('.lk-odpowiedz').textContent), 'podsumowanie prób');
+        // przy pierwszej próbie wynik został pokazany → lekcja tylko obejrzana, nie zrobiona
+        ok(!(pam().ukonczone || {})['mn-grupy'] && pam().obejrzane['mn-grupy'], 'lekcja obejrzana, nie ukończona');
+        ok(!pam().wznow, 'po dojściu do końca nie ma czego wznawiać');
+        ok(/obejrzana/.test(kont.querySelector('.lk-odpowiedz').textContent), 'komunikat: lekcja obejrzana');
         var wywolane = false;
         L.stan.poZamknieciu = function () { wywolane = true; };
         L.dalej();

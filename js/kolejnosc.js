@@ -129,6 +129,7 @@
       var z = K.zapis(ln.tk), szer = z.s.length * CH;
       if (ln.i != null) {
         var a = z.poz[ln.i - 1][0], b = z.poz[ln.i + 1][1], xa = X0 + a * CH - 4, xb = X0 + b * CH + 4, k = kol[r % 3];
+        if (ln.tk[ln.i - 2] === '(' && ln.tk[ln.i + 2] === ')') { xa -= CH; xb += CH; }   // ramka razem z nawiasem, a nie przez jego środek
         out.push('<rect x="' + xa + '" y="' + y + '" width="' + (xb - xa) + '" height="40" rx="8" fill="#fff4c2" stroke="' + k + '" stroke-width="2.5"/>');
         if (ln.wynik != null) {
           out.push('<path d="M' + (xa + xb) / 2 + ' ' + (y + 42) + ' v8" stroke="' + k + '" stroke-width="2.5"/>');
