@@ -3,7 +3,10 @@
    (jest czas do wieczora). Przerwa nic nie zabiera: odznaki i najdłuższa seria zostają. Bez rankingu i porównań z innymi dziećmi.
    Zapis w profilu dziecka: odznaki = { id: 'RRRR-MM-DD' } (raz zdobyta zostaje na zawsze) i dni = { 'RRRR-MM-DD': 1 }.
    Scalanie dwóch źródeł (storage.js): suma, przy odznakach wcześniejsza data.
-   Postęp liczymy z historii, lekcji, mapy Mistrza i słabych punktów, więc odznaki należą się też za to, co było przed tą wersją. */
+   Postęp liczymy z historii, lekcji, mapy Mistrza i słabych punktów, więc odznaki należą się też za to, co było przed tą wersją.
+   ZALEGŁE odznaki przyznaje ekran startowy (O.zalegle), z prawdziwą datą i dopiskiem „za wcześniejsze ćwiczenia”. Na końcu sesji,
+   lekcji i rundy Mistrza pokazujemy TYLKO odznaki zdobyte w tej chwili – inaczej „W dziesiątkę! bez pomyłki” za dawny zestaw
+   pojawiało się pod rundą z błędami (zgłoszenie rodzica 28.12.2026). */
 (function () {
   'use strict';
 
@@ -45,31 +48,54 @@
 
   function dniTekst(n) { return n + ' ' + Odmiana.odm(n, 'dzień', 'dni', 'dni'); }
   O.tekstSerii = function (s) {
-    if (!s.teraz) return 'Zacznij serię dni!';
+    if (!s.teraz) return s.najdluzsza > 1 ? 'Zacznij nową serię! Rekord: ' + dniTekst(s.najdluzsza) : 'Zacznij serię dni!';
     if (s.dzis) return s.teraz === 1 ? 'Pierwszy dzień serii!' : dniTekst(s.teraz) + ' z rzędu!';
     return dniTekst(s.teraz) + ' z rzędu – dziś może być ' + (s.teraz + 1);
   };
 
   // ------------------------------------------------------------------ postęp dziecka
 
-  O.stan = function (imie) {
-    var d = profil(imie) || {}, w = { zadan: 0, gwiazdek: 0, rozgrzewek: 0, bezBledu: 0, podobne: 0, duze: 0, lekcji: 0, pokonane: 0, dzialow: 0, seria: O.seria(imie).najdluzsza, tabliczka: {}, opanowane: 0 };
-    var dzialy = {};
-    historia(imie).forEach(function (h) {
-      var zad = h.zadania || [];
-      w.zadan += h.duza ? 1 : zad.length || h.max || 0;
-      w.gwiazdek += h.gwiazdki || 0;
-      if (h.rozgrzewka) w.rozgrzewek++;
-      else dzialy[h.duza ? 'duza' : h.pisemne ? 'pisemne' : h.przestrzen ? 'przestrzen' : h.temat || 'liczenie+'] = 1;
-      if (h.duza) { w.duze++; if (zad[0] && !zad[0].h && zad[0].pol && zad[0].odRazu === zad[0].pol) w.bezBledu++; }
-      else if (zad.length >= 6 && zad.every(function (z) { return !z.p && !z.h; })) w.bezBledu++;
-      zad.forEach(function (z) { if (z.poka === 2) w.podobne++; });
-    });
-    w.lekcji = Object.keys((d.lekcje && d.lekcje.ukonczone) || {}).length;
+  // Dolicza jeden wpis historii do stanu w (dzialy – zbiór ćwiczonych działów).
+  // „W dziesiątkę!”: co najmniej 10 zadań w jednym zestawie, każde dobrze za pierwszym razem i bez podpowiedzi.
+  function bezPomylki(h) {
+    var zad = h.zadania || [];
+    return !h.duza && zad.length >= 10 && zad.every(function (z) { return !z.p && !z.h && !z.poka; });
+  }
+  function dolicz(w, dzialy, h) {
+    var zad = h.zadania || [];
+    // zadanie z pokazanym rozwiązaniem liczy się dopiero, gdy dziecko samo zrobiło podobne (poka 2)
+    w.zadan += h.duza ? 1 : zad.length ? zad.filter(function (z) { return z.poka !== 1; }).length : h.max || 0;
+    w.gwiazdek += h.gwiazdki || 0;
+    if (h.rozgrzewka) { w.rozgrzewek++; w.dniR[Postepy.dzienLokalny(h.data)] = 1; w.rozgrzewekDni = Object.keys(w.dniR).length; }
+    else dzialy[h.duza ? 'duza' : h.pisemne ? 'pisemne' : h.przestrzen ? 'przestrzen' : h.temat || 'liczenie+'] = 1;
+    if (h.duza) w.duze++;
+    if (bezPomylki(h)) w.bezBledu++;
+    zad.forEach(function (z) { if (z.poka === 2) w.podobne++; });
+    w.dzialow = Object.keys(dzialy).length;
+  }
+  function pusty() { return { zadan: 0, gwiazdek: 0, rozgrzewek: 0, rozgrzewekDni: 0, dniR: {}, bezBledu: 0, podobne: 0, duze: 0, lekcji: 0, pokonane: 0, dzialow: 0, seria: 0, tabliczka: {}, opanowane: 0 }; }
+  // Pokonane trudności: [{ klucz, dzien }] – każda raz, od najdawniejszej.
+  function pokonane(imie) {
     var op = {};
-    ((window.Slabe && Slabe.dziecka(imie).opanowane) || []).forEach(function (o) { op[o.klucz] = 1; });
-    w.pokonane = Object.keys(op).length;
-    if (window.Mistrz) {
+    ((window.Slabe && Slabe.dziecka(imie).opanowane) || []).forEach(function (o) { var k = Postepy.dzienLokalny(o.data); if (!op[o.klucz] || k < op[o.klucz]) op[o.klucz] = k; });
+    return Object.keys(op).map(function (k) { return { klucz: k, dzien: op[k] }; }).sort(function (a, b) { return a.dzien < b.dzien ? -1 : a.dzien > b.dzien ? 1 : 0; });
+  }
+
+  // Pierwszy ślad ćwiczeń w Mistrzu tabliczki (ms) albo 0. Mapa pamięta tylko ostatnią odpowiedź przy każdym działaniu, więc to najpóźniejsza możliwa data.
+  function pierwszyMistrz(imie) {
+    var f = window.Mistrz ? Mistrz.fakty(imie) : {};
+    return Object.keys(f).reduce(function (m, k) { var t = f[k] && f[k].n ? f[k].d || 0 : 0; return t && (!m || t < m) ? t : m; }, 0);
+  }
+
+  // bez – pomija to, co dziecko właśnie skończyło: { wpis: id sesji }, { lekcja: true } albo { mistrz: true } (patrz O.poAktywnosci).
+  O.stan = function (imie, bez) {
+    var d = profil(imie) || {}, w = pusty(), dzialy = {}, dzis = O.dzis();
+    bez = bez || {};
+    w.seria = O.seria(imie).najdluzsza;
+    historia(imie).forEach(function (h) { if (!bez.wpis || h.id !== bez.wpis) dolicz(w, dzialy, h); });
+    w.lekcji = Object.keys((d.lekcje && d.lekcje.ukonczone) || {}).length - (bez.lekcja ? 1 : 0);
+    w.pokonane = pokonane(imie).filter(function (p) { return !bez.wpis || p.dzien < dzis; }).length;
+    if (window.Mistrz && !bez.mistrz) {
       var f = Mistrz.fakty(imie), jest = false;
       w.opanowane = Mistrz.podsumowanie(imie).opanowane;
       for (var n = 2; n <= 10; n++) {
@@ -97,22 +123,24 @@
   odznaka('rakieta', 'dni', 'fiolet', 'Rakieta', '14 dni ćwiczeń z rzędu', 14, pole('seria'));
   odznaka('kometa', 'dni', 'zloto', 'Kometa', '30 dni ćwiczeń z rzędu', 30, pole('seria'));
   odznaka('slonko', 'rozgrzewka', 'braz', 'Dzień dobry!', 'pierwsza codzienna rozgrzewka', 1, pole('rozgrzewek'));
-  odznaka('trampki', 'rozgrzewka', 'srebro', 'Świetna forma', '10 rozgrzewek', 10, pole('rozgrzewek'));
-  odznaka('puchar', 'rozgrzewka', 'zloto', 'Puchar rozgrzewki', '30 rozgrzewek', 30, pole('rozgrzewek'));
+  odznaka('trampki', 'rozgrzewka', 'srebro', 'Świetna forma', 'rozgrzewka w 10 różnych dniach', 10, pole('rozgrzewekDni'));
+  odznaka('puchar', 'rozgrzewka', 'zloto', 'Puchar rozgrzewki', 'rozgrzewka w 30 różnych dniach', 30, pole('rozgrzewekDni'));
   odznaka('kompas', 'odkrywanie', 'niebieska', 'Kompas', 'zadania z 5 różnych działów', 5, pole('dzialow'));
-  odznaka('balon', 'odkrywanie', 'zloto', 'Wielka wyprawa', 'zadania z 12 różnych działów', 12, pole('dzialow'));
+  // w klasie 1 jest 12 działów – próg 12 oznaczał „wszystkie co do jednego”
+  odznaka('balon', 'odkrywanie', 'zloto', 'Wielka wyprawa', 'zadania z 10 różnych działów', 10, pole('dzialow'));
   odznaka('lupa', 'odkrywanie', 'niebieska', 'Lupa', '3 ukończone lekcje', 3, pole('lekcji'));
   odznaka('sowa', 'odkrywanie', 'zloto', 'Mądra sowa', '10 ukończonych lekcji', 10, pole('lekcji'));
   odznaka('puzzel', 'odkrywanie', 'niebieska', 'Wielkie wyzwanie', 'pierwsze wielkie wyzwanie', 1, pole('duze'));
   odznaka('kielek', 'wytrwalosc', 'zielona', 'Kiełek', 'po obejrzeniu rozwiązania – podobne zadanie zrobione samodzielnie', 1, pole('podobne'));
   odznaka('mur', 'wytrwalosc', 'zielona', 'Hop przez mur', 'coś było trudne, a już jest łatwe', 1, pole('pokonane'));
   odznaka('szczyt', 'wytrwalosc', 'zloto', 'Zdobyty szczyt', '10 trudnych rzeczy, które są już łatwe', 10, pole('pokonane'));
-  odznaka('tarcza', 'wytrwalosc', 'niebieska', 'W dziesiątkę!', 'cały zestaw bez pomyłki i bez podpowiedzi', 1, pole('bezBledu'));
+  // osobne id: w wersji 1.4.0 odznaka „tarcza” była już za 6 zadań – te wpisy w profilach pomijamy (nie ma ich na liście)
+  odznaka('dziesiatka', 'wytrwalosc', 'niebieska', 'W dziesiątkę!', 'co najmniej 10 zadań w jednym zestawie, wszystkie od razu dobrze i bez podpowiedzi', 1, pole('bezBledu'), { obraz: 'tarcza' });
   odznaka('olowek', 'zadania', 'braz', 'Zaostrzony ołówek', '100 zadań', 100, pole('zadan'));
   odznaka('zeszyt', 'zadania', 'srebro', 'Pełne zeszyty', '500 zadań', 500, pole('zadan'));
   odznaka('skarb', 'zadania', 'zloto', 'Skarbiec', '1000 zadań', 1000, pole('zadan'));
-  odznaka('sloik', 'zadania', 'srebro', 'Słoik gwiazdek', '25 gwiazdek', 25, pole('gwiazdek'));
-  odznaka('ksiezyc', 'zadania', 'zloto', 'Nocne niebo', '100 gwiazdek', 100, pole('gwiazdek'));
+  odznaka('sloik', 'zadania', 'braz', 'Słoik gwiazdek', '25 gwiazdek', 25, pole('gwiazdek'));
+  odznaka('ksiezyc', 'zadania', 'srebro', 'Nocne niebo', '100 gwiazdek', 100, pole('gwiazdek'));
   [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(function (n) {
     odznaka('tabliczka-' + n, 'tabliczka', n === 10 || n === 2 || n === 5 ? 'braz' : n < 6 ? 'srebro' : 'fiolet', 'Tabliczka × ' + n, 'całe mnożenie przez ' + n + ' na zielono', 10, function (s) { return s.tabliczka[n] || 0; }, { obraz: null, napis: '×' + n });
   });
@@ -126,31 +154,96 @@
     return O.LISTA.filter(function (o) { return ma[o.id] || o.grupa !== 'tabliczka' || mt; });
   };
 
-  // Sprawdza, co się należy, zapisuje nowe odznaki w profilu i je zwraca.
+  // Dzień, w którym odznaka naprawdę została zdobyta ('RRRR-MM-DD'), albo null, gdy nie da się go odtworzyć z zapisów.
+  O.kiedy = function (imie, o) {
+    var d = profil(imie) || {}, w = pusty(), dzialy = {}, wynik = null;
+    if (o.grupa === 'dni') {
+      var dni = O.dni(imie), n = 0, poprz = null;
+      Object.keys(dni).sort().some(function (k) { n = poprz && O.przesun(poprz, 1) === k ? n + 1 : 1; poprz = k; if (n >= o.cel) wynik = k; return !!wynik; });
+      return wynik;
+    }
+    if (o.grupa === 'tabliczka') {   // ostatnia odpowiedź wśród potrzebnych działań
+      var f = window.Mistrz ? Mistrz.fakty(imie) : {}, m = +(o.id.split('-')[1] || 0), ost = 0;
+      Object.keys(f).forEach(function (k) { if (!m || Mistrz.czynniki(k).indexOf(m) >= 0) ost = Math.max(ost, (f[k] && f[k].d) || 0); });
+      return ost ? Postepy.dzienLokalny(new Date(ost).toISOString()) : null;
+    }
+    if (o.id === 'lupa' || o.id === 'sowa') {
+      var u = (d.lekcje && d.lekcje.ukonczone) || {};
+      return Object.keys(u).map(function (k) { return u[k]; }).sort()[o.cel - 1] || null;
+    }
+    if (o.id === 'mur' || o.id === 'szczyt') { var p = pokonane(imie)[o.cel - 1]; return p ? p.dzien : null; }
+    var wpisy = historia(imie).slice(), pm = pierwszyMistrz(imie);
+    if (pm) wpisy.push({ mistrz: true, data: new Date(pm).toISOString() });   // Mistrz tabliczki to też dział (kompas, balon)
+    wpisy.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).some(function (h) {
+      if (h.mistrz) { dzialy.mistrz = 1; w.dzialow = Object.keys(dzialy).length; } else dolicz(w, dzialy, h);
+      if (o.ile(w) >= o.cel) wynik = Postepy.dzienLokalny(h.data);
+      return !!wynik;
+    });
+    return wynik;
+  };
+
+  // Za co dokładnie – tam, gdzie sam opis nie wystarcza (który zestaw, która trudność).
+  O.zaCo = function (imie, o) {
+    if (o.id === 'mur') { var p = pokonane(imie)[0]; return p ? 'już łatwe: ' + Slabe.opis(p.klucz) : ''; }
+    if (o.id !== 'dziesiatka') return '';
+    var h = historia(imie).slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).filter(bezPomylki)[0];
+    if (!h) return '';
+    var t = h.temat && window.Tematy && Tematy.def(h.temat);
+    var co = h.pisemne ? 'liczenie pisemne' : h.przestrzen ? 'myślenie przestrzenne' : t ? t.nazwa.toLowerCase()
+      : (h.dzialania || []).map(function (x) { return { dodawanie: 'dodawanie', odejmowanie: 'odejmowanie', mnozenie: 'mnożenie', dzielenie: 'dzielenie' }[x] || x; }).join(', ') || 'liczenie';
+    var n = (h.zadania || []).length;
+    return 'zestaw: ' + co + ', ' + n + ' ' + Odmiana.odm(n, 'zadanie', 'zadania', 'zadań');
+  };
+
+  // Sprawdza, co się należy, zapisuje nowe odznaki w profilu (z prawdziwą datą zdobycia) i je zwraca.
   O.sprawdz = function (imie) {
     var d = profil(imie);
     if (!d) return [];
     var ma = d.odznaki || {}, s = O.stan(imie), dzis = O.dzis();
     var nowe = O.LISTA.filter(function (o) { return !ma[o.id] && o.ile(s) >= o.cel; });
     if (!nowe.length) return nowe;
-    nowe.forEach(function (o) { ma[o.id] = dzis; });
+    nowe.forEach(function (o) { var k = O.kiedy(imie, o); ma[o.id] = k && k < dzis ? k : dzis; });
     d.odznaki = ma;
     Zapis.zapisz('profile');
     return nowe;
   };
 
-  // Po skończonej sesji, lekcji albo rundzie Mistrza: zapisz dzień i sprawdź odznaki.
-  O.poAktywnosci = function (imie) {
+  // Odznaki należne za wcześniejsze ćwiczenia: przyznawane na ekranie startowym, zanim dziecko zacznie coś nowego. Czekają w d.odznakiNowe,
+  // aż dziecko otworzy ekran odznak. Przy okazji poprawia daty zapisane przez wersję 1.4.0 (dzień przyznania zamiast dnia zdobycia).
+  O.zalegle = function (imie) {
+    var d = profil(imie), zmiana = false;
+    if (!d) return [];
+    O.LISTA.forEach(function (o) {
+      if (!d.odznaki || !d.odznaki[o.id] || o.grupa === 'tabliczka') return;
+      var k = O.kiedy(imie, o);
+      if (k && k < d.odznaki[o.id]) { d.odznaki[o.id] = k; zmiana = true; }
+    });
+    var nowe = O.sprawdz(imie);
+    odloz(d, nowe);
+    if (zmiana || nowe.length) Zapis.zapisz('profile');
+    return nowe;
+  };
+  function odloz(d, lista) { if (lista.length) d.odznakiNowe = (d.odznakiNowe || []).concat(lista.map(function (o) { return o.id; })); }
+
+  // Po skończonej sesji, lekcji albo rundzie Mistrza: zapisz dzień i zwróć odznaki zdobyte WŁAŚNIE TERAZ (starsze trafiają do zaległych).
+  // co – co się skończyło: { wpis: id }, { lekcja: czy zrobiona } albo { mistrz: true }. „Teraz” znaczy: bez tego jeszcze by się nie należała.
+  // Sama dzisiejsza data nie wystarcza – dzisiejszy zestaw z drugiego urządzenia mógł dojść między startem a końcem rundy (uwaga Gemini).
+  O.poAktywnosci = function (imie, co) {
     var d = profil(imie), dzis = O.dzis();
     if (!d) return [];
     if (!d.dni || !d.dni[dzis]) { d.dni = d.dni || {}; d.dni[dzis] = 1; Zapis.zapisz('profile'); }
-    return O.sprawdz(imie);
+    var nowe = O.sprawdz(imie), przed = nowe.length ? O.stan(imie, co) : null;
+    var stare = nowe.filter(function (o) { return o.grupa === 'dni' ? d.odznaki[o.id] !== dzis : o.ile(przed) >= o.cel; });
+    odloz(d, stare);
+    if (stare.length) Zapis.zapisz('profile');
+    return nowe.filter(function (o) { return stare.indexOf(o) < 0; });
   };
 
   // Scalanie profili (storage.js): suma dni; suma odznak z wcześniejszą datą.
   O.scal = function (a, b) {
     if (b.dni) { a.dni = a.dni || {}; Object.keys(b.dni).forEach(function (k) { a.dni[k] = 1; }); }
     if (b.odznaki) { a.odznaki = a.odznaki || {}; Object.keys(b.odznaki).forEach(function (k) { if (!a.odznaki[k] || b.odznaki[k] < a.odznaki[k]) a.odznaki[k] = b.odznaki[k]; }); }
+    if (b.odznakiNowe) a.odznakiNowe = (a.odznakiNowe || []).concat(b.odznakiNowe.filter(function (k) { return (a.odznakiNowe || []).indexOf(k) < 0; }));
     return a;
   };
 
@@ -166,8 +259,7 @@
 
   // Pod przyciskiem rozgrzewki: seria dni i liczba odznak (oba prowadzą na ekran odznak).
   O.paski = function (imie, powrot) {
-    var s = O.seria(imie), ma = (profil(imie) || {}).odznaki || {}, st = O.stan(imie), n = 0, czeka = false;
-    O.LISTA.forEach(function (o) { if (ma[o.id]) n++; else if (o.ile(st) >= o.cel) { n++; czeka = true; } });   // należne za wcześniejszą pracę – przyzna je ekran odznak
+    var s = O.seria(imie), d = profil(imie) || {}, n = O.LISTA.filter(function (o) { return (d.odznaki || {})[o.id]; }).length, czeka = !!(d.odznakiNowe && d.odznakiNowe.length);
     var idz = function () { O.pokaz(imie, powrot); };
     return el('div', { class: 'od-paski' }, [
       el('button', { type: 'button', id: 'btn-seria', class: 'btn od-pasek' + (s.dzis ? ' od-dzis' : ''), text: '🔥 ' + O.tekstSerii(s), onclick: idz }),
@@ -176,12 +268,12 @@
   };
 
   // „Nowa odznaka!” – karta na koniec sesji, lekcji i rundy Mistrza. null, gdy nic nowego.
-  O.kartaNowych = function (nowe) {
+  O.kartaNowych = function (nowe, imie) {
     if (!nowe || !nowe.length) return null;
     return el('div', { class: 'karta od-nowe', role: 'status' }, [
       el('h2', { text: nowe.length === 1 ? '🎉 Nowa odznaka!' : '🎉 Nowe odznaki!' }),
       el('div', { class: 'od-rzad' }, nowe.map(function (o) {
-        return el('div', { class: 'od-odznaka od-jest' }, [el('span', { class: 'od-rys', html: O.svg(o) }), el('b', { text: o.nazwa }), el('small', { text: o.opis })]);
+        return el('div', { class: 'od-odznaka od-jest' }, [el('span', { class: 'od-rys', html: O.svg(o) }), el('b', { text: o.nazwa }), el('small', { text: o.opis }), imie && O.zaCo(imie, o) ? el('small', { class: 'od-zaco', text: O.zaCo(imie, o) }) : null]);
       }))
     ]);
   };
@@ -202,8 +294,10 @@
 
   O.render = function (kont, imie) {
     kont.innerHTML = '';
-    var swieze = O.sprawdz(imie).map(function (o) { return o.id; });   // także za to, co dziecko zrobiło przed wprowadzeniem odznak
-    var d = profil(imie) || {}, ma = d.odznaki || {}, s = O.stan(imie), se = O.seria(imie), lista = O.widoczne(imie);
+    O.zalegle(imie);
+    var d = profil(imie) || {}, swieze = d.odznakiNowe || [];   // zaległe, których dziecko jeszcze nie widziało
+    if (d.odznakiNowe) { delete d.odznakiNowe; Zapis.zapisz('profile'); }
+    var ma = d.odznaki || {}, s = O.stan(imie), se = O.seria(imie), lista = O.widoczne(imie);
     kont.appendChild(el('div', { class: 'karta od-seria' }, [
       el('h2', { text: '🔥 ' + O.tekstSerii(se) }),
       O.pasekDni(imie, 14),
@@ -211,6 +305,8 @@
     ]));
     var n = lista.filter(function (o) { return ma[o.id]; }).length;
     kont.appendChild(el('p', { class: 'od-licznik', text: n ? 'Zdobyte odznaki: ' + n + ' z ' + lista.length : 'Tu pojawią się Twoje odznaki. Pierwsza czeka za rozgrzewkę! ☀️' }));
+    if (swieze.length) kont.appendChild(el('p', { class: 'od-zalegle', text: '✨ Zaznaczone na żółto to odznaki za wcześniejsze ćwiczenia.' }));
+    if (ma.tarcza && !ma.dziesiatka) kont.appendChild(el('p', { class: 'drobny od-zasada', text: 'Odznaka „W dziesiątkę!” ma nową zasadę: co najmniej 10 zadań w jednym zestawie. Wcześniej wystarczało 6, a to było za łatwe.' }));
     O.GRUPY.forEach(function (g) {
       var l = lista.filter(function (o) { return o.grupa === g[0]; });
       if (!l.length) return;
@@ -220,7 +316,8 @@
           var jest = ma[o.id], ile = Math.min(o.cel, o.ile(s));
           return el('div', { class: 'od-odznaka' + (jest ? ' od-jest' : ' od-brak') + (swieze.indexOf(o.id) >= 0 ? ' od-swieza' : ''), 'data-odznaka': o.id }, [
             el('span', { class: 'od-rys', html: O.svg(o) }), el('b', { text: o.nazwa }), el('small', { text: o.opis }),
-            jest ? el('small', { class: 'od-kiedy', text: (swieze.indexOf(o.id) >= 0 ? 'nowa! ' : '✔ ') + data(jest) })
+            jest && O.zaCo(imie, o) ? el('small', { class: 'od-zaco', text: O.zaCo(imie, o) }) : null,
+            jest ? el('small', { class: 'od-kiedy', text: '✔ ' + data(jest) })
               : el('small', { class: 'od-postep' }, [el('span', { class: 'od-tor' }, [el('span', { style: 'width:' + Math.round(ile / o.cel * 100) + '%' })]), el('span', { text: ile + ' z ' + o.cel })])
           ]);
         }))

@@ -4,7 +4,7 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = '61fd62e1be1b';
+var WERSJA = '6bdc50242b3c';
 var PLIKI = {
   "index.html": "a00393856c39cb04",
   "favicon.svg": "94783cba82515de0",
@@ -17,8 +17,8 @@ var PLIKI = {
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
-  "css/odznaki.css": "f66db738b4bcfebd",
-  "js/wersja.js": "37a774babc48aa73",
+  "css/odznaki.css": "e2d8b55eaeb4ccf9",
+  "js/wersja.js": "d6dfb5ce2b4fc1d0",
   "js/util.js": "0c1d55f8687c2635",
   "js/storage.js": "5edec9f3d48728ef",
   "js/generator.js": "6d67ecf70bca1451",
@@ -63,15 +63,15 @@ var PLIKI = {
   "js/tts.js": "e075d5e3936c4558",
   "js/progress.js": "965a5d7afcf4b01e",
   "js/druk.js": "f3f784956fb8d52d",
-  "js/app.js": "910712bcc87b4cec",
+  "js/app.js": "7085fe2cbb11f475",
   "js/klasy.js": "56e52a79cd0c834c",
   "js/parent.js": "07710aeb904560e3",
-  "js/lekcje.js": "30e9d963070b615c",
+  "js/lekcje.js": "f9a3a18d1338c1d1",
   "js/lekcje-dzialy.js": "e59f7c3802bc5d9e",
-  "js/mistrz.js": "d93c66bc2c8e23f4",
+  "js/mistrz.js": "aa196e465683e94e",
   "js/odznaki-rysunki.js": "645f6dd890773655",
-  "js/odznaki.js": "06273034b3123fe1",
-  "js/rozgrzewka.js": "3b569f776edf21e0",
+  "js/odznaki.js": "f0a1c780d1b7eee0",
+  "js/rozgrzewka.js": "1909874dcba9b183",
   "js/offline.js": "b196a79433ac3218",
   "js/licznik.js": "69fa17d2e418c749"
 };

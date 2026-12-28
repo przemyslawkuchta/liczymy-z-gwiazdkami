@@ -65,6 +65,7 @@
 
   function renderStart() {
     pokazEkran('start');
+    if (window.Odznaki) Zapis.dzieci().forEach(function (d) { Odznaki.zalegle(d.imie); });   // za wcześniejsze ćwiczenia – zanim zacznie się coś nowego
     var lista = $('#lista-dzieci');
     lista.innerHTML = '';
     var dzieci = Zapis.dzieci();
@@ -1142,7 +1143,7 @@
     App.zmianySlabych = Slabe.aktualizuj(s.imie, w);
     Zapis.zapisz('slabe');
     Zapis.zakonczSesje(s);
-    App.noweOdznaki = window.Odznaki ? Odznaki.poAktywnosci(s.imie) : [];   // seria dni i odznaki (odznaki.js)
+    App.noweOdznaki = window.Odznaki ? Odznaki.poAktywnosci(s.imie, { wpis: w.id }) : [];   // seria dni i odznaki (odznaki.js)
     Sounds.dobrze();
     setTimeout(function () { animacjaGwiazdek(w); }, 500);
   }
@@ -1218,7 +1219,7 @@
     var bo = $('#pods-odznaki');
     if (bo && window.Odznaki) {
       bo.innerHTML = '';
-      var kn = Odznaki.kartaNowych(App.noweOdznaki);
+      var kn = Odznaki.kartaNowych(App.noweOdznaki, w.imie);
       if (kn) bo.appendChild(kn);
       bo.appendChild(Odznaki.paski(w.imie, 'podsumowanie'));
     }

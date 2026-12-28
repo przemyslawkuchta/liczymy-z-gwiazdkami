@@ -2293,7 +2293,7 @@
       if (s.wznow && s.wznow.id === st.l.id) delete s.wznow;
     });
     // seria dni i odznaki (js/odznaki.js)
-    var nowe = L.dziecko && window.Odznaki ? Odznaki.poAktywnosci(L.dziecko) : [];
+    var nowe = L.dziecko && window.Odznaki ? Odznaki.poAktywnosci(L.dziecko, { lekcja: zrobiona }) : [];
     if (nowe.length) { st.info[st.nr].tekst = info += ' 🏅 ' + (nowe.length > 1 ? 'Nowe odznaki: ' : 'Nowa odznaka: ') + nowe.map(function (o) { return '„' + o.nazwa + '”'; }).join(', ') + '!'; odp.textContent = info; }
     if (window.Sounds && Sounds.fanfara) Sounds.fanfara();
     if (window.Confetti && st.okno.getBoundingClientRect().width) Confetti(null, null, 120);

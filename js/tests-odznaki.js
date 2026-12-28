@@ -25,9 +25,9 @@ window.TestyOdznak = function (h) {
           var s = R.nowaSesja('T');
           rowne(s.zadania.length, 7, 'klasa ' + k + ': liczba zadań');
           ok(s.rozgrzewka === true, 'znacznik sesji');
-          rowne(s.zadania.filter(function (t) { return t.tekst; }).length, k === 1 ? 0 : 1, 'klasa ' + k + ': zadania z treścią');
+          rowne(s.zadania.filter(function (t) { return t.tekst; }).length, k > 1 ? 1 : 0, 'klasa ' + k + ': zadania z treścią');
           var dzialy = s.zadania.filter(function (t) { return t.temat; });
-          rowne(dzialy.length, k === 1 ? 4 : 3, 'klasa ' + k + ': zadania z działów');
+          rowne(dzialy.length, k > 1 ? 3 : 4, 'klasa ' + k + ': zadania z działów');
           var rozne = {};
           dzialy.forEach(function (t) {
             rozne[t.temat] = 1;
@@ -117,6 +117,7 @@ window.TestyOdznak = function (h) {
     rowne(seria(['2026-03-01']), [1, 1, true]);
     rowne(seria(['2026-02-27', '2026-02-28']), [2, 2, false], 'przez granicę miesiąca, dziś jeszcze nic');
     rowne(seria(['2026-02-27', '2026-02-28', '2026-03-01']), [3, 3, true]);
+    rowne([O.tekstSerii({ teraz: 0, najdluzsza: 0 }), O.tekstSerii({ teraz: 0, najdluzsza: 5 })], ['Zacznij serię dni!', 'Zacznij nową serię! Rekord: 5 dni']);
     rowne(seria(['2026-02-20', '2026-02-21', '2026-02-22', '2026-02-23', '2026-02-27']), [0, 4, false], 'po przerwie najdłuższa zostaje');
     rowne([O.przesun('2027-01-01', -1), O.przesun('2028-02-28', 1), O.przesun('2026-03-29', 1), O.przesun('2026-10-25', -1)], ['2026-12-31', '2028-02-29', '2026-03-30', '2026-10-24'], 'przełom roku, rok przestępny, zmiana czasu');
   });
@@ -132,18 +133,125 @@ window.TestyOdznak = function (h) {
   });
 
   test('odznaki: dzień i odznaki zapisują się raz, zdobyta zostaje na zawsze', function () {
-    var czyste = [1, 2, 3, 4, 5, 6, 7].map(function () { return { typ: 'dodawanie', p: 0, h: false }; });
+    var czyste = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function () { return { typ: 'dodawanie', p: 0, h: false }; });
     zDanymi({ klasa: 1 }, [wpis(1), wpis(2)], {}, function (d, zapisy) {
       rowne(O.sprawdz('T').length, 0, 'jeszcze nic');
-      Zapis.dane.historia.push(wpis(0, { rozgrzewka: true, max: 7, zadania: czyste }));
-      var nowe = O.poAktywnosci('T').map(function (o) { return o.id; }).sort();
-      rowne(nowe, ['iskierka', 'slonko', 'tarcza']);
+      Zapis.dane.historia.push(wpis(0, { id: 'ta', rozgrzewka: true, max: 7, zadania: czyste }));
+      var nowe = O.poAktywnosci('T', { wpis: 'ta' }).map(function (o) { return o.id; }).sort();
+      rowne(nowe, ['dziesiatka', 'iskierka', 'slonko']);
       rowne([d.dni[DZIS], d.odznaki.slonko], [1, DZIS]);
       ok(zapisy.length > 0 && zapisy.every(function (x) { return x === 'profile'; }), 'zapis w profilu');
-      rowne(O.poAktywnosci('T').length, 0, 'drugi raz nic nowego');
+      rowne(O.poAktywnosci('T', { wpis: 'ta' }).length, 0, 'drugi raz nic nowego');
       Zapis.dane.historia = [];
       O.sprawdz('T');
-      ok(d.odznaki.iskierka && d.odznaki.tarcza, 'odznaki zostają');
+      ok(d.odznaki.iskierka && d.odznaki.dziesiatka, 'odznaki zostają');
+    });
+  });
+
+  // Zgłoszenie rodzica 28.12.2026: pod rundą Mistrza z 3 pomyłkami pokazało się „W dziesiątkę! cały zestaw bez pomyłki” – za dawny zestaw.
+  test('po rundzie z błędami nie ma odznak za wcześniejsze ćwiczenia; czekają jako zaległe, z prawdziwą datą', function () {
+    var czyste = []; razy(10, function () { czyste.push({ typ: 'dodawanie', p: 0, h: false }); });
+    var hist = []; razy(10, function (i) { hist.push(wpis(12 - i, { dzialania: ['dodawanie'], zadania: i === 2 ? czyste : czyste.map(function (z, j) { return { typ: 'dodawanie', p: j ? 0 : 1, h: false }; }) })); });
+    var slabe = { T: { pozycje: {}, opanowane: [{ klucz: 'x:7×8', data: dzienTemu(4) }] } };
+    [false, true].forEach(function (przezStart) {
+      zDanymi({ klasa: 3 }, hist, slabe, function (d) {
+        if (przezStart) O.zalegle('T');
+        var nowe = O.poAktywnosci('T', { mistrz: true }).map(function (o) { return o.id; });
+        ['dziesiatka', 'mur', 'olowek'].forEach(function (id) {
+          ok(nowe.indexOf(id) < 0, id + ' nie jest za tę rundę');
+          ok(d.odznakiNowe.indexOf(id) >= 0, id + ' czeka jako zaległa');
+        });
+        rowne([d.odznaki.dziesiatka, d.odznaki.mur, d.odznaki.olowek], [O.przesun(DZIS, -10), O.przesun(DZIS, -4), O.przesun(DZIS, -3)], 'prawdziwe daty');
+        rowne(O.zaCo('T', O.znajdz('dziesiatka')), 'zestaw: dodawanie, 10 zadań');
+        ok(/7 × 8/.test(O.zaCo('T', O.znajdz('mur'))), 'wiadomo, co było trudne');
+        var k = document.createElement('div'); O.render(k, 'T');
+        ok(k.querySelector('.od-zalegle') && k.querySelector('[data-odznaka=dziesiatka]').className.indexOf('od-swieza') >= 0, 'ekran mówi, że to za wcześniejsze ćwiczenia');
+        ok(!d.odznakiNowe, 'po obejrzeniu już nie czekają');
+      });
+    });
+  });
+
+  test('data dnia przyznania zapisana przez 1.4.0 poprawia się na dzień zdobycia', function () {
+    var hist = [wpis(9, { rozgrzewka: true, max: 7 })], uk = {}; uk.a = O.przesun(DZIS, -8); uk.b = O.przesun(DZIS, -6); uk.c = O.przesun(DZIS, -2);
+    zDanymi({ lekcje: { ukonczone: uk }, odznaki: { slonko: DZIS, lupa: DZIS } }, hist, {}, function (d) {
+      O.zalegle('T');
+      rowne([d.odznaki.slonko, d.odznaki.lupa], [O.przesun(DZIS, -9), O.przesun(DZIS, -2)]);
+      ok(!d.odznakiNowe, 'poprawka daty nie robi z niej nowej odznaki');
+    });
+    zDanymi({}, [wpis(9), wpis(8), wpis(7), wpis(1)], {}, function () { rowne(O.kiedy('T', O.znajdz('iskierka')), O.przesun(DZIS, -7), 'trzeci dzień serii'); });
+  });
+
+  test('„W dziesiątkę!”: dopiero od 10 zadań, żadnej pomyłki, podpowiedzi ani pokazanego rozwiązania; stara odznaka za 6 zadań się nie liczy', function () {
+    function zestaw(n, zepsute) { var l = []; razy(n, function (i) { l.push(Object.assign({ typ: 'dodawanie', p: 0, h: false }, i === 0 ? zepsute : null)); }); return l; }
+    [[6, null, 0], [7, null, 0], [9, null, 0], [10, null, 1], [22, null, 1], [10, { p: 1 }, 0], [10, { h: true }, 0], [10, { poka: 2 }, 0]].forEach(function (x) {
+      zDanymi({}, [wpis(1, { zadania: zestaw(x[0], x[1]) })], {}, function () { rowne(O.stan('T').bezBledu, x[2], JSON.stringify(x)); });
+    });
+    zDanymi({ odznaki: { tarcza: DZIS } }, [wpis(1, { zadania: zestaw(6) })], {}, function () {
+      O.zalegle('T');
+      var k = document.createElement('div'); O.render(k, 'T');
+      rowne(k.querySelectorAll('.od-jest').length, 0, 'stara odznaka znika');
+      ok(/co najmniej 10/.test(k.querySelector('.od-zasada').textContent), 'ekran wyjaśnia zmianę zasady');
+      ok(/Odznaki$/.test(O.paski('T').querySelector('#btn-odznaki').textContent), 'i nie jest liczona');
+    });
+  });
+
+  // uwagi z rewizji Gemini 28.12.2026
+  test('dzisiejszy czysty zestaw z drugiego urządzenia nie pokazuje się pod rundą Mistrza ani pod słabszym zestawem', function () {
+    function zestaw(p) { var l = []; razy(10, function (i) { l.push({ typ: 'dodawanie', p: i ? 0 : p, h: false }); }); return l; }
+    [{ mistrz: true }, { lekcja: true }, { wpis: 'slabszy' }].forEach(function (co) {
+      zDanymi({ klasa: 2, lekcje: { ukonczone: { a: DZIS } } }, [wpis(0, { zadania: zestaw(0) }), wpis(0, { id: 'slabszy', zadania: zestaw(1) })], {}, function (d) {
+        rowne(O.poAktywnosci('T', co).length, 0, JSON.stringify(co));
+        rowne(d.odznakiNowe, ['dziesiatka'], 'czeka jako zaległa');
+      });
+    });
+  });
+
+  test('„Świetna forma” i „Puchar”: różne dni z rozgrzewką, a nie dziesięć rozgrzewek jednego popołudnia', function () {
+    var jednego = [], rozne = []; razy(12, function (i) { jednego.push(wpis(1, { rozgrzewka: true, max: 7 })); rozne.push(wpis(i, { rozgrzewka: true, max: 7 })); });
+    zDanymi({}, jednego, {}, function () { rowne([O.stan('T').rozgrzewek, O.stan('T').rozgrzewekDni], [12, 1]); ok(!O.sprawdz('T').some(function (o) { return o.id === 'trampki'; }), 'jeden dzień'); });
+    zDanymi({}, rozne, {}, function (d) { O.sprawdz('T'); rowne(d.odznaki.trampki, O.przesun(DZIS, -2), 'dziesiąty dzień'); });
+  });
+
+  test('„Kompas” z Mistrzem jako piątym działem ma prawdziwą datę; zadania z pokazanym rozwiązaniem nie liczą się do „100 zadań”', function () {
+    var hist = ['zegar', 'miary', 'liczby', 'wzory'].map(function (t, i) { return wpis(9 - i, { temat: t }); }), f = {};
+    f[Mistrz.klucz(2, 3)] = { p: 0.4, n: 1, d: Date.parse(dzienTemu(4)) };
+    zDanymi({ klasa: 2, mistrz: { f: f } }, hist, {}, function (d) { O.zalegle('T'); rowne(d.odznaki.kompas, O.przesun(DZIS, -4)); });
+    zDanymi({}, [wpis(1, { zadania: [{ p: 3, poka: 1 }, { p: 3, poka: 2 }, { p: 0 }] })], {}, function () { rowne(O.stan('T').zadan, 2); });
+  });
+
+  test('„Wielka wyprawa” jest możliwa w każdej klasie z zapasem dwóch działów', function () {
+    [1, 2, 3].forEach(function (k) {
+      zDanymi({ klasa: k }, [], {}, function (d) {
+        var n = 1 + Tematy.lista.filter(function (id) { return Klasy.widoczny('btn-temat-' + id, d); }).length + ['btn-duza', 'btn-przestrzen', 'btn-pisemne', 'btn-mistrz'].filter(function (b) { return Klasy.widoczny(b, d); }).length;
+        ok(n >= O.znajdz('balon').cel + 2, 'klasa ' + k + ': ' + n + ' działów');
+      });
+    });
+  });
+
+  test('rozgrzewka: po zmianie klasy na 1 nie ma mnożenia ze starej listy; bez klasy zadanie z treścią dopiero, gdy dziecko już takie robiło', function () {
+    var poz = {}; ['x:7×8', 'p:56:8', 'd:prog-dd'].forEach(function (k, i) { poz[k] = { klucz: k, dzialanie: '', dodano: i, bledy: 1, sukcesy: [], ostatniBlad: i, zmieniono: i }; });
+    zDanymi({ klasa: 1 }, [], { T: { pozycje: poz, opanowane: [] } }, function () {
+      razy(20, function () { ok(R.nowaSesja('T').zadania.every(function (t) { return t.temat || ((t.typ === 'dodawanie' || t.typ === 'odejmowanie') && Math.max(t.a, t.b) <= 10); }), 'tylko liczenie do 10'); });
+    });
+    function tekstowe() { return R.nowaSesja('T').zadania.filter(function (t) { return t.tekst; }).length; }
+    zDanymi({}, [], {}, function () { rowne(tekstowe(), 0); });
+    zDanymi({}, [wpis(3, { zadania: [{ typ: 'dodawanie', tx: 'a', p: 0, h: false }] })], {}, function () { rowne(tekstowe(), 1); });
+  });
+
+  test('rozgrzewka: jedna zła sesja nie zajmuje jej na miesiąc, a dawno niećwiczony dział nie ginie po 40 sesjach', function () {
+    var zle = []; razy(10, function () { zle.push({ typ: 'zegar', zg: 'zegar-odczyt', p: 2, h: false }); });
+    rowne(R.slad([wpis(1, { temat: 'zegar', zadania: zle })]).bledy['zegar|zegar-odczyt'], 3);
+    var hist = [wpis(60, { temat: 'miary', zadania: [{ typ: 'miary', zg: 'miary-dlugosc', p: 1, h: false }] })]; razy(45, function (i) { hist.push(wpis(50 - i)); });
+    var sl = R.slad(hist);
+    ok(sl.kiedy.miary && sl.bledy['miary|miary-dlugosc'] === undefined, 'data zostaje, dawny błąd już nie waży');
+  });
+
+  test('odznaka zdobyta w tej sesji pokazuje się od razu', function () {
+    var zly = []; razy(10, function (i) { zly.push({ typ: 'dodawanie', p: i ? 0 : 1, h: false }); });
+    zDanymi({ klasa: 1 }, [wpis(5, { zadania: zly })], {}, function () {
+      O.zalegle('T');
+      Zapis.dane.historia.push(wpis(0, { id: 'ta', zadania: zly.map(function () { return { typ: 'dodawanie', p: 0, h: false }; }) }));
+      rowne(O.poAktywnosci('T', { wpis: 'ta' }).map(function (o) { return o.id; }), ['dziesiatka']);
     });
   });
 
@@ -166,9 +274,9 @@ window.TestyOdznak = function (h) {
 
   test('postęp: działy, lekcje, podobne zadania, pokonane trudności', function () {
     var hist = [wpis(1, { temat: 'zegar', zadania: [{ typ: 'zegar', zg: 'zegar-odczyt', p: 3, h: true, poka: 2 }] }), wpis(1, { pisemne: true }), wpis(2, { duza: 'sudoku', max: 30, zadania: [{ pol: 30, odRazu: 30, p: 0, h: false }] }), wpis(3), wpis(3, { rozgrzewka: true, max: 7 })];
-    zDanymi({ lekcje: { ukonczone: { a: DZIS, b: DZIS } } }, hist, { T: { pozycje: {}, opanowane: [{ klucz: 'x:7×8', data: '1' }, { klucz: 'x:7×8', data: '2' }] } }, function () {
+    zDanymi({ lekcje: { ukonczone: { a: DZIS, b: DZIS } } }, hist, { T: { pozycje: {}, opanowane: [{ klucz: 'x:7×8', data: dzienTemu(3) }, { klucz: 'x:7×8', data: dzienTemu(1) }] } }, function () {
       var s = O.stan('T');
-      rowne([s.dzialow, s.lekcji, s.podobne, s.pokonane, s.duze, s.bezBledu, s.rozgrzewek, s.gwiazdek, s.zadan], [4, 2, 1, 1, 1, 1, 1, 10, 1 + 10 + 1 + 10 + 7]);
+      rowne([s.dzialow, s.lekcji, s.podobne, s.pokonane, s.duze, s.bezBledu, s.rozgrzewek, s.gwiazdek, s.zadan], [4, 2, 1, 1, 1, 0, 1, 10, 1 + 10 + 1 + 10 + 7]);
     });
   });
 
@@ -178,6 +286,7 @@ window.TestyOdznak = function (h) {
     var b = dane({ dni: { '2026-03-02': 1 }, odznaki: { slonko: '2026-03-01', mur: '2026-03-05' } });
     var w = Zapis.scal(Zapis.scal(a, b), dane({})).profile.dzieci[0];
     rowne(w.dni, { '2026-03-01': 1, '2026-03-02': 1 });
+    rowne(O.scal({ odznakiNowe: ['mur', 'lupa'] }, { odznakiNowe: ['lupa', 'kompas'] }).odznakiNowe, ['mur', 'lupa', 'kompas'], 'zaległe z obu stron');
     rowne(w.odznaki, { slonko: '2026-03-01', lupa: '2026-03-01', mur: '2026-03-05' });
     rowne(Zapis.scal(dane({}), b).profile.dzieci[0].odznaki, b.profile.dzieci[0].odznaki, 'brak odznak po jednej stronie');
   });

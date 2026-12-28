@@ -408,7 +408,7 @@
     ]));
     stan.runda = null;
     // skończona runda: dzień do serii i nowe odznaki (js/odznaki.js)
-    var odznaki = window.Odznaki ? Odznaki.kartaNowych(Odznaki.poAktywnosci(stan.imie)) : null;
+    var odznaki = window.Odznaki ? Odznaki.kartaNowych(Odznaki.poAktywnosci(stan.imie, { mistrz: true }), stan.imie) : null;
     if (odznaki) kont.insertBefore(odznaki, kont.firstChild);
     odswiezLiczydlo();
     if (window.Confetti && R.bledy.length === 0) try { Confetti(window.innerWidth / 2, window.innerHeight / 3, 120); } catch (e) { /* bez konfetti */ }

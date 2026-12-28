@@ -3,7 +3,8 @@
      3 zadania liczbowe – najpierw słabe punkty dziecka (weak.js), potem działanie z mapy Mistrza tabliczki (słabe albo dawno niećwiczone),
                           reszta ze zwykłych ustawień „+ − × :”,
      3 zadania z działów (tematy.js) – najpierw rodzaje, w których były ostatnio błędy, potem działy dawno niećwiczone,
-     1 zadanie z treścią (w klasie 1 zamiast niego czwarte zadanie z działów – nie każdy pierwszoklasista już czyta).
+     1 zadanie z treścią (w klasie 1 zamiast niego czwarte zadanie z działów – nie każdy pierwszoklasista już czyta; tak samo,
+                          gdy klasa nie jest wybrana, a dziecko nie robiło jeszcze żadnego zadania z treścią).
    Tylko działy, które dziecko widzi (klasa i wybór rodzica, klasy.js), na poziomie dziecka. Każde zadanie z działu niesie swoje
    ustawienia (t.ustTematu), żeby „podobne zadanie” po pokazaniu rozwiązania było z tego samego działu i poziomu.
    Sesja ma znacznik s.rozgrzewka, wpis w historii – rozgrzewka: true. Bez tablicy wyników i bez zegara. */
@@ -37,15 +38,18 @@
   function banalne(t) { return (t.typ === 'mnozenie' && Math.min(t.a, t.b) < 2) || (t.typ === 'dzielenie' && (t.b < 2 || t.a <= t.b)); }
 
   // Jedno zadanie liczbowe: z danym słabym punktem (klucz z weak.js) albo – bez klucza – z danego działania.
-  function liczbowe(u, op, klucz, juz) {
+  // naPoziomie – tylko w obecnych ustawieniach (klasa 1), bez poszerzania zakresu pod słaby punkt.
+  function liczbowe(u, op, klucz, juz, naPoziomie) {
     var proby = [u];
     if (klucz) {
       op = Slabe.dzialanie(klucz);
       var x = Util.kopia(u), m = klucz.match(/(\d+)\D(\d+)$/);
       if (op === 'mnozenie') x.mnozenie = { kolumny: [+m[1], +m[2]] };
       else if (op === 'dzielenie') x.dzielenie = { dzielniki: [+m[2]] };
+      // „do 10” i „przez 10” w zakresie do 100 wypadają rzadko – losujemy je z małego zakresu
+      else if (/10$/.test(klucz)) x[op].zakres = Math.min(x[op].zakres, /do10$/.test(klucz) ? 10 : 20);
       proby = [x];
-      if (op === 'dodawanie' || op === 'odejmowanie') {
+      if (!naPoziomie && (op === 'dodawanie' || op === 'odejmowanie')) {
         proby.push(Util.kopia(x)); proby[1][op].przekroczenie = true;
         proby.push(Util.kopia(proby[1])); proby[2][op].zakres = 100;
       }
@@ -53,7 +57,7 @@
     for (var p = 0; p < proby.length; p++) {
       var ust = Util.kopia(proby[p]);
       ust.dzialania = [op];
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < (klucz ? 40 : 12); i++) {
         var t = Generator.generuj(ust).filter(function (z) { return !juz[z.klucz] && (klucz ? Slabe.pasuje(klucz, z) : i > 8 || !banalne(z)); })[0];
         if (t) { juz[t.klucz] = true; return t; }
       }
@@ -73,10 +77,11 @@
   };
 
   R.zadaniaLiczbowe = function (imie, d, u, ile) {
-    var juz = {}, lista = [], t;
-    var slabe = Util.tasuj(Slabe.lista(imie).slice(0, 5)).slice(0, 2);
-    slabe.forEach(function (p) { t = liczbowe(u, null, p.klucz, juz); if (t) { t.slaby = p.klucz; lista.push(t); } });
-    if (!slabe.some(function (p) { return /^x:/.test(p.klucz); })) {
+    var juz = {}, lista = [], t, k1 = !!window.Klasy && Klasy.klasa(d) === 1;
+    // klasa 1: słabe punkty tylko z działań, które dziecko teraz ćwiczy (po zmianie klasy z 2 na 1 zostaje np. 7 × 8)
+    var slabe = Slabe.lista(imie).filter(function (p) { return !k1 || u.dzialania.indexOf(Slabe.dzialanie(p.klucz)) >= 0; });
+    Util.tasuj(slabe.slice(0, 5)).slice(0, 2).forEach(function (p) { t = liczbowe(u, null, p.klucz, juz, k1); if (t) { t.slaby = p.klucz; lista.push(t); } });
+    if (!lista.some(function (z) { return z.typ === 'mnozenie'; })) {
       var k = R.faktMistrza(imie, d);
       t = k && liczbowe(u, null, k, juz);
       if (t) lista.push(t);
@@ -94,16 +99,18 @@
   // ------------------------------------------------------------------ dobór zadań z działów
 
   // Co dziecko ostatnio robiło w działach: { bledy: { 'zegar|zeg-odczyt': waga }, kiedy: { zegar: czas }, wczoraj: { zegar: 1 } }.
-  // Każdy błąd dodaje 1, każde czyste rozwiązanie zdejmuje pół, a starsze sesje ważą coraz mniej.
+  // Każdy błąd dodaje 1 (najwyżej do 3 – jedna gorsza sesja nie zajmie rozgrzewki na miesiąc), każde czyste rozwiązanie zdejmuje pół,
+  // a starsze sesje ważą coraz mniej. Błędy z ostatnich 40 sesji, data ostatnich ćwiczeń – z całej historii.
   R.slad = function (hist) {
     var w = { bledy: {}, kiedy: {}, ostatnia: {} };
-    hist.slice(-40).forEach(function (h) {
+    hist.forEach(function (h, nr) {
+      var swieza = nr >= hist.length - 40;
       Object.keys(w.bledy).forEach(function (k) { w.bledy[k] *= 0.93; });
       if (h.rozgrzewka) w.ostatnia = {};
       (h.zadania || []).forEach(function (z) {
         if (!z.zg || !window.Tematy || !Tematy.jest(z.typ)) return;
         var k = z.typ + '|' + z.zg;
-        w.bledy[k] = Math.max(0, (w.bledy[k] || 0) + (czyste(z) ? -0.5 : 1));
+        if (swieza) w.bledy[k] = Math.min(3, Math.max(0, (w.bledy[k] || 0) + (czyste(z) ? -0.5 : 1)));
         w.kiedy[z.typ] = Date.parse(h.data) || 0;
         if (h.rozgrzewka) w.ostatnia[z.typ] = 1;
       });
@@ -138,11 +145,11 @@
     teraz = teraz || Date.now();
     // najwyżej połowa z ostatnich błędów – reszta to powtórka tego, czego dawno nie było
     Object.keys(slad.bledy).map(function (k) { return { id: k.split('|')[0], r: k.split('|')[1], w: slad.bledy[k] * (0.7 + 0.6 * Util.random()) }; })
-      .filter(function (x) { return slad.bledy[x.id + '|' + x.r] >= 0.5 && kand.indexOf(x.id) >= 0 && Tematy.def(x.id).rodzaje[x.r] && !Tematy.def(x.id).rodzaje[x.r].ukryty; })
+      .filter(function (x) { return slad.bledy[x.id + '|' + x.r] >= 0.5 && kand.indexOf(x.id) >= 0 && R.ustawieniaDzialu(d, x.id).rodzaje.indexOf(x.r) >= 0; })
       .sort(function (a, b) { return b.w - a.w; })
       .forEach(function (x) { if (!wzial[x.id] && wybrane.length < Math.ceil(ile / 2)) { wzial[x.id] = 1; wybrane.push({ id: x.id, rodzaj: x.r, blad: true }); } });
     kand.filter(function (id) { return !wzial[id]; }).map(function (id) {
-      var dni = slad.kiedy[id] ? Math.min(30, (teraz - slad.kiedy[id]) / 864e5) + 1 : 8;   // nieznany dział – jak po tygodniu przerwy
+      var dni = slad.kiedy[id] ? Math.min(30, Math.max(0, (teraz - slad.kiedy[id]) / 864e5)) + 1 : 8;   // nieznany dział – jak po tygodniu przerwy
       return { id: id, w: dni * (slad.ostatnia[id] ? 0.2 : 1) * (0.4 + Util.random()) };
     }).sort(function (a, b) { return b.w - a.w; }).forEach(function (x) { if (wybrane.length < ile) wybrane.push({ id: x.id }); });
     return wybrane;
@@ -165,7 +172,8 @@
 
   R.nowaSesja = function (imie) {
     var d = window.Zapis && Zapis.dziecko(imie), hist = historia(imie), u = R.ustawieniaLiczenia(d);
-    var tekst = (window.Klasy ? Klasy.klasa(d) : 0) !== 1 && window.Tekstowe && window.SZABLONY_TEKSTOWE ? Tekstowe.generuj(u, 1).slice(0, 1) : [];
+    var k = window.Klasy ? Klasy.klasa(d) : 0, czyta = k ? k > 1 : hist.some(function (h) { return (h.zadania || []).some(function (z) { return z.tx; }); });
+    var tekst = czyta && window.Tekstowe && window.SZABLONY_TEKSTOWE ? Tekstowe.generuj(u, 1).slice(0, 1) : [];
     var dzialy = R.zadaniaDzialow(d, hist, R.RAZEM - R.LICZBOWE - tekst.length);
     var licz = R.zadaniaLiczbowe(imie, d, u, R.RAZEM - tekst.length - dzialy.length);   // brakuje działów – więcej liczenia
     var zad = licz.concat(dzialy, tekst);
