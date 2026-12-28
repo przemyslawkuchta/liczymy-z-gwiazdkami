@@ -507,6 +507,15 @@
     ok(!L.poPrawej(s, 0, 6) && L.poPrawej(s, 0, 7) && L.poPrawej(s, 0, 9));
   });
 
+  test('zmiana ze znakiem i suma rozłożona na setki, dziesiątki i jedności', function () {
+    var s = L.stworz();
+    rowne(L.zmiana(L.kliknij(s, 0, 6)), '+4');
+    rowne(L.zmiana(L.kliknij(s, 0, 8)), '−3');
+    function r(n) { return L.rozklad(n).map(function (x) { return x[0] + ' ' + x[1]; }).join(', '); }
+    rowne([0, 1, 7, 10, 12, 34, 50, 100].map(r), ['0 jedności', '1 jedność', '7 jedności', '1 dziesiątka, 0 jedności', '1 dziesiątka, 2 jedności',
+      '3 dziesiątki, 4 jedności', '5 dziesiątek, 0 jedności', '1 setka, 0 dziesiątek, 0 jedności']);
+  });
+
   test('panel rodzica może ukryć sumę koralików po prawej; liczydło dalej liczy', function () {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', 'index.html', false);
@@ -525,11 +534,21 @@
     var suma = kont.querySelector('.liczydlo-suma');
     ok(!suma.hidden, 'domyślnie suma widoczna');
     Abacus.pokazSume(false);
-    ok(suma.hidden, 'suma ukryta');
+    ok(suma.hidden && kont.querySelector('.liczydlo-rozklad').hidden, 'suma i jej rozkład ukryte');
     Abacus.logika.kliknij(Abacus.stan(), 0, 4);
     rowne(Abacus.logika.suma(Abacus.stan()), 6, 'liczydło liczy dalej, także z ukrytą sumą');
     Abacus.pokazSume(true);
     ok(!suma.hidden, 'suma znów widoczna');
+    Abacus.wyzeruj();
+    // dymek po ruchu: zmiana zostaje, dopóki kursor naprawdę nie wskaże innego koralika (dawniej po chwili robiło się z niej 1)
+    var dymek = kont.querySelector('.liczydlo-dymek'), kor = kont.querySelectorAll('.koralik');
+    function mysz(typ, k, x) { k.dispatchEvent(new MouseEvent(typ, { bubbles: true, clientX: x, clientY: 50 })); }
+    mysz('mouseover', kor[6], 100); rowne(dymek.textContent, '+4', 'podgląd');
+    mysz('click', kor[6], 100); rowne(dymek.textContent, '+4', 'po ruchu');
+    rowne(kont.querySelector('.liczydlo-rozklad').textContent.replace(/\u00a0/g, ' '), '4 jedności');
+    mysz('mouseover', kor[6], 101); rowne([dymek.textContent, dymek.hidden], ['+4', false], 'koralik podjechał pod nieruchomy kursor');
+    mysz('mouseover', kor[2], 60); rowne(dymek.textContent, '+4', 'podgląd innego koralika');
+    mysz('mouseover', kor[8], 200); rowne(dymek.textContent, '−3', 'podgląd ruchu w lewo');
     Abacus.wyzeruj();
     kont.remove();
   });

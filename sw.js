@@ -4,16 +4,16 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = '94b13923d1f7';
+var WERSJA = '951867de137b';
 var PLIKI = {
-  "index.html": "5bf67296333b3d99",
+  "index.html": "9e1983483060b804",
   "favicon.svg": "94783cba82515de0",
   "manifest.webmanifest": "6a4df37d688148fc",
   "ikony/ikona-180.png": "4e810debd762bd09",
   "ikony/ikona-192.png": "41d79e66c9ef5faa",
   "ikony/ikona-512.png": "461b3d31562b6890",
   "ikony/ikona-maska-512.png": "78f44c511d44dd22",
-  "css/style.css": "4c97431af6ad5b0e",
+  "css/style.css": "ca1f10ee6da6971c",
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
@@ -30,7 +30,7 @@ var PLIKI = {
   "js/sounds.js": "f4476e3708ecbfec",
   "js/confetti.js": "eb21f322cb046b04",
   "js/keypad.js": "6dca0c4a17a4386b",
-  "js/abacus.js": "d2bb1e932ecc4904",
+  "js/abacus.js": "90611da20e63180d",
   "js/doodles.js": "b2c7bad3c2f93f2e",
   "js/hints.js": "897d152fcec41f8a",
   "js/hint-draw.js": "8e7adba527dd5872",
@@ -38,7 +38,7 @@ var PLIKI = {
   "js/big-puzzles.js": "88020fd8862d6780",
   "js/pisemne.js": "8570a79c0077b7a9",
   "js/tematy.js": "2bae8aba58e9255a",
-  "js/zegar.js": "89e668affb0c94d8",
+  "js/zegar.js": "7ee98579b86700dd",
   "js/termometr.js": "d98a03f1d90b0794",
   "js/pieniadze.js": "1e4fc8ce7b8322b6",
   "js/miary.js": "370d6ec3927dc05f",

@@ -135,7 +135,7 @@
       var m = losujMin(Math.min(u.poziom, 4)), H;
       var popol = Util.random() < 0.8;
       H = popol ? li(13, 21) : li(6, 11);
-      var pora = H < 12 ? 'rano' : H < 18 ? 'po południu' : 'wieczorem', ik = H < 12 ? '🌅' : H < 18 ? '☀️' : '🌙';
+      var pora = H < 12 ? 'rano' : H < 18 ? 'po południu' : 'wieczorem', ik = H < 12 ? '🌞' : H < 18 ? '☀️' : '🌙';
       // bez obrazka w zdaniu: „Jest wieczorem 🌙” czytano jako „jest północ” (zgłoszenie z formularza 28.12.2026); obrazek jest pod tarczą
       var tekst = 'Odczytaj godzinę z zegara poniżej i zapisz ją tak, jak na zegarze 24-godzinnym. Jest ' + (pora === 'wieczorem' ? 'wieczór' : pora) + '.';
       return zadanie('zegar-doba', 'zd24:' + H + ':' + m, tekst.replace('24-', '24\u2011'), tekst,

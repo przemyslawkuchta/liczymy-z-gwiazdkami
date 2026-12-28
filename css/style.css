@@ -256,9 +256,15 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   transition: transform .35s ease; overflow-y: auto;
 }
 .liczydlo.otwarte { transform: translateX(0); }
-.liczydlo-gora { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.liczydlo-gora { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 14px; }
 .liczydlo-suma { margin-left: auto; font-weight: 700; font-size: 1.1rem; }
 .liczydlo-suma-wartosc { display: inline-block; min-width: 2.2em; text-align: center; font-size: 2rem; background: #fff; border-radius: 10px; padding: 0 8px; box-shadow: var(--cien); }
+.liczydlo-rozklad { flex: 0 0 100%; display: flex; gap: 14px; justify-content: flex-end; font-weight: 700; font-size: 1rem; min-height: 1.4em; white-space: nowrap; }
+.liczydlo-rozklad[hidden] { display: none; }
+.liczydlo-rozklad .li-s { color: #2b59c3; }
+.liczydlo-rozklad .li-d { color: #b45300; }
+.liczydlo-rozklad .li-j { color: #2e7d32; }
+.liczydlo-dymek.zmiana { background: #2e7d32; }
 .liczydlo-ramka { position: relative; background: #8d5a3b; border-radius: 14px; padding: 14px 10px; }
 .drut { position: relative; width: 420px; height: 36px; margin: 0 auto 4px; }
 .drut::before { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 4px; margin-top: -2px; background: #d7c4a8; border-radius: 2px; }
