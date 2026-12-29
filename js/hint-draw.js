@@ -17,7 +17,7 @@
 
   function n1(x) { return Math.round(x * 10) / 10; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function opoz(s) { return s ? ' style="animation-delay:' + n1(s) + 's"' : ''; }
+  function opoz(s) { return s ? ' style="animation-delay:' + Math.round(s * 100) / 100 + 's"' : ''; }
 
   function tekst(x, y, s, o) {
     o = o || {};
@@ -50,7 +50,13 @@
 
   // ------------------------------------------------------------------ oś liczbowa
 
+  // Kilka nowych skoków w jednym kroku rysujemy po kolei; każdy trwa czasSkoku sekund.
+  function noweSkoki(s) { return (s.skoki || []).filter(function (j) { return j.nowy; }); }
+  function czasSkoku(ile) { return ile > 1 ? Math.min(0.9, 4.5 / ile) : 1.2; }
+
   function os(s) {
+    var swieze = noweSkoki(s), CZ = czasSkoku(swieze.length);
+    function start(j) { return Math.max(0, swieze.indexOf(j)) * CZ; }
     var L = 50, P = MIN_W - 50, y = 205, H = 300;
     var span = Math.max(1, s.do - s.od), u = (P - L) / span;
     function X(v) { return L + (v - s.od) * u; }
@@ -74,8 +80,8 @@
     if (s.start != null) dodaj(s.start, String(s.start), 'a');
     (s.punkty || []).forEach(function (p) { dodaj(p.v, String(p.v), p.kolor || 'a'); });
     s.skoki.forEach(function (j) {
-      if (j.pytanie) dodaj(j.na, '?', 'y', true, j.nowy, 1.2);
-      else if (!s.bezLadowan) dodaj(j.na, String(j.na), j.minus ? 'x' : (j.kolor || 'c'), false, j.nowy, 1.2);
+      if (j.pytanie) dodaj(j.na, '?', 'y', true, j.nowy, start(j) + CZ);
+      else if (!s.bezLadowan) dodaj(j.na, String(j.na), j.minus ? 'x' : (j.kolor || 'c'), false, j.nowy, start(j) + CZ);
     });
     var rzedy = [[], [], []];
     function wolne(rz, x, w) { return rzedy[rz].every(function (p) { return Math.abs(p[0] - x) >= (p[1] + w) / 2 + 6; }); }
@@ -98,20 +104,21 @@
     }
 
     // skoki (łuki nad osią)
-    var sciezkaZabki = null;
+    var sciezkaZabki = null, t0;
     s.skoki.forEach(function (j) {
       var x1 = X(j.z), x2 = X(j.na), dx = Math.abs(x2 - x1), h = Math.min(125, 30 + dx * 0.45), yy = y - 6, mx = (x1 + x2) / 2;
       var d = 'M' + n1(x1) + ' ' + yy + ' Q' + n1(mx) + ' ' + n1(yy - 2 * h) + ' ' + n1(x2) + ' ' + yy;
       var kolor = j.minus ? KOL.x : KOL[j.kolor || 'c'];
-      out.push('<path d="' + d + '" fill="none" stroke="' + kolor + '" stroke-width="3.5" stroke-linecap="round"' + (j.nowy ? ' class="pr-rysuj" pathLength="1"' : '') + '/>');
+      t0 = start(j);
+      out.push('<path d="' + d + '" fill="none" stroke="' + kolor + '" stroke-width="3.5" stroke-linecap="round"' + (j.nowy ? ' class="pr-rysuj" pathLength="1"' + (swieze.length > 1 ? ' style="animation-duration:' + n1(CZ) + 's;animation-delay:' + Math.round(t0 * 100) / 100 + 's"' : '') : '') + '/>');
       var kat = Math.atan2(yy - (yy - 2 * h), x2 - mx);
-      out.push(grot(x2, yy, kat, kolor, j.nowy ? 'pr-pojaw' : '', j.nowy ? 1.1 : 0));
-      if (j.et === '?') out.push(pytajnik(mx, yy - h - 22, 17, j.nowy ? 'pr-pojaw' : '', j.nowy ? 0.6 : 0));
-      else out.push(tekst(mx, yy - h - 10, j.et, { size: dx < 44 ? 20 : 26, fill: kolor, waga: 700, cls: j.nowy ? 'pr-pojaw' : '', delay: j.nowy ? 0.6 : 0 }));
-      if (j.nowy) sciezkaZabki = d;
+      out.push(grot(x2, yy, kat, kolor, j.nowy ? 'pr-pojaw' : '', j.nowy ? t0 + CZ * 0.9 : 0));
+      if (j.et === '?') out.push(pytajnik(mx, yy - h - 22, 17, j.nowy ? 'pr-pojaw' : '', j.nowy ? t0 + CZ / 2 : 0));
+      else out.push(tekst(mx, yy - h - 10, j.et, { size: dx < 44 ? 20 : 26, fill: kolor, waga: 700, cls: j.nowy ? 'pr-pojaw' : '', delay: j.nowy ? t0 + CZ / 2 : 0 }));
+      if (j.nowy) sciezkaZabki = sciezkaZabki ? sciezkaZabki + ' ' + d.slice(d.indexOf('Q')) : d;
     });
     if (sciezkaZabki) {
-      out.push('<g>' + zabka() + '<animateMotion dur="' + (PodpRysuj.spokojnie() ? '.01s' : '1.2s') + '" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.6 1" path="' + sciezkaZabki + '"/></g>');
+      out.push('<g>' + zabka() + '<animateMotion dur="' + (PodpRysuj.spokojnie() ? '.01s' : n1(CZ * swieze.length) + 's') + '" begin="0s" fill="freeze" ' + (swieze.length > 1 ? 'calcMode="linear"' : 'calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.6 1"') + ' path="' + sciezkaZabki + '"/></g>');
     } else {
       var poz = s.skoki.length ? s.skoki[s.skoki.length - 1].na : s.start;
       if (poz != null) out.push('<g transform="translate(' + n1(X(poz)) + ',' + (y - 6) + ')">' + zabka() + '</g>');
@@ -121,37 +128,78 @@
 
   // ------------------------------------------------------------------ klocki (paski i kostki)
 
-  function stanKlocka(e) {
+  // z: skąd klocek przyjeżdża ({ dx, dy }) – wtedy się przesuwa, zamiast pojawiać się na miejscu
+  function przesuw(z, delay) { return ' style="--dx:' + n1(z.dx) + 'px;--dy:' + n1(z.dy) + 'px' + (delay ? ';animation-delay:' + Math.round(delay * 100) / 100 + 's' : '') + '"'; }
+  function stanKlocka(e, z) {
+    if (z) return ' pr-suwaj';
     return (e.skresl ? ' pr-skreslony' : '') + (e.nowy ? ' pr-pop' : '');
   }
   function krzyzyk(x, y, w, h) {
     return '<path d="M' + n1(x - 3) + ' ' + n1(y - 3) + ' L' + n1(x + w + 3) + ' ' + n1(y + h + 3) + ' M' + n1(x + w + 3) + ' ' + n1(y - 3) + ' L' + n1(x - 3) + ' ' + n1(y + h + 3) +
       '" stroke="' + KOL.x + '" stroke-width="4" stroke-linecap="round" fill="none" class="pr-rysuj" pathLength="1"/>';
   }
-  function pasek(x, y, e, delay) {
-    var BW = 24, BH = 240, k = e.k || 'a', s = '<g class="pr-klocek' + stanKlocka(e) + '"' + opoz(delay) + '>';
+  function pasek(x, y, e, delay, z) {
+    var BW = 24, BH = 240, k = e.k || 'a', s = '<g class="pr-klocek' + (e.zKostek ? ' pr-pojaw' : stanKlocka(e, z)) + '"' + (z ? przesuw(z, delay) : opoz(delay)) + '>';
     s += '<rect x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="3" fill="' + JASNY[k] + '" stroke="' + (e.zazn ? KOL.y : KOL[k]) + '" stroke-width="' + (e.zazn ? 4 : 2.5) + '"/>';
     for (var i = 1; i < 10; i++) s += '<line x1="' + x + '" y1="' + (y + i * 24) + '" x2="' + (x + BW) + '" y2="' + (y + i * 24) + '" stroke="' + KOL[k] + '" stroke-width="1" opacity=".55"/>';
     s += '</g>';
     if (e.skresl) s += krzyzyk(x, y, BW, BH);
     return s;
   }
-  function kostka(x, y, e, delay) {
-    var C = 24, k = e.k || 'a', s = '<g class="pr-klocek' + stanKlocka(e) + '"' + opoz(delay) + '>';
+  function kostka(x, y, e, delay, z) {
+    var C = 24, k = e.k || 'a', s = '<g class="pr-klocek' + stanKlocka(e, z) + '"' + (z ? przesuw(z, delay) : opoz(delay)) + '>';
     s += '<rect x="' + x + '" y="' + y + '" width="' + C + '" height="' + C + '" rx="3" fill="' + (e.zazn ? '#fff1b0' : JASNY[k]) + '" stroke="' + (e.zazn ? KOL.y : KOL[k]) + '" stroke-width="' + (e.zazn ? 3.5 : 2.5) + '"/></g>';
     if (e.skresl) s += krzyzyk(x, y, C, C);
     return s;
   }
 
+  // Miejsca klocków w układzie grup: kolejne paski i kolejne kostki (liczone od środka rysunku, bo rysunki są wyśrodkowane).
+  function miejscaKlockow(grupy) {
+    var x = 10, top = 58, m = { d: [], j: [] };
+    grupy.forEach(function (g) {
+      if (g.op) { x += 52; return; }
+      var gx = x + 16, nd = g.el.filter(function (e) { return e.r === 'd'; }).length, nj = g.el.length - nd, i;
+      for (i = 0; i < nd; i++) m.d.push({ x: gx + i * 32, y: top + 10 });
+      var cx = gx + nd * 32 + (nd ? 14 : 0);
+      for (i = 0; i < nj; i++) m.j.push({ x: cx + (i % 5) * 28, y: top + 10 + Math.floor(i / 5) * 28 });
+      x += Math.max(cx - x + (nj ? 5 * 28 + 8 : 6) + 8, 90) + 14;
+    });
+    ['d', 'j'].forEach(function (r) { m[r].forEach(function (p) { p.x -= x / 2; }); });
+    m.w = x;
+    return m;
+  }
+
+  // s.zUkladu – grupy z poprzedniego kroku: klocki przyjeżdżają ze swoich dawnych miejsc.
+  // Pasek „zKostek” składa się z 10 kostek (s.pominKostek – tyle kostek zniknęło), kostki „zPaska” wychodzą z ostatniego paska.
   function klocki(s) {
+    var stare = s.zUkladu && miejscaKlockow(s.zUkladu), teraz = stare && miejscaKlockow(s.grupy), nrD = 0, nrJ = 0, nrP = 0;
+    function skad(r, nr, zP) {
+      var t = teraz[r][nr], p;
+      if (zP != null) { p = stare.d[stare.d.length - 1]; p = p && { x: p.x, y: p.y + zP * 24 }; }
+      else p = stare[r][r === 'j' ? nr + (s.pominKostek || 0) : nr];
+      if (!p || !t || (Math.abs(p.x - t.x) < 1 && Math.abs(p.y - t.y) < 1)) return null;
+      return { dx: p.x - t.x, dy: p.y - t.y };
+    }
     var top = 58, BH = 240, out = [], x = 10;
     s.grupy.forEach(function (g) {
       if (g.op) { out.push(tekst(x + 26, top + BH / 2 + 18, g.op, { size: 56, fill: '#2a62b5', waga: 700 })); x += 52; return; }
       var bars = g.el.filter(function (e) { return e.r === 'd'; }), cubes = g.el.filter(function (e) { return e.r === 'j'; });
       var gx = x + 16, wew = [], d = 0;
-      bars.forEach(function (e, i) { wew.push(pasek(gx + i * 32, top + 10, e, e.nowy ? (d++) * 0.08 : 0)); });
+      bars.forEach(function (e, i) {
+        var nr = nrD++, px = gx + i * 32;
+        if (stare && e.zKostek) {
+          for (var q = 0; q < 10; q++) {
+            var sk = stare.j[q], cel = teraz.d[nr];
+            wew.push(kostka(px, top + 10 + q * 24, { r: 'j', k: e.k }, q * 0.06, { dx: sk.x - cel.x, dy: sk.y - cel.y - q * 24 }));
+          }
+          wew.push(pasek(px, top + 10, e, 1.6));
+        } else wew.push(pasek(px, top + 10, e, e.nowy ? (d++) * 0.08 : 0, stare && skad('d', nr)));
+      });
       var cx = gx + bars.length * 32 + (bars.length ? 14 : 0);
-      cubes.forEach(function (e, i) { wew.push(kostka(cx + (i % 5) * 28, top + 10 + Math.floor(i / 5) * 28, e, e.nowy ? (d++) * 0.05 : 0)); });
+      cubes.forEach(function (e, i) {
+        var nr = nrJ++, zP = stare && e.zPaska ? nrP++ : null;
+        wew.push(kostka(cx + (i % 5) * 28, top + 10 + Math.floor(i / 5) * 28, e, e.nowy ? (d++) * 0.05 : zP ? zP * 0.06 : 0, stare && skad('j', nr, zP)));
+      });
       var w = cx - x + (cubes.length ? 5 * 28 + 8 : 6) + 8;
       w = Math.max(w, 90);
       out.push('<rect x="' + x + '" y="' + (top - 4) + '" width="' + w + '" height="' + (BH + 28) + '" rx="14" fill="rgba(255,255,255,.75)" stroke="#c9d3e3" stroke-width="2" stroke-dasharray="7 5"/>');
@@ -173,7 +221,17 @@
       '<path d="M' + n1(x + 2) + ' ' + n1(y - 13) + ' q6 -4 9 1 q-6 3 -9 -1z" fill="#43a047"/></g>';
   }
 
+  // Jabłka kładziemy po kolei: talerz po talerzu albo – przy rozdawaniu (s.rundami) – po jednym na każdy talerz.
+  // s.jablkaOd: jabłka o niższym numerze już leżą (zostały z poprzednich rund).
+  function planJablek(s) {
+    var od = s.noweOd || 0, j0 = s.jablkaOd || 0, tal = Math.max(0, s.ile - od), nowych = Math.max(0, s.po - j0), ile = tal * nowych;
+    var co = ile ? Math.min(s.rundami ? 0.3 : 0.16, 3.2 / ile) : 0;
+    return { od: od, j0: j0, na: nowych, co: co, czas: s.noweJablka ? 0.3 + ile * co : 0,
+      kiedy: function (i, j) { return 0.3 + co * (s.rundami ? (j - j0) * tal + (i - od) : (i - od) * nowych + (j - j0)); } };
+  }
+
   function talerze(s) {
+    var plan = planJablek(s);
     var SW = 178, SH = 152, out = [], n = s.ile;
     if (n === 0) {
       out.push('<ellipse cx="180" cy="80" rx="80" ry="36" fill="none" stroke="#aab4c5" stroke-width="3" stroke-dasharray="9 7"/>');
@@ -186,16 +244,16 @@
       var cx = 10 + (i % 5) * SW + SW / 2, cy = 14 + Math.floor(i / 5) * SH + 52;
       var duch = s.duchOd != null && i >= s.duchOd;
       var nowyT = s.noweOd != null && i >= s.noweOd;
-      var g = '<g class="' + (nowyT ? 'pr-pop' : '') + '"' + opoz(nowyT ? (i - s.noweOd) * 0.12 : 0) + '>';
+      var g = '<g class="' + (nowyT ? 'pr-pop' : '') + '"' + opoz(!nowyT ? 0 : s.noweJablka && !s.rundami ? (i - s.noweOd) * plan.na * plan.co : (i - s.noweOd) * (s.noweJablka ? 0.03 : 0.12)) + '>';
       g += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="80" ry="38" fill="' + (duch ? 'none' : '#fff') + '" stroke="' + (duch ? KOL.y : '#8fa0bf') + '" stroke-width="' + (duch ? 3 : 2.5) + '"' + (duch ? ' stroke-dasharray="9 6"' : '') + '/>';
       if (!duch) g += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="60" ry="26" fill="none" stroke="#d5dcea" stroke-width="2"/>';
       g += '</g>';
       out.push(g);
-      var po = s.po, wRz = Math.min(po, 5), rzJ = Math.ceil(po / 5);
+      var po = s.po, ukl = s.uklad || po, wRz = Math.min(ukl, 5), rzJ = Math.ceil(ukl / 5);   // uklad: miejsca jak przy pełnych talerzach – jabłka nie skaczą między krokami
       for (var j = 0; j < po; j++) {
         var jx = cx - (wRz - 1) * 12 + (j % 5) * 24, jy = cy - (rzJ - 1) * 11 + Math.floor(j / 5) * 22;
-        var nowyJ = s.noweJablka && (s.noweOd == null || i >= s.noweOd);
-        out.push(jablko(jx, jy, duch ? 'pr-duch' : (nowyJ ? 'pr-pop' : ''), nowyJ ? 0.3 + (i - (s.noweOd || 0)) * 0.12 + j * 0.05 : 0));
+        var nowyJ = s.noweJablka && i >= plan.od && j >= plan.j0;
+        out.push(jablko(jx, jy, duch ? 'pr-duch' : (nowyJ ? 'pr-pop' : ''), nowyJ ? plan.kiedy(i, j) : 0));
       }
       var p = s.podpisy && s.podpisy[i];
       if (p === '?') out.push(pytajnik(cx, cy + 66, 20, 'pr-pojaw', 0.2));
@@ -206,13 +264,17 @@
 
   // ------------------------------------------------------------------ kropki (rzędy, tablice)
 
+  var CZAS_RZEDU = 0.4;   // tyle czeka następny rząd, gdy liczymy rzędami
+
   function kropki(s) {
     var SP = 36, RD = 13, GAP = 14, out = [], rzedy = s.rzedy;
     var maxN = 1, podpisy = false;
     rzedy.forEach(function (r) { maxN = Math.max(maxN, r.n + (r.puste || 0)); if (r.podpis) podpisy = true; });
     function cx(i) { return 30 + i * SP + (i >= 5 ? GAP : 0); }
     function cy(r) { return 30 + r * SP + (r >= 5 && rzedy.length > 5 ? GAP : 0); }
-    var wew = [];
+    // s.licz: podświetlamy po kolei rzędy, które właśnie liczymy; reszta kropek blednie
+    var wew = [], ruch = [], L = s.licz;
+    if (L) for (var lr = L.odR; lr <= L.doR; lr++) wew.push('<rect x="' + (cx(L.odK) - 17) + '" y="' + (cy(lr) - 17) + '" width="' + (cx(L.doK) - cx(L.odK) + 34) + '" height="34" rx="17" fill="#fff1b0" stroke="' + KOL.y + '" stroke-width="2" class="pr-pojaw"' + opoz(0.3 + (lr - L.odR) * CZAS_RZEDU) + '/>');
     rzedy.forEach(function (r, ri) {
       var ile = r.n + (r.puste || 0);
       for (var i = 0; i < ile; i++) {
@@ -223,18 +285,23 @@
         var delay = nowy ? (r.nowy ? ri * 0.1 + i * 0.03 : (i - r.noweOd) * 0.12) : 0;
         var skresl = r.skresl && r.skresl.indexOf(i) >= 0, zazn = r.zazn && r.zazn.indexOf(i) >= 0;
         var polowa = s.polowa != null && i >= s.polowa;
+        var zX = r.zRzedu != null && nowy ? i - r.noweOd : null;   // kropka przychodzi z innego rzędu
         if (pusta) wew.push('<circle cx="' + x + '" cy="' + y + '" r="' + RD + '" fill="#fff" stroke="#b3bdcf" stroke-width="2.5" stroke-dasharray="4 3"/>');
         else if (r.duch) wew.push('<circle cx="' + x + '" cy="' + y + '" r="' + RD + '" fill="none" stroke="' + KOL[k] + '" stroke-width="2.5" stroke-dasharray="5 3" class="pr-pop"' + opoz(0.2 + i * 0.03) + '/>');
+        else if (zX != null) ruch.push('<circle cx="' + x + '" cy="' + y + '" r="' + RD + '" fill="' + KOL[k] + '" class="pr-suwaj"' + przesuw({ dx: cx(zX) - x, dy: cy(r.zRzedu) - y }, 0.2 + zX * 0.15) + '/>');
+        else if (r.przyszlyOd != null) ruch.push('<circle cx="' + x + '" cy="' + y + '" r="' + RD + '" fill="' + KOL[k] + '" class="pr-suwaj"' + przesuw({ dx: cx(i + r.przyszlyOd) - x, dy: 0 }, 0.9) + '/>');
         else {
+          var blada = L && (ri < L.odR || ri > L.doR || i < L.odK || i > L.doK);
           wew.push('<circle cx="' + x + '" cy="' + y + '" r="' + RD + '" fill="' + KOL[k] + '"' + (cls ? ' class="' + cls + '"' : '') + opoz(delay) +
-            (skresl || polowa ? ' opacity=".28"' : '') + '/>');
+            (skresl || polowa || blada ? ' opacity=".28"' : '') + '/>');
           if (zazn) wew.push('<circle cx="' + x + '" cy="' + y + '" r="' + (RD + 4) + '" fill="none" stroke="' + KOL.y + '" stroke-width="3.5" class="pr-pojaw"/>');
           if (skresl) wew.push('<path d="M' + (x - 13) + ' ' + (y - 13) + ' L' + (x + 13) + ' ' + (y + 13) + ' M' + (x + 13) + ' ' + (y - 13) + ' L' + (x - 13) + ' ' + (y + 13) + '" stroke="' + KOL.x + '" stroke-width="4" stroke-linecap="round" fill="none" class="pr-rysuj" pathLength="1"/>');
         }
       }
       if (r.podpis === '?') wew.push(pytajnik(cx(maxN - 1) + 56, cy(ri), 16, 'pr-pojaw', 0.3));
-      else if (r.podpis) wew.push(tekst(cx(maxN - 1) + 32, cy(ri) + 10, r.podpis, { size: 28, waga: 700, fill: KOL[r.kolor || 'a'], anchor: 'start' }));
+      else if (r.podpis) wew.push(tekst(cx(maxN - 1) + 32, cy(ri) + 10, r.podpis, { size: 28, waga: 700, fill: KOL[r.kolor || 'a'], anchor: 'start', cls: L || r.zRzedu != null ? 'pr-pojaw' : '', delay: L ? 0.3 + (ri - L.odR) * CZAS_RZEDU : r.zRzedu != null ? 1.2 + (r.n - r.noweOd) * 0.15 : 0 }));
     });
+    wew = wew.concat(ruch);   // wędrujące kropki na wierzchu
     var W = cx(maxN - 1) + RD + (podpisy ? 110 : 20), H = cy(rzedy.length - 1) + RD + 22;
     if (s.liniaPoRzedzie != null) { var ly = (cy(s.liniaPoRzedzie) + cy(s.liniaPoRzedzie + 1)) / 2; wew.push('<line x1="8" y1="' + ly + '" x2="' + (cx(maxN - 1) + 22) + '" y2="' + ly + '" stroke="' + TUSZ + '" stroke-width="3" stroke-dasharray="10 6"/>'); }
     if (s.liniaPoKolumnie != null) { var lx = (cx(s.liniaPoKolumnie) + cx(s.liniaPoKolumnie + 1)) / 2; wew.push('<line x1="' + lx + '" y1="8" x2="' + lx + '" y2="' + (H - 6) + '" stroke="' + TUSZ + '" stroke-width="3" stroke-dasharray="10 6"/>'); }
@@ -347,6 +414,8 @@
   // lewa dłoń: [x podstawy, y podstawy, kąt, długość, szerokość] względem środka dłoni
   var PALCE_L = [[-62, 30, -52, 92, 40], [-44, -26, -16, 118, 35], [-10, -32, -3, 132, 35], [24, -27, 10, 122, 34], [55, -12, 24, 98, 31]];
 
+  var CZAS_PALCA = 0.35;
+
   function dlonie(s) {
     var waskie = MIN_W < SZEROKIE, W = waskie ? 820 : MIN_W, CX = W / 2, HX = waskie ? 150 : 190, Y = 236, palce = [];
     PALCE_L.forEach(function (p, i) { palce.push({ x: CX - HX + p[0], y: Y + p[1], kat: p[2], dl: p[3], sz: p[4], nr: i + 1 }); });
@@ -399,6 +468,14 @@
         var odl2 = p.dl * 0.42 + 22, ax = p.x + odl2 * Math.sin(r), ay = p.y - odl2 * Math.cos(r);
         out.push(tekst(ax, ay + 4, '↓', { size: 34, fill: KOL.x, waga: 700, cls: s.nowy ? 'pr-pojaw' : '', delay: s.nowy ? 0.4 : 0 }));
       }
+    });
+    // liczone palce po kolei: lewe dziesiątkami (10, 20…), prawe same kropki – ile ich jest, dziecko liczy samo
+    if (s.zgiety && s.kolory) palce.forEach(function (p) {
+      var lewe = s.kolory === 'lewe', nr = lewe ? p.nr - 1 : p.nr - s.zgiety - 1;
+      if (lewe ? p.nr >= s.zgiety : p.nr <= s.zgiety) return;
+      var r = p.kat * Math.PI / 180, odl = p.dl + 24, tx = p.x + odl * Math.sin(r), ty = p.y - odl * Math.cos(r), op = 0.4 + nr * CZAS_PALCA;
+      if (lewe) out.push(tekst(tx, ty + 9, String((nr + 1) * 10), { size: 26, waga: 700, fill: KOL.a, cls: 'pr-pojaw', delay: op }));
+      else out.push('<circle cx="' + n1(tx) + '" cy="' + n1(ty) + '" r="9" fill="' + KOL.b + '" class="pr-pop"' + opoz(op) + '/>');
     });
     var SKALA = 1.25;   // większe dłonie – czytelniej dla dziecka
     return { svg: '<g transform="translate(' + CX + ',' + (-14) + ') scale(' + SKALA + ') translate(' + (-CX) + ',0)">' + out.join('') + '</g>', w: W, h: Math.round((Y + 110) * SKALA) - 14 };
@@ -461,6 +538,22 @@
     var cz = czesci(rys), w = MIN_W, h = 0;
     cz.forEach(function (c, i) { w = Math.max(w, c.w); h += c.h + (i ? 16 : 0); });
     return { w: w, h: h };
+  };
+
+  // Po ilu sekundach widać na rysunku to, co mówi nowe działanie (okno podpowiedzi czeka z nim na koniec ruchu).
+  R.czas = function (rys) {
+    if (!rys) return 0;
+    var t = 0;
+    (Array.isArray(rys) ? rys : [rys]).filter(Boolean).forEach(function (s) {
+      var n;
+      if (s.typ === 'os' && (n = noweSkoki(s).length)) t = Math.max(t, n * czasSkoku(n));
+      if (s.typ === 'talerze') t = Math.max(t, planJablek(s).czas);
+      if (s.typ === 'klocki' && s.zUkladu) t = Math.max(t, 1.2);
+      if (s.typ === 'kropki' && s.licz) t = Math.max(t, 0.3 + (s.licz.doR - s.licz.odR + 1) * CZAS_RZEDU);
+      if (s.typ === 'kropki') s.rzedy.forEach(function (r) { if (r.zRzedu != null) t = Math.max(t, 1.3 + (r.n - r.noweOd) * 0.15); });
+      if (s.typ === 'dlonie' && s.zgiety && s.kolory) t = Math.max(t, 0.4 + (s.kolory === 'lewe' ? s.zgiety - 1 : 10 - s.zgiety) * CZAS_PALCA);
+    });
+    return Math.round(t * 10) / 10;
   };
 
   // Pełny element <svg>. minW/minH – żeby rysunek nie zmieniał skali między krokami.

@@ -45,40 +45,42 @@
   // ------------------------------------------------------------------ rysunki
 
   // Klocki: o: { t, s, d, j, zazn: 't' | 's' | 'd' | 'j', podpisy: bool } – t (tysiące) to sześciany
+  // Jedna kratka ma wszędzie ten sam bok u: jedność to 1 kratka, dziesiątka 10, setka 10 × 10, ściana tysiąca też 10 × 10.
   L.klocki = function (o) {
-    var out = [], WMAX = 470, x = 10, y = 10, rzH = 0, el0 = [], i;
-    for (i = 0; i < (o.t || 0); i++) el0.push({ t: 't', w: 60, h: 60 });
-    for (i = 0; i < o.s; i++) el0.push({ t: 's', w: 60, h: 60 });
-    for (i = 0; i < o.d; i++) el0.push({ t: 'd', w: 10, h: 60 });
-    for (i = 0; i < o.j; i++) el0.push({ t: 'j', w: 10, h: 10 });
+    var duzo = (o.t || 0) + o.s > 6, u = duzo ? 6 : 8, B = 10 * u, G = o.t ? 2 * u : 0, WMAX = 470, WYS = B + G;
+    var out = [], x = 10, y = 10, el0 = [], i;
+    for (i = 0; i < (o.t || 0); i++) el0.push({ t: 't', w: B + G });
+    for (i = 0; i < o.s; i++) el0.push({ t: 's', w: B });
+    // dziesiątki i jedności trzymamy razem (łatwiej policzyć) – cała grupa przechodzi do nowego wiersza
+    if (o.d) el0.push({ t: 'd', w: o.d * (u + 6) - 6 });
+    if (o.j) el0.push({ t: 'j', w: Math.min(o.j, 5) * (u + 5) - 5 });
+    var KOLOR = { t: [FIOL, '#ece0f8'], s: [NIEB, '#dfe8fb'], d: [POM, '#fde2c4'], j: [ZIEL, '#d8f0df'] };
+    function kratki(kx, ky, kol, wier, k) {
+      var r = '';
+      for (var q = 1; q < kol; q++) r += '<line x1="' + (kx + q * u) + '" y1="' + ky + '" x2="' + (kx + q * u) + '" y2="' + (ky + wier * u) + '" stroke="' + k + '" stroke-opacity=".35" stroke-width="1"/>';
+      for (q = 1; q < wier; q++) r += '<line x1="' + kx + '" y1="' + (ky + q * u) + '" x2="' + (kx + kol * u) + '" y2="' + (ky + q * u) + '" stroke="' + k + '" stroke-opacity="' + (kol === 1 ? '.6' : '.35') + '" stroke-width="1"/>';
+      return r;
+    }
+    function klocek(t, kx, ky, kol, wier) {
+      var k = KOLOR[t], zazn = o.zazn === t ? '<rect x="' + (kx - 3) + '" y="' + (ky - 3) + '" width="' + (kol * u + 6) + '" height="' + (wier * u + 6) + '" rx="3" fill="#fff4c2" stroke="' + ZOLTY + '" stroke-width="2"/>' : '';
+      return zazn + '<rect class="ty-' + t + '" x="' + kx + '" y="' + ky + '" width="' + kol * u + '" height="' + wier * u + '" fill="' + k[1] + '" stroke="' + k[0] + '" stroke-width="1.5"/>' + kratki(kx, ky, kol, wier, k[0]);
+    }
     var poprz = null;
     el0.forEach(function (e) {
-      var odstep = poprz && poprz !== e.t ? 18 : 6;
-      // dziesiątki i jedności trzymamy razem (łatwiej policzyć) – cała grupa przechodzi do nowego wiersza
-      var grupa = poprz !== e.t && e.t !== 's' && e.t !== 't' ? el0.filter(function (q) { return q.t === e.t; }).length * (e.w + 6) - 6 : e.w;
-      if (x + odstep + grupa > WMAX && x > 10) { x = 10; y += rzH + 10; rzH = 0; odstep = 0; poprz = null; }
-      x += poprz ? odstep : 0;
-      var yy = y + 60 - e.h, kol = e.t === 's' ? NIEB : e.t === 'd' ? POM : ZIEL, jas = e.t === 's' ? '#dfe8fb' : e.t === 'd' ? '#fde2c4' : '#d8f0df';
-      if (o.zazn === e.t) out.push('<rect x="' + (x - 3) + '" y="' + (yy - 3) + '" width="' + (e.w + 6) + '" height="' + (e.h + 6) + '" rx="3" fill="#fff4c2" stroke="' + ZOLTY + '" stroke-width="2"/>');
+      var odstep = !poprz ? 0 : poprz !== e.t ? 18 : 6;
+      if (x + odstep + e.w > WMAX && poprz) { x = 10; y += WYS + 10; odstep = 0; if (e.t === 'j') WYS = 2 * u + 5; }   // same jedności – niski wiersz
+      x += odstep;
+      var dol = y + WYS, q;
       if (e.t === 't') {
-        out.push('<path d="M' + x + ' ' + (yy + 10) + ' l10 -10 h50 l-10 10 Z" fill="#d9c6f2" stroke="' + FIOL + '" stroke-width="1.5"/>');
-        out.push('<path d="M' + (x + 50) + ' ' + (yy + 10) + ' l10 -10 v50 l-10 10 Z" fill="#c9b0ec" stroke="' + FIOL + '" stroke-width="1.5"/>');
-        out.push('<rect x="' + x + '" y="' + (yy + 10) + '" width="50" height="50" fill="#ece0f8" stroke="' + FIOL + '" stroke-width="1.5"/>');
-        for (var q = 1; q < 5; q++) {
-          out.push('<line x1="' + (x + q * 10) + '" y1="' + (yy + 10) + '" x2="' + (x + q * 10) + '" y2="' + (yy + 60) + '" stroke="' + FIOL + '" stroke-opacity=".35" stroke-width="1"/>');
-          out.push('<line x1="' + x + '" y1="' + (yy + 10 + q * 10) + '" x2="' + (x + 50) + '" y2="' + (yy + 10 + q * 10) + '" stroke="' + FIOL + '" stroke-opacity=".35" stroke-width="1"/>');
-        }
-        x += e.w; rzH = Math.max(rzH, 60); poprz = e.t;
-        return;
-      }
-      out.push('<rect x="' + x + '" y="' + yy + '" width="' + e.w + '" height="' + e.h + '" fill="' + jas + '" stroke="' + kol + '" stroke-width="1.5"/>');
-      if (e.t === 's') for (var k = 1; k < 10; k++) {
-        out.push('<line x1="' + (x + k * 6) + '" y1="' + yy + '" x2="' + (x + k * 6) + '" y2="' + (yy + 60) + '" stroke="' + kol + '" stroke-opacity=".35" stroke-width="1"/>');
-        out.push('<line x1="' + x + '" y1="' + (yy + k * 6) + '" x2="' + (x + 60) + '" y2="' + (yy + k * 6) + '" stroke="' + kol + '" stroke-opacity=".35" stroke-width="1"/>');
-      }
-      if (e.t === 'd') for (var m = 1; m < 6; m++) out.push('<line x1="' + x + '" y1="' + (yy + m * 10) + '" x2="' + (x + 10) + '" y2="' + (yy + m * 10) + '" stroke="' + kol + '" stroke-opacity=".5" stroke-width="1"/>');
-      x += e.w; rzH = Math.max(rzH, 60); poprz = e.t;
+        out.push('<path d="M' + x + ' ' + (y + G) + ' l' + G + ' ' + -G + ' h' + B + ' l' + -G + ' ' + G + ' Z" fill="#d9c6f2" stroke="' + FIOL + '" stroke-width="1.5"/>');
+        out.push('<path d="M' + (x + B) + ' ' + (y + G) + ' l' + G + ' ' + -G + ' v' + B + ' l' + -G + ' ' + G + ' Z" fill="#c9b0ec" stroke="' + FIOL + '" stroke-width="1.5"/>');
+        out.push(klocek('t', x, y + G, 10, 10));
+      } else if (e.t === 's') out.push(klocek('s', x, dol - B, 10, 10));
+      else if (e.t === 'd') for (q = 0; q < o.d; q++) out.push(klocek('d', x + q * (u + 6), dol - B, 1, 10));
+      else for (q = 0; q < o.j; q++) out.push(klocek('j', x + (q % 5) * (u + 5), dol - u - Math.floor(q / 5) * (u + 5), 1, 1));
+      x += e.w; poprz = e.t;
     });
+    var rzH = el0.length ? WYS : 0;
     var H = y + rzH + 10;
     if (o.podpisy) {
       out.push(txt(10, H + 16, '▦ setka = 100', { size: 14, anchor: 'start', fill: NIEB }));

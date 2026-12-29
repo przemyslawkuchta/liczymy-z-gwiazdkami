@@ -112,7 +112,7 @@
   // ------------------------------------------------------------------ dobór zadań z działów
 
   // Co dziecko ostatnio robiło w działach: { bledy: { 'zegar|zeg-odczyt': waga }, kiedy: { zegar: czas }, wczoraj: { zegar: 1 } }.
-  // Każdy błąd dodaje 1 (najwyżej do 3 – jedna gorsza sesja nie zajmie rozgrzewki na miesiąc), każde czyste rozwiązanie zdejmuje pół,
+  // Sama podpowiedź dodaje 0,3. Każdy błąd dodaje 1 (najwyżej do 3 – jedna gorsza sesja nie zajmie rozgrzewki na miesiąc), każde czyste rozwiązanie zdejmuje pół,
   // a starsze sesje ważą coraz mniej. Błędy z ostatnich 40 sesji, data ostatnich ćwiczeń – z całej historii.
   R.slad = function (hist) {
     var w = { bledy: {}, kiedy: {}, ostatnia: {} };
@@ -123,7 +123,7 @@
       (h.zadania || []).forEach(function (z) {
         if (!z.zg || !window.Tematy || !Tematy.jest(z.typ)) return;
         var k = z.typ + '|' + z.zg;
-        if (swieza) w.bledy[k] = Math.min(3, Math.max(0, (w.bledy[k] || 0) + (czyste(z) ? -0.5 : 1)));
+        if (swieza) w.bledy[k] = Math.min(3, Math.max(0, (w.bledy[k] || 0) + (czyste(z) ? -0.5 : z.p > 0 ? 1 : 0.3)));
         w.kiedy[z.typ] = Date.parse(h.data) || 0;
         if (h.rozgrzewka) w.ostatnia[z.typ] = 1;
       });

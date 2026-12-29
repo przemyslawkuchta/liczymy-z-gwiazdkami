@@ -157,8 +157,7 @@
         { tekst: 'Anuluj', wartosc: null }
       ]);
       if (odp === 'dokoncz') return dokoncz(imie);
-      if (!odp) return;
-      await Zapis.usunSesjeWToku(imie);
+      if (!odp) return;   // stary zestaw zostaje, aż nowy naprawdę się zacznie (wtedy zajmie jego miejsce)
     }
     if (App.tryb === 'rozgrzewka') return zacznijRozgrzewke();
     renderFormularz();
@@ -750,12 +749,19 @@
   }
 
   // Po błędzie: łagodna zachęta do podpowiedzi (od pierwszej pomyłki nic już nie kosztuje), po trzech próbach – „Pokaż rozwiązanie”.
+  function przewin(el) { if (el) el.scrollIntoView({ block: 'center', behavior: PodpRysuj.spokojnie() ? 'auto' : 'smooth' }); }
+  function doPola(karta) {
+    var inp = $$('input.odp', karta).filter(function (x) { return !x.disabled && (x.value === '' || x.classList.contains('do-poprawy')); })[0] || $('input.odp:not([disabled])', karta);
+    if (inp) inp.focus({ preventScroll: true });
+  }
+
   function odswiezPomoc(karta, t, i) {
     var p = $('.po-bledzie', karta), pod = $('.btn-podp', karta);
     var tekst = t.pokazane ? '👀 To jest rozwiązanie: ' + rozwiazanieTekst(t)
       : t.rozwiazane || !t.proby ? ''
       : Session.moznaPokazac(t) ? 'To trudne zadanie. Możesz zobaczyć rozwiązanie' + (t.duza || t.blizniak ? '.' : ' i zrobić podobne.')
-      : Session.taSamaZla(t) ? 'Ta odpowiedź już była. Spróbuj innej albo kliknij 💡.'
+      : Session.wpisanaZnowu(t) ? 'Ta odpowiedź już była. Spróbuj innej albo kliknij 💡.'
+      : t.podpowiedz && Podpowiedzi.inneSposoby(t).length ? 'Prawie! Kliknij 💡 – możesz tam zobaczyć inny sposób liczenia.'
       : 'Prawie! Kliknij 💡 – teraz podpowiedź nie zabiera już punktów.';
     if (pod) pod.classList.toggle('zacheta', !!t.proby && !t.rozwiazane);
     if (!tekst) { if (p) p.remove(); return; }
@@ -786,7 +792,7 @@
     var dalej = function () {
       renderSesje(bl);
       var k = $('#lista-zadan .zadanie[data-nr="' + (bl >= 0 ? bl : nr) + '"]');
-      if (k) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      przewin(k);
     };
     if (!h || t.duza) return dalej();
     var ost = h.kroki[h.kroki.length - 1], odp = rozwiazanieTekst(t);
@@ -968,6 +974,9 @@
         if (t.rozwiazane) inp.value = t.odpowiedz;
       }
     });
+    var doPopr = s.duza ? 0 : s.zadania.filter(Session.czerwone).length;
+    $('#btn-nastepna').hidden = doPopr < 1 || s.zadania.length < 2;
+    $('#btn-nastepna').textContent = doPopr === 1 ? '↓ Ostatnie do poprawy' : '↓ Następne do poprawy (' + doPopr + ')';
     var gotowa = Session.gotowaDoSprawdzenia(s);
     var wszystko = Session.wszystkoRozwiazane(s);   // ostatnie zadanie mogło być pokazane – wtedy przycisk prowadzi do wyniku
     $('#btn-sprawdz').disabled = !gotowa && !wszystko;
@@ -1079,12 +1088,12 @@
       tryb: 'zadanie',
       info: t.duza ? '💡 Za pole, które pokazuje podpowiedź, dostajesz pół punktu – i to jest w porządku!'
         : t.proby === 0 ? '💡 Za zadanie z podpowiedzią dostajesz pół punktu – i to jest w porządku!' : '',
+      inaczej: t.proby > 0 && Podpowiedzi.inneSposoby(t).length ? function () { var x = Podpowiedzi.innySposob(s, nr); zapiszStan(); return x; } : null,
       naKoniec: function (policzeSam) {
         var karta = $('#lista-zadan .zadanie[data-nr="' + nr + '"]');
         if (!karta) return;
-        karta.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        var inp = $$('input.odp', karta).filter(function (x) { return !x.disabled && (x.value === '' || x.classList.contains('do-poprawy')); })[0] || $('input.odp:not([disabled])', karta);
-        if (policzeSam && inp) inp.focus();
+        przewin(karta);
+        if (policzeSam) doPola(karta);
       }
     });
     if (pierwszyRaz) Sounds.klik();
@@ -1111,12 +1120,22 @@
     if (App.sesja !== s) return;   // przerwane w trakcie animacji
     if (r.koniec) return koniecSesji();
     if (r.zle.length) Sounds.zle(); else Sounds.dobrze();
+    App.ostatniaPoprawka = r.zle.length ? r.zle[0] : null;   // tam zaraz przewiniemy
     odswiezSesje();
     zapiszStan();
     // przewiń do pierwszego błędnego zadania
     var pierwsze = $('#lista-zadan .zadanie.zle');
-    if (pierwsze) pierwsze.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    przewin(pierwsze);
   }
+  // „Następne do poprawy”: kolejna czerwona karta pod tą, którą widać na środku ekranu, a po ostatniej – od góry.
+  $('#btn-nastepna').addEventListener('click', function () {
+    var karty = $$('#lista-zadan .zadanie.zle'), nr = App.ostatniaPoprawka == null ? -1 : App.ostatniaPoprawka;
+    var cel = karty.filter(function (k) { return +k.dataset.nr > nr; })[0] || karty[0];
+    if (!cel) return;
+    App.ostatniaPoprawka = +cel.dataset.nr;
+    doPola(cel);
+    przewin(cel);
+  });
   $('#btn-sprawdz').addEventListener('click', sprawdz);
 
   $('#btn-przerwij').addEventListener('click', async function () {
@@ -1152,7 +1171,7 @@
     App.poprzedniWynik = wczesniejsze[wczesniejsze.length - 1] || null;
     App.ostatniWynik = w;
     Zapis.dodajDoHistorii(w);
-    // słabe punkty (rozdz. 12): po błędzie / podpowiedzi na listę, po 3 czystych sesjach z listy
+    // słabe punkty (rozdz. 12): po błędzie na listę, po 3 czystych sesjach z listy; sama podpowiedź niczego nie zmienia
     App.zmianySlabych = Slabe.aktualizuj(s.imie, w);
     Zapis.zapisz('slabe');
     Zapis.zakonczSesje(s);
@@ -1176,11 +1195,11 @@
         g.classList.add('zlota');
         Sounds.gwiazdka(i);
         var r = g.getBoundingClientRect();
-        Confetti(r.left + r.width / 2, r.top + r.height / 2, 40);
+        Confetti(r.left + r.width / 2, r.top + r.height / 2, 12);
         i++;
         setTimeout(nastepna, 750);
       } else {
-        if (w.gwiazdki > 0) { Confetti(null, null, 200); if (w.gwiazdki === 3) Sounds.fanfara(); }
+        if (w.gwiazdki > 0) { Confetti.boki(w.gwiazdki * 12); if (w.gwiazdki === 3) Sounds.fanfara(); }
         $('#gwiazdki-tekst').textContent = TEKSTY_GWIAZDEK[w.gwiazdki];
         $('#gwiazdki-tekst').classList.add('widoczny');
         $('#btn-gwiazdki-dalej').hidden = false;
@@ -1192,6 +1211,7 @@
 
   $('#btn-gwiazdki-dalej').addEventListener('click', function () {
     $('#nakladka-gwiazdki').hidden = true;
+    Confetti.wyczysc();   // żeby nie zasłaniało wyniku i odznak
     renderPodsumowanie(App.ostatniWynik);
   });
 

@@ -327,11 +327,12 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
   border: 3px dashed #e0a800; border-radius: 10px; background: #fff4c2; color: #9a6b00;
 }
 .podp-scena { margin: 6px 0 2px; }
+@media (min-width: 701px) and (max-height: 800px) { .podp-scena .pr-svg { max-height: 34vh; } }   /* niski ekran laptopa: „Dalej” ma być widoczne bez przewijania */
 .pr-miara { position: absolute; left: 0; top: 0; width: 300px; height: 0; overflow: hidden; visibility: hidden; }   /* pomiar rysunku na telefonie (hint-draw.js) */
 .pr-miara * { animation: none !important; }
 .pr-svg { display: block; width: 100%; height: auto; max-height: 46vh; margin: 0 auto; overflow: visible; }
 .podp-zapis { font-family: Ulamki, "Segoe Print", "Comic Sans MS", cursive; font-size: 1.6rem; line-height: 1.5; text-align: center; color: #23408e; }
-.podp-linia.nowa { animation: prPojaw .7s ease-out both; }
+.podp-linia.nowa { animation: prPojaw .7s ease-out both; animation-delay: var(--po-ruchu, 0s); }   /* działanie czeka na koniec ruchu na rysunku */
 .podp-zapis .podp-okienko { font-size: 1.4rem; }
 .podp-narracja {
   display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; padding: 12px 18px;
@@ -365,7 +366,7 @@ body.liczydlo-otwarte .btn-liczydlo { display: none; }
 @keyframes prPop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes prPojaw { from { opacity: 0; } to { opacity: 1; } }
 @keyframes prRysuj { to { stroke-dashoffset: 0; } }
-@keyframes prSuwaj { from { transform: translateX(var(--dx)); } to { transform: none; } }
+@keyframes prSuwaj { from { transform: translate(var(--dx, 0px), var(--dy, 0px)); } to { transform: none; } }
 @keyframes prObrot { from { transform: rotate(-90deg); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .pr-pop, .pr-pojaw, .pr-suwaj, .pr-obrot, .pr-zgiecie, .pr-pyt, .podp-linia.nowa { animation-duration: .01s !important; animation-delay: 0s !important; }

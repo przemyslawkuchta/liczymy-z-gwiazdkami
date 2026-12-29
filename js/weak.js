@@ -2,7 +2,7 @@
    Mnożenie: konkretne działania (7×8 i 8×7 to jedna pozycja „x:7×8”).
    Dzielenie: konkretne działania („p:56:8” to 56 : 8).
    Dodawanie i odejmowanie: rodzaj trudności (np. „d:prog-j” – przekroczenie progu, dwucyfrowa + jednocyfrowa).
-   Pozycja trafia na listę po błędzie albo po podpowiedzi; znika po 3 poprawnych odpowiedziach
+   Pozycja trafia na listę po błędzie (sama podpowiedź bez błędu – nie); znika po 3 poprawnych odpowiedziach
    za pierwszym razem, bez podpowiedzi, w 3 różnych sesjach (nowy błąd zeruje licznik).
    Zadania z treścią i zagadki NIE zasilają listy (to nie są pojedyncze działania) – patrz PLAN.md, etap 5.
    Dane: Zapis.dane.slabe[imie] = { pozycje: { klucz: pozycja }, opanowane: [ { klucz, opis, data } ] }. */
@@ -111,6 +111,7 @@
       .sort(function (x, y) { return (x.sukcesy.length - y.sukcesy.length) || (y.bledy - x.bledy) || (x.klucz < y.klucz ? -1 : 1); });
   };
 
+  // Podpowiedź bez błędu to nie pomyłka (29.12.2026): nie dodaje punktu na listę i nie zeruje postępu, ale też nie liczy się jako czyste rozwiązanie.
   // Po zakończonej sesji: wpis historii (Session.wynik) → zmiany listy.
   // Zwraca { dodane:[klucz], postep:[klucz], opanowane:[klucz] } – do ekranu podsumowania.
   S.aktualizuj = function (imie, wpis, d) {
@@ -120,8 +121,8 @@
     (wpis.zadania || []).forEach(function (z) {
       var k = S.klucz(z);
       if (!k) return;
-      var w = wSesji[k] || (wSesji[k] = { zle: false, czyste: false });
-      if (z.p > 0 || z.h) w.zle = true; else w.czyste = true;
+      var w = wSesji[k] || (wSesji[k] = { zle: false, czyste: false, podp: false });
+      if (z.p > 0) w.zle = true; else if (z.h) w.podp = true; else w.czyste = true;
     });
     Object.keys(wSesji).forEach(function (k) {
       var w = wSesji[k], poz = x.pozycje[k];
@@ -135,7 +136,7 @@
         poz.bledy++;
         poz.ostatniBlad = teraz;
         poz.zmieniono = teraz;
-      } else if (poz && w.czyste && poz.sukcesy.indexOf(wpis.id) < 0) {
+      } else if (poz && w.czyste && !w.podp && poz.sukcesy.indexOf(wpis.id) < 0) {
         poz.sukcesy.push(wpis.id);
         poz.zmieniono = teraz;
         if (poz.sukcesy.length >= S.SUKCESY) {

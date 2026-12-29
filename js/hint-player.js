@@ -1,5 +1,5 @@
 /* hint-player.js – okno „Jak to policzyć?”: odtwarzanie kroków podpowiedzi
-   (dalej / wstecz / powtórz / zamknij) i ekran „Galeria sposobów liczenia”.
+   (dalej / wstecz / powtórz krok / od początku / inny sposób / zamknij) i ekran „Galeria sposobów liczenia”.
    Przycisk „Przeczytaj” (#podp-czytaj) czyta narrację kroku (PodpOkno.narracja(), tts.js);
    każdy krok wysyła też zdarzenie „podpowiedz-krok” z { tekst, mowa }. */
 (function () {
@@ -42,6 +42,7 @@
     var scena = $('#podp-scena');
     scena.innerHTML = PodpRysuj.wKadrze(PodpRysuj.svg(k.rys, st.minW, st.minH), st.kadry[PodpRysuj.klucz(k.rys)]);
     scena.hidden = !k.rys;
+    $('#podp-zapis').style.setProperty('--po-ruchu', PodpRysuj.czas(k.rys) + 's');
     zbudujZapis(k.zapis, poprz);
     pokazTekst(k.tekst);
     var kropki = $('#podp-kroki');
@@ -53,6 +54,7 @@
     });
     var ost = nr === st.kroki.length - 1;
     $('#podp-wstecz').disabled = nr === 0;
+    $('#podp-poczatek').hidden = nr < 2;
     $('#podp-dalej').textContent = ost ? (st.tryb === 'galeria' ? 'Koniec ✔' : st.tryb === 'rozwiazanie' ? 'Rozumiem ✔' : 'Teraz ja! ✏️') : 'Dalej →';
     $('#podp-dalej').classList.toggle('ostatni', ost);
     $('#podp-wynik').hidden = !(st.tryb === 'galeria' && ost);
@@ -70,7 +72,8 @@
     var sceny = {}, kadry = {};
     h.kroki.forEach(function (k) { if (k.rys) { var kl = PodpRysuj.klucz(k.rys); (sceny[kl] = sceny[kl] || []).push(PodpRysuj.svg(k.rys, minW, minH)); } });
     Object.keys(sceny).forEach(function (kl) { kadry[kl] = PodpRysuj.kadr(sceny[kl]); });
-    O.stan = { h: h, kroki: h.kroki, nr: 0, tryb: o.tryb || 'zadanie', naKoniec: o.naKoniec, minW: minW, minH: minH, kadry: kadry };
+    O.stan = { h: h, kroki: h.kroki, nr: 0, tryb: o.tryb || 'zadanie', naKoniec: o.naKoniec, minW: minW, minH: minH, kadry: kadry, inaczej: o.inaczej, opcje: o };
+    $('#podp-inaczej').hidden = !o.inaczej;
     $('#podp-metoda').textContent = h.metoda.nazwa;
     $('#podp-dzialanie').innerHTML = '';
     h.zadanie.split('?').forEach(function (cz, j) {
@@ -112,12 +115,15 @@
     else O.zamknij(true);
   };
   O.wstecz = function () { if (O.stan && O.stan.nr > 0) rysujKrok(O.stan.nr - 1, true); };
-  O.powtorz = function () { if (O.stan) rysujKrok(0); };
+  O.powtorz = function () { if (O.stan) rysujKrok(O.stan.nr); };      // ten sam krok jeszcze raz
+  O.odPoczatku = function () { if (O.stan) { rysujKrok(0); $('#podp-dalej').focus(); } };
 
   function init() {
     $('#podp-dalej').addEventListener('click', O.dalej);
     $('#podp-wstecz').addEventListener('click', O.wstecz);
     $('#podp-powtorz').addEventListener('click', O.powtorz);
+    $('#podp-poczatek').addEventListener('click', O.odPoczatku);
+    $('#podp-inaczej').addEventListener('click', function () { var f = O.stan && O.stan.inaczej, h = f && f(); if (h) O.otworz(h, O.stan.opcje); });
     $('#podp-zamknij').addEventListener('click', function () { O.zamknij(false); });
     $('#podp-wynik').addEventListener('click', function () {
       var t = $('#podp-wynik-tekst');

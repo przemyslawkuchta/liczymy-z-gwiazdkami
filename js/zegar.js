@@ -266,7 +266,12 @@
     Session.ustawPole(App.sesja, nr, 1, m);
   }
 
-  function krokMinut(t) { var poz = App.sesja && App.sesja.ustawienia.temat ? App.sesja.ustawienia.temat.poziom : 4; return poz >= 5 ? 1 : 5; }
+  // W rozgrzewce sesja nie ma działu – poziom niesie samo zadanie (t.ustTematu).
+  function krokMinut(t) {
+    var u = t.ustTematu || (App.sesja && App.sesja.ustawienia.temat);
+    return (u && u.poziom >= 5) || t.m % 5 ? 1 : 5;
+  }
+  Z.krokMinut = krokMinut;
 
   function klik(e, t, k) {
     var b = e.target.closest('[data-tm-zm]');

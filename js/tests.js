@@ -1968,13 +1968,13 @@
   function wpisTestowy(id, zadania) { return { id: id, imie: 'Ola', zadania: zadania }; }
   function zm(a, b, p, h) { return { k: a + '×' + b, typ: 'mnozenie', a: a, b: b, p: p || 0, h: !!h }; }
 
-  test('lista: dodanie po błędzie lub podpowiedzi; zadania z treścią i zagadki nie dodają', function () {
+  test('lista: dodanie po błędzie; sama podpowiedź, zadania z treścią i zagadki nie dodają', function () {
     var d = { slabe: {} };
     var z = SL.aktualizuj('Ola', wpisTestowy('s1', [zm(7, 8, 1), zm(3, 4, 0, true), zm(2, 5),
       { k: '38+7', typ: 'dodawanie', a: 38, b: 7, p: 2, h: false },
       { k: '3+4', typ: 'dodawanie', a: 3, b: 4, p: 1, tx: 'd-01' }, { k: 'p1', typ: 'zagadka', zg: 'piramida', p: 1 }]), d);
-    rowne(z.dodane.sort(), ['d:prog-j', 'x:3×4', 'x:7×8']);
-    rowne(SL.lista('Ola', d).length, 3);
+    rowne(z.dodane.sort(), ['d:prog-j', 'x:7×8']);
+    rowne(SL.lista('Ola', d).length, 2);
     ok(!SL.dziecka('Ola', d).pozycje['x:2×5'], 'bezbłędne nie trafia');
     rowne(SL.lista('Kuba', d).length, 0, 'osobno dla każdego dziecka');
   });
@@ -1987,7 +1987,9 @@
     SL.aktualizuj('Ola', wpisTestowy('s2', [zm(7, 8)]), d);                     // ta sama sesja jeszcze raz
     rowne(SL.dziecka('Ola', d).pozycje['x:7×8'].sukcesy.length, 1, 'ponowna aktualizacja tej samej sesji');
     SL.aktualizuj('Ola', wpisTestowy('s3', [zm(7, 8), zm(8, 7, 0, true)]), d);  // podpowiedź w tej sesji = nie sukces
-    rowne(SL.dziecka('Ola', d).pozycje['x:7×8'].sukcesy.length, 0, 'podpowiedź zeruje');
+    rowne(SL.dziecka('Ola', d).pozycje['x:7×8'].sukcesy.length, 1, 'podpowiedź nie zeruje i nie jest sukcesem');
+    SL.aktualizuj('Ola', wpisTestowy('s3b', [zm(7, 8), zm(8, 7, 1)]), d);
+    rowne(SL.dziecka('Ola', d).pozycje['x:7×8'].sukcesy.length, 0, 'błąd zeruje');
     SL.aktualizuj('Ola', wpisTestowy('s4', [zm(7, 8)]), d);
     SL.aktualizuj('Ola', wpisTestowy('s5', [zm(8, 7)]), d);
     ok(SL.dziecka('Ola', d).pozycje['x:7×8'], 'po 2 sukcesach jeszcze jest');
@@ -3571,7 +3573,7 @@
   if (window.TestyTematow) window.TestyTematow({ grupa: grupa, test: test, ok: ok, rowne: rowne });
   if (window.TestyLekcji) window.TestyLekcji({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-lekcje.js
   if (window.TestyMistrza) window.TestyMistrza({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-mistrz.js
-  ['TestyLekcji2', 'TestyPodstawy', 'TestyAudytu', 'TestyOdznak', 'TestyPrzegladu'].forEach(function (n) { if (window[n]) window[n]({ grupa: grupa, test: test, ok: ok, rowne: rowne }); });   // js/tests-lekcje2.js, tests-podstawa.js, tests-audyt.js, tests-odznaki.js
+  ['TestyLekcji2', 'TestyPodstawy', 'TestyAudytu', 'TestyOdznak', 'TestyPrzegladu', 'TestyPrzegladu2'].forEach(function (n) { if (window[n]) window[n]({ grupa: grupa, test: test, ok: ok, rowne: rowne }); });   // js/tests-lekcje2.js, tests-podstawa.js, tests-audyt.js, tests-odznaki.js
 
   // ------------------------------------------------------------------
   function podsumuj() {

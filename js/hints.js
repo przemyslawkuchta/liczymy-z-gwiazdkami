@@ -235,8 +235,8 @@
         if (etap === 1) return { typ: 'kropki', rzedy: [rzad(jx, 'a', { puste: uz, podpis: String(x) }), rzad(bj, 'b')] };
         if (etap === 2) return { typ: 'kropki', rzedy: [rzad(jx, 'a', { puste: uz, podpis: String(x) }), rzad(bj, 'b', { kolory: powtorz('b', uz).concat(powtorz('d', reszta)) })] };
         return { typ: 'kropki', rzedy: [
-          rzad(10, 'a', { kolory: powtorz('a', jx).concat(powtorz('b', uz)), noweOd: etap === 3 ? jx : 99, podpis: String(N) }),
-          rzad(reszta, 'd', { puste: 10 - reszta, nowy: etap === 3 })
+          rzad(10, 'a', { kolory: powtorz('a', jx).concat(powtorz('b', uz)), noweOd: etap === 3 ? jx : 99, zRzedu: etap === 3 ? 1 : null, podpis: String(N) }),
+          rzad(reszta, 'd', { puste: 10 - reszta, przyszlyOd: etap === 3 ? uz : null })
         ] };
       };
       k.push(krok((dz > 0 ? 'Teraz ' + x + ' + ' + bj + '. ' : '') + 'Liczbie ' + x + ' brakuje do pełnej dziesiątki ' + uz + ' – zobacz puste miejsca w ramce.',
@@ -299,14 +299,16 @@
       k.push(krok('Ułóż liczbę ' + a + ' z klocków: ' + opisKlockow(a) + '.', { typ: 'klocki', grupy: [{ et: String(a), el: oznacz(A, 'nowy') }] }));
       k.push(krok('Obok ułóż liczbę ' + b + ': ' + opisKlockow(b) + '.', { typ: 'klocki', grupy: [{ et: String(a), el: A }, { op: '+' }, { et: String(b), el: oznacz(B, 'nowy') }] }));
       var dz = dziesiatki(A).concat(dziesiatki(B)), jd = jednosci(A).concat(jednosci(B));
-      k.push(krok('Zsuń klocki razem: paski do pasków, kostki do kostek.', { typ: 'klocki', grupy: [{ el: oznacz(dz.concat(jd), 'nowy') }] }));
+      var obok = [{ et: String(a), el: A }, { op: '+' }, { et: String(b), el: B }];
+      k.push(krok('Zsuń klocki razem: paski do pasków, kostki do kostek.', { typ: 'klocki', grupy: [{ el: dz.concat(jd) }], zUkladu: obok }));
       var nd = dz.length, nj = jd.length;
       if (nj >= 10) {
         var zazn = oznacz(jd.slice(0, 10), 'zazn').concat(jd.slice(10));
         k.push(krok('Kostek jest ' + (nj === 10 ? 'dokładnie' : 'więcej niż') + ' 10. Dziesięć kostek to tyle samo, co jeden pasek! Zaznacz 10 kostek.', { typ: 'klocki', grupy: [{ el: dz.concat(zazn), lasso: true }] }));
-        dz = dz.concat([{ r: 'd', k: 'c', nowy: true }]);
+        var przedZamiana = [{ el: dz.concat(zazn) }];
+        dz = dz.concat([{ r: 'd', k: 'c', zKostek: true }]);
         jd = jd.slice(10);
-        k.push(krok('Zamień 10 kostek na 1 pasek dziesiątki (zielony).', { typ: 'klocki', grupy: [{ el: dz.concat(jd) }] }));
+        k.push(krok('Zamień 10 kostek na 1 pasek dziesiątki (zielony).', { typ: 'klocki', grupy: [{ el: dz.concat(jd) }], zUkladu: przedZamiana, pominKostek: 10 }));
         nd++; nj -= 10;
       }
       k.push(krok('Teraz policz: każdy pasek to 10, każda kostka to 1. Ile jest razem?', { typ: 'klocki', grupy: [{ el: bez(dz.concat(jd)) }] }, zapisKlockow(nd, nj)));
@@ -461,9 +463,9 @@
       k.push(krok('Ułóż ' + a + ' z klocków: ' + opisKlockow(a) + '.', { typ: 'klocki', grupy: [{ et: String(a), el: oznacz(A, 'nowy') }] }));
       var brak = J(a) === 0 ? 'Ale kostek nie ma wcale!' : 'Ale kostek jest tylko ' + J(a) + ' – za mało!';
       k.push(krok('Trzeba zabrać ' + b + ': ' + opisKlockow(b) + '. ' + brak, { typ: 'klocki', grupy: [{ et: String(a), el: dz.concat(oznacz(jd, 'zazn')) }] }));
-      var dz2 = dz.slice(0, dz.length - 1), nowe = powtorz({ r: 'j', k: 'c', nowy: true }, 10);
+      var dz2 = dz.slice(0, dz.length - 1), nowe = powtorz({ r: 'j', k: 'c', zPaska: true }, 10);
       var jd2 = jd.concat(nowe);
-      k.push(krok('Rozmień jeden pasek na 10 kostek (zielone). Teraz kostek wystarczy.', { typ: 'klocki', grupy: [{ et: String(a), el: dz2.concat(jd2) }] }));
+      k.push(krok('Rozmień jeden pasek na 10 kostek (zielone). Teraz kostek wystarczy.', { typ: 'klocki', grupy: [{ et: String(a), el: dz2.concat(jd2) }], zUkladu: [{ et: String(a), el: A }] }));
       var zab = J(b), zabD = D(b);
       var el = bez(dz2).map(function (e, i) { var c = kop(e); if (i >= dz2.length - zabD) c.skresl = true; return c; })
         .concat(bez(jd2).map(function (e, i) { var c = kop(e); if (i >= jd2.length - zab) c.skresl = true; return c; }));
@@ -689,20 +691,26 @@
       if (wiersze) {
         r = a - 5; p1 = 5 * b; p2 = r * b;
         s1 = '5 ' + RAZY + ' ' + b; s2 = r + ' ' + RAZY + ' ' + b;
-        sc = function (nowy) { return { typ: 'kropki', rzedy: zakres(a).map(function (i) { return rzad(b, i < 5 ? 'a' : 'b', { nowy: nowy }); }), liniaPoRzedzie: 4 }; };
+        sc = function (nowy, cz) {
+          return { typ: 'kropki', rzedy: zakres(a).map(function (i) { return rzad(b, i < 5 ? 'a' : 'b', { nowy: nowy }); }), liniaPoRzedzie: 4,
+            licz: cz === 1 ? { odR: 0, doR: 4, odK: 0, doK: b - 1 } : cz === 2 ? { odR: 5, doR: a - 1, odK: 0, doK: b - 1 } : null };
+        };
         z.push(a + ' ' + RAZY + ' ' + b + ' = ' + s1 + ' + ' + s2);
         k.push(krok(a + ' ' + RAZY + ' ' + b + ' to ' + il(a, 'rzad') + ' po ' + b + '. Rozłóż na łatwiejsze części: ' + a + ' = 5 + ' + r + '.', sc(true), z));
       } else {
         r = b - 5; p1 = a * 5; p2 = a * r;
         s1 = a + ' ' + RAZY + ' 5'; s2 = a + ' ' + RAZY + ' ' + r;
-        sc = function (nowy) { return { typ: 'kropki', rzedy: rzedy(a, b, 'a', { kolory: powtorz('a', 5).concat(powtorz('b', r)), nowy: nowy }), liniaPoKolumnie: 4 }; };
+        sc = function (nowy, cz) {
+          return { typ: 'kropki', rzedy: rzedy(a, b, 'a', { kolory: powtorz('a', 5).concat(powtorz('b', r)), nowy: nowy }), liniaPoKolumnie: 4,
+            licz: cz === 1 ? { odR: 0, doR: a - 1, odK: 0, doK: 4 } : cz === 2 ? { odR: 0, doR: a - 1, odK: 5, doK: b - 1 } : null };
+        };
         z.push(a + ' ' + RAZY + ' ' + b + ' = ' + s1 + ' + ' + s2);
         k.push(krok(a + ' ' + RAZY + ' ' + b + ' to ' + il(a, 'rzad') + ' po ' + b + '. Rozłóż każdy rząd na łatwiejsze części: ' + b + ' = 5 + ' + r + '.', sc(true), z));
       }
       z.push(s1 + ' = ' + p1);
-      k.push(krok('Niebieska część: ' + s1 + ' = ' + p1 + '.', sc(false), z));
+      k.push(krok('Niebieska część: ' + s1 + ' = ' + p1 + '.', sc(false, 1), z));
       z.push(s2 + ' = ' + p2);
-      k.push(krok('Pomarańczowa część: ' + s2 + ' = ' + p2 + '.', sc(false), z));
+      k.push(krok('Pomarańczowa część: ' + s2 + ' = ' + p2 + '.', sc(false, 2), z));
       z.push(p1 + ' + ' + p2 + ' = ?');
       k.push(krok('Dodaj obie części: ' + p1 + ' + ' + p2 + '. Ile to razem?', sc(false), z));
       return k;
@@ -738,7 +746,7 @@
         : 'Teraz ' + odm(b, 'jest', 'są', 'jest') + ' ' + il(b, 'rzad') + ' po ' + a + ', a kropek dalej tyle samo! Dlatego ' + a + ' ' + RAZY + ' ' + b + ' = ' + b + ' ' + RAZY + ' ' + a + '.';
       k.push(krok('Obróć tablicę. ' + obrot, { typ: 'kropki', rzedy: rzedy(b, a, 'b'), obrot: true }, [a + ' ' + RAZY + ' ' + b + ' = ' + b + ' ' + RAZY + ' ' + a]));
       var podp = function (pyt) { return zakres(a).map(function (i) { return rzad(b, 'a', { podpis: i < a - 1 ? String(b * (i + 1)) : (pyt ? '?' : null) }); }); };
-      k.push(krok('Wróć do ' + a + ' rzędów i licz rzędami, po ' + b + '.', { typ: 'kropki', rzedy: podp(false) }));
+      k.push(krok('Wróć do ' + a + ' rzędów i licz rzędami, po ' + b + '.', { typ: 'kropki', rzedy: podp(false), licz: { odR: 0, doR: a - 1, odK: 0, doK: b - 1 } }));
       k.push(krok('Ile jest wszystkich kropek?', { typ: 'kropki', rzedy: podp(true) }, [sumaPowt(b, a) + ' = ?']));
       return k;
     }
@@ -849,9 +857,9 @@
       var pyt = zakres(b).map(function () { return null; });
       pyt[b - 1] = '?';
       k.push(krok(zapisDz(a, b) + ' to rozdzielenie ' + a + ' jabłek po równo na ' + il(b, 'talerz') + '. Postaw ' + il(b, 'talerz') + '.', { typ: 'talerze', ile: b, po: 0, noweOd: 0 }));
-      k.push(krok('Rozdawaj po kolei: na każdy talerz po jednym jabłku. Jedna runda zabiera ' + il(b, 'jablko') + '.', { typ: 'talerze', ile: b, po: 1, noweJablka: true }, ['1 runda: ' + il(b, 'jablko')]));
-      if (R >= 3) k.push(krok('Rozdawaj dalej, runda po rundzie. Każda runda to znowu ' + il(b, 'jablko') + '.', { typ: 'talerze', ile: b, po: R - 1, noweJablka: true }, ['1 runda: ' + il(b, 'jablko'), 'kolejne rundy…']));
-      k.push(krok('Ostatnia runda – jabłka się skończyły. Wszystkie talerze mają tyle samo. Ile jabłek jest na jednym talerzu?', { typ: 'talerze', ile: b, po: R, podpisy: pyt }, [b + ' ' + RAZY + ' ? = ' + a]));
+      k.push(krok('Rozdawaj po kolei: na każdy talerz po jednym jabłku. Jedna runda zabiera ' + il(b, 'jablko') + '.', { typ: 'talerze', ile: b, po: 1, uklad: R, noweJablka: true, rundami: true }, ['1 runda: ' + il(b, 'jablko')]));
+      if (R >= 3) k.push(krok('Rozdawaj dalej, runda po rundzie. Każda runda to znowu ' + il(b, 'jablko') + '.', { typ: 'talerze', ile: b, po: R - 1, uklad: R, noweJablka: true, rundami: true, jablkaOd: 1 }, ['1 runda: ' + il(b, 'jablko'), 'kolejne rundy…']));
+      k.push(krok('Ostatnia runda – jabłka się skończyły. Wszystkie talerze mają tyle samo. Ile jabłek jest na jednym talerzu?', { typ: 'talerze', ile: b, po: R, noweJablka: true, rundami: true, jablkaOd: R - 1, podpisy: pyt }, [b + ' ' + RAZY + ' ? = ' + a]));
       return k;
     }
   });
@@ -1052,6 +1060,20 @@
     if (s.zadania[nr] && s.zadania[nr].zagadka && window.Zagadki) return window.Zagadki.podpowiedz(s, nr);
     var t = s.zadania[nr], pr = P.problem(t), m = P.wybierzMetode(s, nr);
     return { metoda: m, kroki: P.wstep(pr).concat(m.kroki(pr.a, pr.b)), zadanie: P.zapisZadania(t), wynik: pr.R, znane: P.liczbyZadania(t) };
+  };
+
+  // Inne sposoby na to samo zadanie (zwykłe działanie) i podpowiedź następnym z nich – gdy pierwszy nie pomógł.
+  P.inneSposoby = function (t) {
+    if (!t || t.tekst || t.zagadka || !t.typ) return [];
+    var pr = P.problem(t);
+    return P.pasujace(pr.typ, pr.a, pr.b).filter(function (m) { return m.id !== t.metoda; });
+  };
+  P.innySposob = function (s, nr) {
+    var t = s.zadania[nr], inne = P.inneSposoby(t);
+    if (!inne.length) return null;
+    var po = METODY.indexOf(P.metoda(t.metoda));
+    t.metoda = (inne.filter(function (m) { return METODY.indexOf(m) > po; })[0] || inne[0]).id;
+    return P.dlaZadania(s, nr);
   };
 
   // Dziecko kliknęło „Jak to policzyć?”: podpowiedź + zapamiętanie jej użycia (0,5 pkt zamiast 1).

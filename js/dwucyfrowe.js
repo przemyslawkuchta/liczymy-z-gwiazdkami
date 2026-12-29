@@ -61,25 +61,27 @@
   // ------------------------------------------------------------------ rysunki
 
   // Klocki: wiersze po jednej liczbie (dziesiątki – paski, jedności – kostki). o: { wiersze: [n], et: [tekst], zazn: 'd' | 'j' | null, dziel: x (kreska po x) }
+  // Kratka paska jest tak samo duża jak kostka (bok u), więc widać, że pasek to 10 kostek.
   DW.klocki = function (o) {
-    var out = [], y = 10, W = 0;
+    var out = [], y = 10, W = 0, u = 9, B = 10 * u;
+    function linia(x) { out.push('<line x1="' + (x + 2) + '" y1="' + (y - 4) + '" x2="' + (x + 2) + '" y2="' + (y + B + 4) + '" stroke="' + POM + '" stroke-width="4" stroke-dasharray="6 4"/>'); }
     o.wiersze.forEach(function (n, r) {
       var D = Math.floor(n / 10), J = n % 10, x = 70;
-      if (o.et && o.et[r] != null) out.push(txt(30, y + 40, o.et[r], { size: 22, fill: NIEB }));
+      if (o.et && o.et[r] != null) out.push(txt(30, y + B / 2 + 8, o.et[r], { size: 22, fill: NIEB }));
       for (var i = 0; i < D; i++) {
-        if (o.dziel && i * 10 === o.dziel) { out.push('<line x1="' + (x + 2) + '" y1="' + (y - 4) + '" x2="' + (x + 2) + '" y2="' + (y + 64) + '" stroke="' + POM + '" stroke-width="4" stroke-dasharray="6 4"/>'); x += 12; }
-        out.push('<rect x="' + x + '" y="' + y + '" width="12" height="60" fill="' + (o.zazn === 'd' ? '#ffe0b2' : '#fde2c4') + '" stroke="' + POM + '" stroke-width="1.5"/>');
-        for (var m = 1; m < 10; m++) out.push('<line x1="' + x + '" y1="' + (y + m * 6) + '" x2="' + (x + 12) + '" y2="' + (y + m * 6) + '" stroke="' + POM + '" stroke-opacity=".4"/>');
-        x += 17;
+        if (o.dziel && i * 10 === o.dziel) { linia(x); x += 12; }
+        out.push('<rect class="dw-d" x="' + x + '" y="' + y + '" width="' + u + '" height="' + B + '" fill="' + (o.zazn === 'd' ? '#ffe0b2' : '#fde2c4') + '" stroke="' + POM + '" stroke-width="1.5"/>');
+        for (var m = 1; m < 10; m++) out.push('<line x1="' + x + '" y1="' + (y + m * u) + '" x2="' + (x + u) + '" y2="' + (y + m * u) + '" stroke="' + POM + '" stroke-opacity=".6"/>');
+        x += u + 6;
       }
-      if (o.dziel && D * 10 === o.dziel && J) { out.push('<line x1="' + (x + 2) + '" y1="' + (y - 4) + '" x2="' + (x + 2) + '" y2="' + (y + 64) + '" stroke="' + POM + '" stroke-width="4" stroke-dasharray="6 4"/>'); x += 12; }
+      if (o.dziel && D * 10 === o.dziel && J) { linia(x); x += 12; }
       x += J && D ? 8 : 0;
       for (var j = 0; j < J; j++) {
-        out.push('<rect x="' + (x + (j % 5) * 15) + '" y="' + (y + 34 - Math.floor(j / 5) * 15) + '" width="12" height="12" fill="' + (o.zazn === 'j' ? '#c8f0d2' : '#d8f0df') + '" stroke="' + ZIEL + '" stroke-width="1.5"/>');
+        out.push('<rect class="dw-j" x="' + (x + (j % 5) * (u + 4)) + '" y="' + (y + B - u - Math.floor(j / 5) * (u + 4)) + '" width="' + u + '" height="' + u + '" fill="' + (o.zazn === 'j' ? '#c8f0d2' : '#d8f0df') + '" stroke="' + ZIEL + '" stroke-width="1.5"/>');
       }
-      x += J ? Math.min(J, 5) * 15 : 0;
+      x += J ? Math.min(J, 5) * (u + 4) : 0;
       W = Math.max(W, x + 20);
-      y += 76;
+      y += B + 16;
     });
     return { svg: out.join(''), w: Math.max(W, 300), h: y };
   };

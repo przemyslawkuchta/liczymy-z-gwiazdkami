@@ -961,11 +961,11 @@
     kroki: function () {
       return [
         K('poco', 'Mama ma 12 jabłek i daje Oli połowę. Ile jabłek dostanie Ola?', jab([{ n: 12, k: 'a', nowy: true }]), ['½ z 12 = ?']),
-        K('pokaz', 'Połowa to podział na 2 RÓWNE części. Rozkładamy jabłka po jednym na 2 talerze, aż wszystkie się skończą.', { typ: 'talerze', ile: 2, po: 6, noweJablka: true, noweOd: 0 }),
+        K('pokaz', 'Połowa to podział na 2 RÓWNE części. Rozkładamy jabłka po jednym na 2 talerze, aż wszystkie się skończą.', { typ: 'talerze', ile: 2, po: 6, noweJablka: true, rundami: true, noweOd: 0 }),
         K('zapis', 'Na każdym talerzu jest 6. Połowa z 12 to 6 – liczymy to dzieleniem przez 2.', { typ: 'talerze', ile: 2, po: 6, podpisy: ['6', '6'] }, ['½ z 12 = 12 : 2 = 6']),
-        K('pokaz', 'Trzecia część z 12: rozkładamy na 3 talerze. Na każdym są 4.', { typ: 'talerze', ile: 3, po: 4, noweJablka: true, noweOd: 0 }, ['⅓ z 12 = 12 : 3 = 4']),
+        K('pokaz', 'Trzecia część z 12: rozkładamy na 3 talerze. Na każdym są 4.', { typ: 'talerze', ile: 3, po: 4, noweJablka: true, rundami: true, noweOd: 0 }, ['⅓ z 12 = 12 : 3 = 4']),
         K('zapis', 'Reguła: na dole ułamka jest liczba talerzy – przez nią dzielimy.', null, ['½ z liczby → dzielę przez 2', '⅓ z liczby → dzielę przez 3', '¼ z liczby → dzielę przez 4']),
-        K('pokaz', 'Częsty błąd! Ćwiartka z 8 to nie 8 podzielić przez 2. Ćwiartka to 4 równe części – 4 talerze po 2 jabłka.', { typ: 'talerze', ile: 4, po: 2, noweJablka: true, noweOd: 0 }, ['¼ z 8 = 8 : 4 = 2']),
+        K('pokaz', 'Częsty błąd! Ćwiartka z 8 to nie 8 podzielić przez 2. Ćwiartka to 4 równe części – 4 talerze po 2 jabłka.', { typ: 'talerze', ile: 4, po: 2, noweJablka: true, rundami: true, noweOd: 0 }, ['¼ z 8 = 8 : 4 = 2']),
         P('zrob', 'Ile to połowa z 10?', { typ: 'talerze', ile: 2, po: 5, duchOd: 0 }, ['10 : 2 = ?'], 5),
         P('zrob', 'Ile to trzecia część z 9?', null, ['9 : 3 = ?'], 3),
         P('zrob', 'Ile to ćwiartka z 20?', null, ['20 : 4 = ?'], 5, { wybor: [5, 10, 4] })
@@ -991,7 +991,7 @@
         K('zapis', 'Na dole ułamka jest liczba równych części, na górze 1 – bo bierzemy jedną z nich.', sc('lk-ulamek-opis', { l: 1, m: 8, k: 'b' }), ['⅕ = jedna piąta – 1 z 5 części', '⅛ = jedna ósma – 1 z 8 części']),
         K('pokaz', 'Uwaga, pułapka! 8 to więcej niż 5, ale ⅛ to MNIEJ niż ⅕. Im więcej osób dzieli się pizzą, tym mniejszy kawałek dostaje każda.',
           ul([{ ks: 'pasek', n: 5, zazn: 1, et: '1/5', k: 'a' }, { ks: 'pasek', n: 8, zazn: 1, et: '1/8', k: 'b' }]), ['⅛ < ⅕']),
-        K('pokaz', 'Jedna piąta z 15: rozkładamy 15 jabłek na 5 talerzy. Na każdym są 3.', { typ: 'talerze', ile: 5, po: 3, noweJablka: true, noweOd: 0 }, ['⅕ z 15 = 15 : 5 = 3']),
+        K('pokaz', 'Jedna piąta z 15: rozkładamy 15 jabłek na 5 talerzy. Na każdym są 3.', { typ: 'talerze', ile: 5, po: 3, noweJablka: true, rundami: true, noweOd: 0 }, ['⅕ z 15 = 15 : 5 = 3']),
         K('zapis', 'Tak samo z ósmą częścią: liczba na dole ułamka mówi, przez ile dzielimy.', null, ['⅕ z liczby → dzielę przez 5', '⅛ z liczby → dzielę przez 8', '⅛ z 24 = 24 : 8 = 3']),
         P('zrob', 'Jaką część pizzy zamalowano?', ul([{ ks: 'kolo', n: 8, zazn: 1, k: 'b' }]), [], '⅛', wyb(['¼', '⅕', '⅛'], { staly: true, poDobrej: 'Brawo! 8 równych części, zamalowana jedna – to ⅛.' })),
         P('zrob', 'Jaką część paska zamalowano?', ul([{ ks: 'pasek', n: 5, zazn: 1, k: 'a' }]), [], '⅕', wyb(['¼', '⅕', '⅛'], { staly: true, poDobrej: 'Brawo! 5 równych części, zamalowana jedna – to ⅕.' })),
@@ -1696,8 +1696,9 @@
   function scenaLinijka(s) {
     var R = pomR(), U = 66, x0 = 40, max = s.max || 10, out = [], yL = 122, kol = s.k || 'b';
     var xa = x0 + s.od * U, xb = x0 + (s.od + s.dl) * U;
-    out.push('<rect x="' + xa + '" y="52" width="' + (xb - xa) + '" height="30" rx="6" fill="' + R.JASNY[kol] + '" stroke="' + R.KOL[kol] + '" stroke-width="4"/>');
-    out.push('<polygon points="' + xb + ',52 ' + (xb + 24) + ',67 ' + xb + ',82" fill="#f6d7a7" stroke="' + R.KOL[kol] + '" stroke-width="3"/>');
+    // czubek ołówka kończy się dokładnie na mierzonej kresce (xb)
+    out.push('<rect x="' + xa + '" y="52" width="' + (xb - 24 - xa) + '" height="30" rx="6" fill="' + R.JASNY[kol] + '" stroke="' + R.KOL[kol] + '" stroke-width="4"/>');
+    out.push('<polygon class="lk-czubek" points="' + (xb - 24) + ',52 ' + xb + ',67 ' + (xb - 24) + ',82" fill="#f6d7a7" stroke="' + R.KOL[kol] + '" stroke-width="3"/>');
     [xa, xb].forEach(function (xx) { out.push(linia(xx, 82, xx, yL, R.KOL.x, 2.5, ' stroke-dasharray="6 4"')); });
     if (s.pyt) out.push(R.pytajnik((xa + xb) / 2, 28, 18));
     else if (s.et) out.push(R.tekst((xa + xb) / 2, 38, s.et, { size: 26, waga: 700, fill: R.KOL[kol] }));

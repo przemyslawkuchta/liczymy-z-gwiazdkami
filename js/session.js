@@ -94,6 +94,7 @@
     var t = s.zadania[nr];
     if (!t || t.rozwiazane) return;
     if (t.zagadka) return Session.ustawPole(s, nr, 0, wartosc);
+    var przed = t.wartosc;
     if (wartosc === '' || wartosc == null) t.wartosc = null;
     else {
       var v = parseInt(wartosc, 10);
@@ -102,6 +103,7 @@
       t.wartosc = v;
     }
     t.doPoprawy = Session.taSamaZla(t);
+    t.znowu = t.doPoprawy && (!!t.znowu || przed !== t.wartosc);
   };
 
   // Czy w zadaniu znów stoi odpowiedź, którą sprawdzenie już odrzuciło? (Sprawdzenie jej jeszcze raz zabrałoby tylko punkty.)
@@ -110,12 +112,18 @@
     return t.zagadka ? t.pola.some(function (p) { return !p.dobre && p.zlaW != null && p.w === p.zlaW; }) : t.zlaW != null && t.wartosc === t.zlaW;
   };
 
+  // Czy dziecko samo wpisało odrzuconą odpowiedź jeszcze raz? (Zaraz po sprawdzeniu stoi ona w polu, ale to dopiero pierwszy raz.)
+  Session.wpisanaZnowu = function (t) {
+    return Session.taSamaZla(t) && (t.zagadka ? t.pola.some(function (p) { return p.zle && p.znowu; }) : !!t.znowu);
+  };
+
   // Zagadka: jedno z pól (liczba albo znak <, >, = przy porównywaniu).
   Session.ustawPole = function (s, nr, i, wartosc) {
     var t = s.zadania[nr];
     if (!t || !t.zagadka || t.rozwiazane) return;
     var p = t.pola[i];
     if (!p || p.dobre) return;
+    var przed = p.w;
     if (wartosc === '' || wartosc == null) p.w = null;
     else if (typeof p.odp === 'string') {
       if (['<', '>', '='].indexOf(wartosc) < 0 || p.wyk.indexOf(wartosc) >= 0) return;
@@ -126,6 +134,7 @@
       p.w = v;
     }
     p.zle = p.zlaW != null && p.w === p.zlaW;   // ta sama zła odpowiedź drugi raz to nie poprawka
+    p.znowu = p.zle && (!!p.znowu || przed !== p.w);
     t.doPoprawy = t.pola.some(function (q) { return q.zle; });
   };
 
@@ -162,7 +171,7 @@
           calosc = false;
           p.pr = (p.pr || 0) + 1;
           if (typeof p.odp === 'string') { p.wyk.push(p.w); p.w = null; }
-          else { p.zle = true; p.zlaW = p.w; }
+          else { p.zle = true; p.zlaW = p.w; p.znowu = false; }
         });
         if (calosc) {
           t.rozwiazane = true;
@@ -189,7 +198,7 @@
           t.pola.forEach(function (p) {
             if (p.w === p.odp) { p.dobre = true; return; }
             if (typeof p.odp === 'string') { p.wyk.push(p.w); p.w = null; }   // zły znak – wyszarzony
-            else { p.zle = true; p.zlaW = p.w; }
+            else { p.zle = true; p.zlaW = p.w; p.znowu = false; }
           });
           t.doPoprawy = t.pola.some(function (p) { return p.zle; });
           wynik.zle.push(i);
@@ -206,7 +215,7 @@
           t.wykluczone.push(t.wartosc);
           t.wartosc = null;
         } else {
-          t.doPoprawy = true; t.zlaW = t.wartosc;
+          t.doPoprawy = true; t.zlaW = t.wartosc; t.znowu = false;
         }
         wynik.zle.push(i);
       }

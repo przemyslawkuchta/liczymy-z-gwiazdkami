@@ -286,6 +286,7 @@
     <div class="sprawdz-pasek">
       <button type="button" id="btn-sprawdz" class="btn btn-glowny btn-sprawdz" disabled>Gotowe, sprawdź wyniki</button>
       <p id="sprawdz-info" class="sprawdz-info"></p>
+      <button type="button" id="btn-nastepna" class="btn btn-maly" hidden>↓ Następne do poprawy</button>
     </div>
   </section>
 
@@ -631,11 +632,13 @@
       </div>
       <div class="podp-kroki" id="podp-kroki" aria-hidden="true"></div>
       <div class="podp-przyciski">
+        <button type="button" class="btn btn-maly" id="podp-poczatek" title="Od początku" aria-label="Od początku" hidden>⏮<span class="tylko-szeroki"> Od początku</span></button>
         <button type="button" class="btn" id="podp-wstecz">← Wstecz</button>
-        <button type="button" class="btn" id="podp-powtorz" title="Pokaż jeszcze raz od początku">↺ Powtórz</button>
+        <button type="button" class="btn" id="podp-powtorz" title="Pokaż ten krok jeszcze raz">↺ Powtórz</button>
         <button type="button" class="btn btn-glowny" id="podp-dalej">Dalej →</button>
       </div>
       <div class="podp-przyciski podp-galeria-przyciski">
+        <button type="button" class="btn btn-maly" id="podp-inaczej" hidden>🔄 Pokaż inny sposób</button>
         <button type="button" class="btn btn-maly" id="podp-inne" hidden>🎲 Inne liczby</button>
         <button type="button" class="btn btn-maly" id="podp-wynik" hidden>Pokaż wynik</button>
         <span id="podp-wynik-tekst" class="podp-wynik-tekst" hidden></span>

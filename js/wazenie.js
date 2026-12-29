@@ -230,12 +230,19 @@
   // ------------------------------------------------------------------ podpowiedź
 
   var krok = T.krok;
+  // Odważniki, które przeważają szalkę: bez ostatniego dobrego, za to z trochę za dużym.
+  W.zaCiezko = function (t) {
+    var roz = W.rozklad(t.masa, t.zest), baza = roz.slice(0, -1), suma = baza.reduce(function (a, g) { return a + g; }, 0);
+    var za = t.zest.slice().sort(function (a, b) { return a - b; }).filter(function (g) { return suma + g > t.masa; })[0];
+    return za ? baza.concat([za]) : roz.concat([Math.min.apply(null, t.zest)]);
+  };
+
   var PODP = {
     'waz-waga': function (t) {
       var roz = W.rozklad(t.masa, t.zest), sc = function (l) { return { typ: 'tm-wazenie', rzecz: t.rzecz, naSzalce: l, masa: t.masa }; };
       var kg = roz.filter(function (g) { return g >= 1000; }), gr = roz.filter(function (g) { return g < 1000; });
       var k = [krok('Szalka z rzeczą jest niżej – rzecz jest cięższa. Dokładaj odważniki na prawą szalkę, zaczynając od największego.', sc([]))];
-      k.push(krok('Gdy prawa szalka opadnie za nisko, zdejmij ostatni odważnik i połóż mniejszy. Szukaj, aż waga stanie prosto.', sc(kg.slice(0, Math.max(1, kg.length - 1)))));
+      k.push(krok('Gdy prawa szalka opadnie za nisko, zdejmij ostatni odważnik i połóż mniejszy. Szukaj, aż waga stanie prosto.', sc(W.zaCiezko(t))));
       var zap = [];
       if (kg.length) zap.push(kg.map(function (g) { return g / 1000; }).join(' + ') + ' = ? kg');
       if (gr.length) zap.push(gr.join(' + ') + ' = ? g');
