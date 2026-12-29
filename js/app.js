@@ -1093,6 +1093,7 @@
 
   // strona „O autorze” (z ekranu startowego i z panelu rodzica)
   ['#btn-autor', '#btn-autor-gora', '#btn-autor-panel'].forEach(function (s) { if ($(s)) $(s).addEventListener('click', function () { pokazEkran('autor'); }); });
+  ['#btn-problemy', '#btn-problemy-gora', '#btn-problemy-panel'].forEach(function (s) { if ($(s)) $(s).addEventListener('click', function () { pokazEkran('problemy'); }); });
 
   $('#btn-galeria').addEventListener('click', function () {
     PodpOkno.renderGaleria($('#galeria-tresc'));

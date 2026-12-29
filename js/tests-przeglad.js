@@ -123,6 +123,46 @@ window.TestyPrzegladu = function (h) {
     rowne([ruchy, konce, svg.classList.contains('ciagnie')], [1, 1, false], 'pierwszy palec');
   });
 
+  test('ekran startowy: działy w równych kolumnach, wiersze pełne; na telefonie górne przyciski w 2 rzędach, „Postaw mi kawę” pierwsze', function () {
+    var x = new XMLHttpRequest(); x.open('GET', 'index.html', false); x.send();
+    var c = new XMLHttpRequest(); c.open('GET', 'css/style.css', false); c.send();
+    var doc = new DOMParser().parseFromString(x.responseText, 'text/html');
+    function wiersze(szer, kod, sel) {   // osobna ramka: reguły @media liczą się od jej szerokości
+      var f = document.createElement('iframe'); f.style.cssText = 'position:absolute;left:0;top:0;height:900px;border:0;visibility:hidden;width:' + szer + 'px';
+      document.body.appendChild(f);
+      try {
+        var d = f.contentDocument; d.open(); d.write('<!DOCTYPE html><style>' + c.responseText + '</style><body>' + kod); d.close();
+        var w = {};
+        Array.prototype.forEach.call(d.querySelectorAll(sel), function (b) { var r = b.getBoundingClientRect(); (w[Math.round(r.top)] = w[Math.round(r.top)] || []).push(r); });
+        return Object.keys(w).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return w[k]; });
+      } finally { f.remove(); }
+    }
+    var rog = doc.querySelector('.start-rog').outerHTML;
+    [320, 360, 414, 760].forEach(function (s) { rowne(wiersze(s, rog, '.start-rog .btn').map(function (r) { return r.length; }), [2, 2], 'górne przyciski ' + s + ' px'); });
+    ok(doc.querySelector('.start-rog').firstElementChild.classList.contains('btn-kawa'), 'kawa pierwsza');
+    var dz = '<div class="karta-co"><div class="przyciski-dol dzialy">' + Array(12).join('<button class="btn">📦 Dział</button>') + '</div></div>';   // 11 przycisków
+    [[340, 1], [620, 2], [1000, 3]].forEach(function (p) {
+      var w = wiersze(p[0], dz, '.btn'), pr = w.map(function (r) { return Math.round(r[r.length - 1].right); });
+      rowne(w[0].length, p[1], 'kolumny przy ' + p[0]);
+      ok(Math.max.apply(null, pr) - Math.min.apply(null, pr) <= 1, 'wiersze kończą się równo: ' + pr);
+    });
+  });
+
+  test('strona „Znane problemy”: wejścia obok „O autorze”, rozwiązania rozwijane, adres strony zgodny', function () {
+    var x = new XMLHttpRequest(); x.open('GET', 'index.html', false); x.send();
+    var doc = new DOMParser().parseFromString(x.responseText, 'text/html'), e = doc.getElementById('ekran-problemy');
+    ok(e && e.querySelector('[data-wroc="start"]'), 'ekran z przyciskiem Wróć');
+    [['btn-autor-gora', 'btn-problemy-gora'], ['btn-autor', 'btn-problemy'], ['btn-autor-panel', 'btn-problemy-panel']].forEach(function (p) {
+      rowne(doc.getElementById(p[0]).nextElementSibling, doc.getElementById(p[1]), p[1]);
+    });
+    var d = e.querySelectorAll('details');
+    ok(d.length >= 3 && Array.prototype.every.call(d, function (y) { return y.firstElementChild.tagName === 'SUMMARY' && !y.open; }), 'problemy zwinięte');
+    ['Eksportuj dane (JSON)', 'Importuj dane', 'Zapis danych', 'Panel rodzica'].forEach(function (n) {
+      ok(e.textContent.indexOf(n) >= 0 && x.responseText.split(n).length > e.innerHTML.split(n).length, 'nazwa przycisku istnieje w aplikacji: ' + n);
+    });
+    ok(e.querySelector('.btn-zglos').rel === 'noopener', 'zgłoszenie');
+  });
+
   test('bryły: długie podpisy obok siebie stoją na dwóch wysokościach, krótkie na jednej', function () {
     function wys(lista) { var w = {}; Bryly.rysBryly({ bryly: lista, podpisy: true }).svg.replace(/<text[^>]* y="([\d.]+)"/g, function (c, y) { w[y] = 1; }); return Object.keys(w).length; }
     rowne([wys(['sześcian', 'prostopadłościan', 'kula', 'walec']), wys(['kula', 'walec'])], [2, 1], 'wysokości podpisów');

@@ -27,10 +27,11 @@
 
   <!-- ================= EKRAN STARTOWY ================= -->
   <section id="ekran-start" class="ekran">
-    <nav class="start-rog" aria-label="Wsparcie, zgłoszenia i informacje o autorze">
+    <nav class="start-rog" aria-label="Wsparcie, zgłoszenia, informacje o autorze i znane problemy">
       <a class="btn btn-maly btn-kawa" href="https://buycoffee.to/przemyslaw-kuchta" target="_blank" rel="noopener">☕ Postaw mi kawę</a>
       <a class="btn btn-maly btn-zglos" href="https://forms.gle/cXAb6bCdg52W6LBq8" target="_blank" rel="noopener">💬 Zgłoś błąd lub pomysł</a>
       <button type="button" id="btn-autor-gora" class="btn btn-maly">O autorze</button>
+      <button type="button" id="btn-problemy-gora" class="btn btn-maly">Znane problemy</button>
     </nav>
     <h1 class="tytul">Liczymy z gwiazdkami <span class="gw">★</span></h1>
 
@@ -78,7 +79,7 @@
     <p id="info-zainstaluj" class="status-zapisu" hidden></p>
     <p id="status-zapisu" class="status-zapisu"></p>
     <div class="stopka-start">
-      <p class="autor">Autor: Przemysław Kuchta · <button type="button" id="btn-autor" class="link-btn">O autorze</button></p>
+      <p class="autor">Autor: Przemysław Kuchta · <button type="button" id="btn-autor" class="link-btn">O autorze</button> · <button type="button" id="btn-problemy" class="link-btn">Znane problemy</button></p>
     </div>
     <p class="wersja-app" data-wersja></p>
   </section>
@@ -374,8 +375,9 @@
         <a class="btn" href="https://www.tiktok.com/@gumis112211" target="_blank" rel="noopener" aria-label="TikTok"><svg class="ikona-serwisu" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#25F4EE" transform="translate(-.7 -.7)"/><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#FE2C55" transform="translate(.7 .7)"/><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="#000"/></svg>TikTok</a>
       </div>
       <p>Wszystkie moje projekty wynikają z zainteresowań albo z bieżących potrzeb – zawodowych lub domowych.
-        „Liczymy z gwiazdkami” powstało z chęci pomocy dziecku w ćwiczeniu liczenia. Tak zaczęła się moja przygoda
-        z pomocami naukowymi.</p>
+        „Liczymy z gwiazdkami” powstało z chęci pomocy dziecku w ćwiczeniu liczenia (z tego miejsca bardzo Cię pozdrawiam,
+        córciu, kocham Cię!). Tak zaczęła się moja przygoda z pomocami naukowymi i mam nadzieję, że ta aplikacja jest dopiero
+        jej początkiem!</p>
       <p>Aplikacja jest darmowa, bez reklam i bez zbierania danych o dzieciach – imiona i wyniki zostają na Twoim urządzeniu.
         Jeśli Ci się przydaje, możesz dobrowolnie postawić mi kawę. Pomoże to opłacić narzędzia, z których korzystam,
         a może i kupić nowe.</p>
@@ -385,6 +387,63 @@
       </div>
       <p class="drobny">Linki otwierają się w nowej karcie. Strona internetowa liczy tylko anonimowo odwiedziny
         (GoatCounter – bez ciasteczek, bez adresu IP, bez imion i wyników). Wersja na telefon (APK) i uruchomiona z dysku nie wysyła niczego.</p>
+    </div>
+  </section>
+
+  <!-- ================= ZNANE PROBLEMY ================= -->
+  <!-- treść wynika z notatek w ZNANE-PROBLEMY.md (plik tylko na dysku) -->
+  <section id="ekran-problemy" class="ekran" hidden>
+    <div class="naglowek">
+      <button type="button" class="btn btn-maly" data-wroc="start">← Wróć</button>
+      <h1>Znane problemy</h1>
+    </div>
+    <div class="karta o-autorze problemy">
+      <p>Kliknij problem, żeby zobaczyć rozwiązanie. Nazwy ustawień mogą się trochę różnić w zależności od wersji przeglądarki.</p>
+
+      <details id="problem-imiona">
+        <summary>Aplikacja nie pamięta imion i wyników</summary>
+        <p><b>Najpierw sprawdź</b>, czy pod polem „Nowe imię” nie ma przycisku z imieniem. Jeśli jest, wystarczy go kliknąć – nie trzeba wpisywać imienia od nowa.</p>
+        <p>Jeśli przycisku nie ma, przeglądarka najpewniej usuwa dane stron przy zamykaniu. Znikają wtedy też wyniki i odznaki, a aplikacja nie może tego zatrzymać.
+          Ikona na pulpicie korzysta z pamięci tej przeglądarki, z której ją dodano.</p>
+        <p><b>Co zrobić:</b></p>
+        <ol>
+          <li><b>Nie otwieraj aplikacji w oknie prywatnym (incognito).</b> Po jego zamknięciu wszystko znika.</li>
+          <li><b>Dodaj wyjątek dla tej strony.</b> Inne strony nadal będą czyszczone. Adres do wpisania: <code>przemyslawkuchta.github.io</code>
+            <ul>
+              <li><b>Chrome:</b> wklej w pasek adresu <code>chrome://settings/content/siteData</code> i dodaj adres do witryn, które zawsze mogą zapisywać dane na urządzeniu.</li>
+              <li><b>Edge:</b> Ustawienia → Prywatność → usuwanie danych przy zamykaniu przeglądarki. Przy plikach cookie dodaj adres do witryn, których nie czyścić.</li>
+            </ul></li>
+          <li><b>Albo otwórz aplikację w innej przeglądarce</b>, która nie usuwa danych, i tam dodaj ikonę na ekran. Starą ikonę usuń, bo obie wyglądają tak samo.</li>
+          <li><b>Sprawdź programy czyszczące</b>, np. CCleaner. One też mogą usuwać dane przeglądarki.</li>
+        </ol>
+        <p><b>Kopia na dysku (Chrome i Edge na komputerze):</b> na dole ekranu startowego kliknij „Wskaż folder »dane«” i wybierz dowolny folder. Imiona i wyniki będą zapisywane także w plikach.
+          Jeśli przeglądarka usuwa dane, trzeba go wskazać po każdym otwarciu aplikacji.</p>
+        <p>Usuniętych wyników nie da się odzyskać bez kopii. Kopię zrobisz tak: Panel rodzica → Zapis danych → „Eksportuj dane (JSON)”.</p>
+      </details>
+
+      <details id="problem-urzadzenia">
+        <summary>Wyniki z tabletu nie pojawiają się na telefonie albo komputerze</summary>
+        <p>Imiona i wyniki zostają na urządzeniu, na którym dziecko ćwiczy. Nie wysyłamy ich do internetu, więc każde urządzenie i każda przeglądarka ma własne dane.
+          Na iPhonie i iPadzie osobne dane ma też Safari i ikona na ekranie.</p>
+        <p><b>Jak je przenieść:</b></p>
+        <ol>
+          <li>Na pierwszym urządzeniu: Panel rodzica → Zapis danych → „Eksportuj dane (JSON)”.</li>
+          <li>Prześlij plik na drugie urządzenie.</li>
+          <li>Na drugim urządzeniu: Panel rodzica → Zapis danych → „Importuj dane”.</li>
+        </ol>
+        <p>Import dokłada wyniki do tych, które już tam są. Niczego nie kasuje.</p>
+      </details>
+
+      <details id="problem-wersja">
+        <summary>Po aktualizacji nadal widać starą wersję</summary>
+        <p>Nowa wersja pobiera się w tle i nie przerywa zadań. Otwórz aplikację przy włączonym internecie, zamknij ją i otwórz jeszcze raz. Imiona i wyniki zostają.</p>
+        <p>Numer wersji jest na samym dole ekranu startowego.</p>
+      </details>
+
+      <p class="problemy-inny">Nie ma tu Twojego problemu? Napisz, na jakim urządzeniu i w jakiej przeglądarce się pojawia.</p>
+      <div class="przyciski-rzad">
+        <a class="btn btn-zglos" href="https://forms.gle/cXAb6bCdg52W6LBq8" target="_blank" rel="noopener">💬 Zgłoś błąd lub pomysł</a>
+      </div>
     </div>
   </section>
 
@@ -535,7 +594,8 @@
     </div>
     </div>
     <p class="panel-kontakt"><a class="btn btn-maly btn-zglos" href="https://forms.gle/cXAb6bCdg52W6LBq8" target="_blank" rel="noopener">💬 Zgłoś błąd lub pomysł</a>
-      <button type="button" class="btn btn-maly" id="btn-autor-panel">👋 O autorze</button></p>
+      <button type="button" class="btn btn-maly" id="btn-autor-panel">👋 O autorze</button>
+      <button type="button" class="btn btn-maly" id="btn-problemy-panel">🔧 Znane problemy</button></p>
     <p class="wersja-app wersja-panel" data-wersja></p>
   </section>
 

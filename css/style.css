@@ -1220,17 +1220,26 @@ html.android #btn-karta, html.android #btn-drukuj-sesje { display: none; }   /* 
 .panel-kontakt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; }
 html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida (zasady Google Play) */
 @media print { .stopka-start, .start-rog, .panel-kontakt { display: none; } }
-#ekran-autor { padding-bottom: 80px; }   /* przyciski nie chowają się pod głośnikiem i liczydłem */
+#ekran-autor, #ekran-problemy { padding-bottom: 80px; }   /* przyciski nie chowają się pod głośnikiem i liczydłem */
 /* linki w samym lewym górnym rogu okna (zaraz za marginesem zeszytu), w jednym rzędzie;
    gdy ekran jest węższy, tytuł schodzi niżej, żeby się nie stykał; na telefonie – rząd nad tytułem, przy lewej krawędzi */
 .start-rog { position: absolute; top: 8px; left: calc(var(--margines) + 8px); z-index: 2; display: flex; gap: 6px; }
 .start-rog .btn { font-size: .85rem; }
-@media (max-width: 1440px) { #ekran-start { padding-top: 34px; } }
-@media (max-width: 600px) {
-  .start-rog { position: static; flex-wrap: wrap; justify-content: flex-start; margin: -8px 0 6px -6px; }
+@media (max-width: 1960px) { #ekran-start { padding-top: 34px; } }   /* 4 przyciski: do tej szerokości sięgałyby tytułu */
+@media (max-width: 760px) {
+  /* zawsze dwa rzędy po dwa przyciski, pierwszy z lewej: „Postaw mi kawę” (na Androidzie go nie ma – wtedy zgłoszenie na cały rząd) */
+  .start-rog { position: static; display: grid; grid-template-columns: auto auto; margin: -8px 0 6px -6px; }
+  .start-rog .btn { padding: 4px 8px; font-size: .8rem; line-height: 1.2; min-width: 0; }
+  html.android .start-rog .btn-zglos { grid-column: 1 / -1; }
   #ekran-start { padding-top: 0; }
 }
 .o-autorze p { margin: 0 0 .9em; }
+.problemy details { border-top: 1px solid #d9dfec; padding: 4px 0; }
+.problemy summary { cursor: pointer; padding: 12px 0; min-height: 24px; font-weight: 600; color: var(--glowny-ciemny); }
+.problemy ol, .problemy ul { margin: 0 0 .9em; padding-left: 1.4em; }
+.problemy li { margin: 0 0 .5em; }
+.problemy code { overflow-wrap: anywhere; background: #eef2fb; border-radius: 4px; padding: 1px 5px; font-size: .92em; user-select: all; }
+.problemy-inny { border-top: 1px solid #d9dfec; padding-top: 1em; }
 .ikona-serwisu { width: 1.25em; height: 1.25em; vertical-align: -.25em; margin-right: .4em; }
 
 /* ---------- Ekran startowy: najpierw imię (lista pod polem), odstęp, potem działy ---------- */
@@ -1246,7 +1255,12 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
 .co-info { margin: 8px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff3e0; border: 2px solid #ffb74d; font-weight: 700; }
 .co-info.uwaga { animation: co-potrzasnij .45s; }
 @keyframes co-potrzasnij { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+/* Równe kolumny: 3 na komputerze, 2 na tablecie, 1 na telefonie; niepełny ostatni wiersz rozciąga się na całą szerokość. */
 .karta-co .dzialy { justify-content: flex-start; }
+.karta-co .dzialy .btn:not(.btn-dzial-glowny), .przyciski-inne .btn { flex: 1 1 250px; min-width: 0; padding-left: 14px; padding-right: 14px; }
+.karta-co .dzialy .btn:not(.btn-dzial-glowny) { justify-content: flex-start; text-align: left; }
+.przyciski-inne .btn { flex-basis: 220px; }
+@media (max-width: 600px) { .karta-co .dzialy, .przyciski-inne { gap: 8px; } }
 #ekran-start.bez-imienia .dzialy .btn:not(#btn-lekcje):not(#btn-galeria) { opacity: .6; }
 .btn-dzial-glowny { flex: 1 1 100%; display: flex; align-items: center; gap: 16px; text-align: left; padding: 14px 18px;
   background: #e8f5e9; border-color: #66bb6a; }
@@ -1617,7 +1631,7 @@ html.android .btn-kawa { display: none; }   /* wpłaty poza wersją na Androida 
   .btn-klawiatura, body.liczydlo-otwarte .btn-klawiatura { right: 130px; }
   .klawiatura { z-index: 46; }
   .sprawdz-pasek { margin-bottom: 12px; }
-  #ekran-lekcje, #ekran-autor { padding-bottom: 0; }
+  #ekran-lekcje, #ekran-autor, #ekran-problemy { padding-bottom: 0; }
 
   /* nagłówki */
   h1 { font-size: 1.45rem; }

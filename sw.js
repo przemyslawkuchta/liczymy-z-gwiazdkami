@@ -4,21 +4,21 @@
    nigdy mieszanka starych i nowych plików. */
 'use strict';
 
-var WERSJA = 'ac9fb405ed60';
+var WERSJA = '43db29bf0705';
 var PLIKI = {
-  "index.html": "a00393856c39cb04",
+  "index.html": "7a2a14d87a39ebd6",
   "favicon.svg": "94783cba82515de0",
   "manifest.webmanifest": "6a4df37d688148fc",
   "ikony/ikona-180.png": "4e810debd762bd09",
   "ikony/ikona-192.png": "41d79e66c9ef5faa",
   "ikony/ikona-512.png": "461b3d31562b6890",
   "ikony/ikona-maska-512.png": "78f44c511d44dd22",
-  "css/style.css": "2ba216b8be0013ba",
+  "css/style.css": "10f292b878368728",
   "css/mistrz.css": "4adb88d6b2963de4",
   "css/podstawa.css": "6109d74258095334",
   "css/klasy.css": "f0fb8d61c98fa1b0",
-  "css/odznaki.css": "e2d8b55eaeb4ccf9",
-  "js/wersja.js": "bea6cc9f0c72aaac",
+  "css/odznaki.css": "c4b28c7052681fd0",
+  "js/wersja.js": "ee12b6f141dd7eed",
   "js/util.js": "0c1d55f8687c2635",
   "js/storage.js": "14b59b5ecaa274be",
   "js/generator.js": "1e1852d4a5a2693d",
@@ -63,7 +63,7 @@ var PLIKI = {
   "js/tts.js": "f8e554edfe14132a",
   "js/progress.js": "965a5d7afcf4b01e",
   "js/druk.js": "f3f784956fb8d52d",
-  "js/app.js": "32b893728c6979a6",
+  "js/app.js": "f4b1af334544f151",
   "js/klasy.js": "20bca35ccc0d4e42",
   "js/parent.js": "07710aeb904560e3",
   "js/lekcje.js": "328eb2ed4542ffc3",
