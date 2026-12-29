@@ -258,7 +258,7 @@
       var brak = poz === 1 || typ === 'rosnacy' || Util.random() < 0.6 ? 5 : li(1, 4);
       var pyt = brak === 5 ? 'Jaka liczba jest następna?' : 'Jakiej liczby brakuje?';
       return zadanie('l-ciagi', 'lc:' + wyr.join(',') + ':' + brak, pyt + ' Znajdź regułę.', pyt + ' Sprawdź, o ile zmieniają się liczby.',
-        [{ odp: wyr[brak] }], { wyr: wyr, brak: brak, typ: typ, d: d, d0: d0 });
+        [{ odp: wyr[brak] }], { wyr: wyr, brak: brak, d: d, d0: d0 });
     },
 
     'l-os': function (u) {
@@ -427,7 +427,7 @@
       if (b === 1) d1 = w[3] - w[2];
       k.push(krok('Popatrz na dwie liczby obok siebie. Sprawdź, o ile zmienia się liczba – w górę (dodajemy) czy w dół (odejmujemy).', sc({ ile: b > 1 ? 1 : 0, wszystkie: false }),
         b > 1 ? [w[1] + ' − ' + w[0] + ' = ' + (w[1] - w[0])] : []));
-      if (t.typ === 'rosnacy') {
+      if (t.d0) {   // skoki rosną (pole „typ” zajmuje nazwa działu)
         k.push(krok('Tu skoki nie są równe: każdy następny skok jest o ' + t.d0 + ' większy od poprzedniego (' + [1, 2, 3].map(function (j) { return '+' + j * t.d0; }).join(', ') + '…).', sc({ ile: 4 }),
           [w.slice(0, 5).map(function (v, j) { return j ? '+' + (v - w[j - 1]) : ''; }).filter(Boolean).join(', ') + ', ?']));
         k.push(krok('Następny skok będzie jeszcze o ' + t.d0 + ' większy: +' + 5 * t.d0 + '.', sc({ ile: 4, wszystkie: true }), [w[4] + ' + ' + 5 * t.d0 + ' = ?']));
@@ -458,8 +458,8 @@
         'Licz kreski ' + w + ', za każdym razem o ' + kr + ': ' + liczone.slice(0, Math.min(ile - 1, 4)).map(function (p) { return p.v; }).join(', ') + (ile - 1 > 4 ? '…' : '') + ' – aż do ' + dokad + '.');
       k.push(krok(tekst, rysOs(t, { cel: t.tryb === 'odczytaj' ? t.cel : null, celEt: '?', kropki: [{ v: start, kol: ZIEL }], skoki: skoki, liczone: liczone }),
         [start + ' ' + (kier > 0 ? '+' : '−') + ' ' + (ile === 1 ? kr : ile + ' × ' + kr) + ' = ' + (t.tryb === 'zaznacz' ? t.cel : '?')]));
-      if (t.tryb === 'zaznacz') k.push(krok('Tam, gdzie skończyłeś liczyć, jest liczba ' + t.cel + '. Dotknij tej kreski – pojawi się na niej niebieska strzałka. Strzałkami ◀ ▶ możesz ją poprawić.', null));
-      else k.push(krok('Liczba przy strzałce to ta, na której skończyłeś liczyć. Wpisz ją w okienko.', null));
+      if (t.tryb === 'zaznacz') k.push(krok('Tam, gdzie kończy się liczenie, jest liczba ' + t.cel + '. Dotknij tej kreski – pojawi się na niej niebieska strzałka. Strzałkami ◀ ▶ możesz ją poprawić.', null));
+      else k.push(krok('Liczba przy strzałce to ta, na której kończy się liczenie. Wpisz ją w okienko.', null));
       return { metoda: { id: 'lb-os', nazwa: 'Oś liczbowa – liczymy kreski' }, kroki: k, zadanie: t.tryb === 'zaznacz' ? 'Gdzie jest ' + t.cel + '?' : 'Strzałka = ?' };
     },
 
@@ -475,7 +475,7 @@
         var kol = null;
         for (var i = 0; i < cyfr; i++) if (sa[i] !== sb[i]) { kol = i; break; }
         var rzedy = cyfr === 3 ? ['setki', 'dziesiątki', 'jedności'] : ['dziesiątki', 'jedności'];
-        k.push(krok('Zapisz liczby jedna pod drugą: ' + rzedy.join(' pod ') + '.' + (sa.trim().length !== sb.trim().length ? ' Liczba z większą liczbą cyfr jest od razu większa.' : ''), { typ: 'tm-lb', co: 'tabela', liczby: [a, b], cyfr: cyfr }));
+        k.push(krok('Zapisz liczby jedna pod drugą: ' + (cyfr === 3 ? 'setki pod setkami, ' : '') + 'dziesiątki pod dziesiątkami, jedności pod jednościami.' + (sa.trim().length !== sb.trim().length ? ' Liczba z większą liczbą cyfr jest od razu większa.' : ''), { typ: 'tm-lb', co: 'tabela', liczby: [a, b], cyfr: cyfr }));
         if (kol === null) k.push(krok('Wszystkie cyfry są takie same – liczby są równe.', { typ: 'tm-lb', co: 'tabela', liczby: [a, b], cyfr: cyfr }));
         else k.push(krok('Porównuj od lewej, od najwyższego rzędu. ' + (kol > 0 ? T.wielka(rzedy.slice(0, kol).join(' i ')) + ' są takie same, więc patrzymy dalej. ' : '') +
           'W kolumnie „' + rzedy[kol] + '” są różne cyfry: ' + sa[kol].trim() + ' i ' + sb[kol].trim() + '. Ta liczba, która ma tu większą cyfrę, jest większa.', { typ: 'tm-lb', co: 'tabela', liczby: [a, b], cyfr: cyfr, kol: kol },
@@ -517,7 +517,7 @@
       'l-zaokr': { ikona: '🎯', nazwa: 'Zaokrąglanie do dziesiątek', opis: 'Do której dziesiątki bliżej? 5 – w górę.', opisFormularz: '47 ≈ 50, 342 ≈ 340 (klasa 3)' }
     },
     poziomy: {
-      1: { nazwa: 'Proste', opis: 'liczby do 20' },
+      1: { nazwa: 'Proste', opis: 'liczby do 20, zaokrąglanie do 100' },
       2: { nazwa: 'Średnie', opis: 'liczby do 100' },
       3: { nazwa: 'Trudne 💪', opis: 'liczby do 1000' }
     },
@@ -551,7 +551,7 @@
     },
     cwiczyc: {
       'l-parzyste': 'patrz na ostatnią cyfrę: 0, 2, 4, 6, 8 – parzysta; 1, 3, 5, 7, 9 – nieparzysta.',
-      'l-ciagi': 'licz różnicę między sąsiednimi liczbami i zrób taki sam skok.',
+      'l-ciagi': 'licz różnice między sąsiednimi liczbami: takie same – zrób taki sam skok; coraz większe – powiększ następny tak samo.',
       'l-os': 'najpierw sprawdź, co ile są kreski, potem licz od najbliższej podpisanej liczby.',
       'l-porownaj': 'porównuj od lewej: najpierw setki, potem dziesiątki, na końcu jedności.',
       'l-zaokr': 'patrz na jedności: 1–4 w dół, 5–9 w górę.'

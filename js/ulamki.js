@@ -24,7 +24,7 @@
     pasek: { zam: '#2b59c3', tlo: '#ffffff', linia: TUSZ },
     zbior: { zam: '#e53935', tlo: '#ffffff', linia: '#8a93a6' }
   };
-  var GRUPY = ['#cfe0ff', '#ffdcb0', '#cdeed7', '#eadcfb', '#fbd0d9'];   // jasne kolory grup w podpowiedziach
+  var GRUPY = ['#cfe0ff', '#ffdcb0', '#cdeed7', '#eadcfb', '#fbd0d9', '#fff0a8', '#c9eef2', '#ddd6c8'];   // jasne kolory grup w podpowiedziach
   var GRUPY_MOC = ['#2b59c3', '#ef7d17', '#2e9d5b', '#8e5cc9'];
 
   // Nazwy ułamków: symbol, słownie, potocznie, w bierniku (zamaluj …), w dopełniaczu.
@@ -76,6 +76,7 @@
   function odm(n, f) { return Odmiana.odm(n, f[0], f[1], f[2]); }
   // „4 równe części”, „5 równych części”; duze – „4 RÓWNE części”
   var F_CZESC = ['część', 'części', 'części'], F_GRUPA = ['grupa', 'grupy', 'grup'], F_TALERZ = ['talerz', 'talerze', 'talerzy'];
+  var F_RZECZY = [['cukierek', 'cukierki', 'cukierków'], ['naklejka', 'naklejki', 'naklejek'], ['kasztan', 'kasztany', 'kasztanów']];
   function ileRownych(n, f, duze) { var r = odm(n, ['równa', 'równe', 'równych']); return n + ' ' + (duze ? r.toUpperCase() : r) + ' ' + odm(n, f); }
   function wyszlo(n) { return odm(n, ['Wyszła ', 'Wyszły ', 'Wyszło ']); }
   function suma(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
@@ -415,7 +416,8 @@
         mowa = pol;
         opcje = ['tak – równe', 'nie – nierówne'];
       } else {
-        o.zam = [li(0, p - 1)];
+        // przy nierównym podziale nie zamalowujemy kawałka, który przypadkiem jest dokładnie 1/p całości
+        o.zam = [los(powt(0, p).map(function (_, i) { return i; }).filter(function (i) { return rowne || czesci[i] * p !== jedn; }))];
         var N = U.NAZWY[p];
         pol = 'Czy zamalowana część to ' + N.sym + ' (' + N.slow + ') ' + DOP_OBJ[typ] + '?';
         mowa = 'Czy zamalowana część to ' + N.slow + ' ' + DOP_OBJ[typ] + '?';
@@ -474,8 +476,8 @@
         et = N.sym + ' z ' + n + ' =';
       } else if (wariant === 'tekst') {
         var kto = los([['Ola', 'miała', 'dała'], ['Kuba', 'miał', 'dał'], ['Zosia', 'miała', 'dała'], ['Staś', 'miał', 'dał']]);
-        var rzecz = los([['cukierków', 'cukierków'], ['naklejek', 'naklejek'], ['kasztanów', 'kasztanów']]);
-        pol = kto[0] + ' ' + kto[1] + ' ' + n + ' ' + rzecz[0] + '. ' + T.wielka(N.bier) + ' (' + N.sym + ') ' + kto[2] + ' koledze. Ile ' + rzecz[1] + ' ' + kto[2] + '?';
+        var rzecz = los(F_RZECZY);
+        pol = kto[0] + ' ' + kto[1] + ' ' + n + ' ' + odm(n, rzecz) + '. ' + T.wielka(N.bier) + ' (' + N.sym + ') ' + kto[2] + ' koledze. Ile ' + rzecz[2] + ' ' + kto[2] + '?';
         mowa = mowaZ(pol);
         et = 'Odpowiedź:';
       } else {
@@ -484,7 +486,7 @@
         mowa = T.wielka(N.pot) + ' jakiej liczby to ' + m + '?';
         et = 'Ta liczba to';
       }
-      return zadanie('u-z-liczby', 'ul:' + wariant + ':' + d + ':' + n, pol, mowa, [{ odp: odp }], { d: d, n: n, m: m, wariant: wariant, obraz: obraz, et: et });
+      return zadanie('u-z-liczby', 'ul:' + wariant + ':' + d + ':' + n, pol, mowa, [{ odp: odp }], { d: d, n: n, m: m, wariant: wariant, obraz: obraz, et: et, rzecz: rzecz });
     },
 
     'u-porownaj': function (u) {
@@ -542,7 +544,7 @@
     },
     'u-pizza': function (t, i, k) { KARTY['u-zamaluj'](t, i, k); },
     'u-z-liczby': function (t, i, k) {
-      if (t.obraz) k.appendChild(el('div', { class: 'ul-rys', html: owin(U.rys({ typ: 'zbior', n: t.n, cuk: true, zam: [] }, {}), { typ: 'zbior' }, 'ul-svg-cuk', t.n + ' cukierków') }));
+      if (t.obraz) k.appendChild(el('div', { class: 'ul-rys', html: owin(U.rys({ typ: 'zbior', n: t.n, cuk: true, zam: [] }, {}), { typ: 'zbior' }, 'ul-svg-cuk', t.n + ' ' + odm(t.n, F_RZECZY[0])) }));
       k.appendChild(wiersz([etyk(t.et), T.pole(t, i, 0, { dl: 2, aria: 'odpowiedź' })]));
     },
     'u-porownaj': function (t, i, k) {
@@ -649,7 +651,7 @@
       for (var i = 0; i < kk; i++) pierwsze.push(i);
       k.push(krok(F.sym + ' (' + F.slow + '): dół ułamka (' + d + ') mówi, na ile RÓWNYCH części dzielimy pizzę. Góra (' + kk + ') mówi, ile takich części zamalować.', sc(o, { numery: P <= 12 }), [F.sym + ' = ' + kk + ' z ' + d]));
       if (m === 1) {
-        k.push(krok('Ta pizza ma już ' + d + ' ' + odm(d, ['równy kawałek', 'równe kawałki', 'równych kawałków']) + '. Zamaluj ' + kk + ' z nich – którekolwiek.', sc(o, { zazn: pierwsze }), [kk + ' z ' + d]));
+        k.push(krok('Ta pizza ma już ' + d + ' ' + odm(d, ['równy kawałek', 'równe kawałki', 'równych kawałków']) + '. Zamaluj ' + kk + ' z nich – ' + (kk === 1 ? 'którykolwiek' : 'dowolne') + '.', sc(o, { zazn: pierwsze }), [kk + ' z ' + d]));
         if (kk * 2 === d) k.push(krok('Zobacz: zamalowana jest połowa pizzy. ' + F.sym + ' to tyle samo co ½.', sc(o, { zazn: pierwsze, prowadnice: true }), [F.sym + ' = ½']));
       } else {
         var grupy = []; for (var g = 0; g < kk; g++) grupy.push(g);
@@ -667,7 +669,7 @@
         k.push(krok('Cała liczba to wszystko ze wszystkich talerzy razem.', tal({ rozdane: true, podpisy: powt(String(m), d) }), [powt(String(m), d).join(' + ') + ' = ?', d + ' × ' + m + ' = ?']));
         return { metoda: { id: 'tm-ul-z-liczby', nazwa: 'Rozkładamy na talerze' }, kroki: k, zadanie: d + ' × ' + m + ' = ?' };
       }
-      k.push(krok(T.wielka(N.pot) + ' (' + N.sym + ') z ' + n + ' to 1 z ' + d + ' równych części. Rozłóż ' + n + ' cukierków na ' + d + ' ' + odm(d, F_TALERZ) + ' – po równo.', tal({ rozdane: false }), [N.sym + ' z ' + n]));
+      k.push(krok(T.wielka(N.pot) + ' (' + N.sym + ') z ' + n + ' to 1 z ' + d + ' równych części. Rozłóż ' + n + ' ' + odm(n, t.rzecz || F_RZECZY[0]) + ' na ' + d + ' ' + odm(d, F_TALERZ) + ' – po równo.' + (t.rzecz && t.rzecz[0] !== 'cukierek' ? ' Na rysunku zamiast ' + t.rzecz[2] + ' są cukierki.' : ''), tal({ rozdane: false }), [N.sym + ' z ' + n]));
       k.push(krok('Kładź po jednym cukierku na każdy talerz, po kolei, aż wszystkie się skończą.', tal({ rozdane: true, ileRozdane: Math.min(2, m) }), ['po 1 na każdy talerz']));
       k.push(krok('Wszystkie rozłożone. Policz cukierki na jednym talerzu – to jest ' + N.pot + ' z ' + n + '.', tal({ rozdane: true, zazn: 0, pyt: '?' }), [n + ' : ' + d + ' = ?']));
       return { metoda: { id: 'tm-ul-z-liczby', nazwa: 'Rozkładamy na talerze' }, kroki: k, zadanie: n + ' : ' + d + ' = ?' };

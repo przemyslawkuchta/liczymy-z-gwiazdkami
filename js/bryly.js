@@ -161,12 +161,15 @@
 
   // Rysunek zadania z bryłami: o: { rzeczy: [nazwy], podpisy: bool, bryly: [typy], ukryte, rogi, zazn: indeks }
   B.rysBryly = function (o) {
-    var S = 130, lista = o.rzeczy || o.bryly, n = lista.length, W = n * S + 20, H = S + (o.podpisy ? 34 : 10), out = [];
+    var S = 130, lista = o.rzeczy || o.bryly, n = lista.length, W = n * S + 20, SZ = n > 2 ? 21 : 18, out = [];
+    // długie nazwy obok siebie („sześcian”, „prostopadłościan”) zlałyby się w jedno słowo – wtedy co drugi podpis stoi niżej
+    var nizej = o.podpisy && lista.some(function (x, i) { return i && (x.length + lista[i - 1].length) / 2 * SZ * 0.55 > S - 8; }) ? 24 : 0;
+    var H = S + (o.podpisy ? 34 + nizej : 10);
     lista.forEach(function (x, i) {
       var cx = 10 + S * i + S / 2, cy = 8 + S / 2;
       if (o.zazn === i) out.push('<rect x="' + (cx - S / 2 + 4) + '" y="4" width="' + (S - 8) + '" height="' + (H - 8) + '" rx="12" fill="#fff4c2" stroke="#e0a800" stroke-width="2.5"/>');
       out.push(o.rzeczy ? B.rzecz(x, cx, cy, S * 0.95) : B.bryla(x, cx, cy, S * 0.9, { ukryte: o.ukryte, rogi: o.rogi }));
-      if (o.podpisy) out.push(txt(cx, S + 26, x, { size: n > 2 ? 21 : 18 }));   // 3 rzeczy: rysunek zmniejsza się na telefonie – napis i tak ≥ 14 px
+      if (o.podpisy) out.push(txt(cx, S + 26 + (i % 2 ? nizej : 0), x, { size: SZ }));   // 3 rzeczy: rysunek zmniejsza się na telefonie – napis i tak ≥ 14 px
     });
     return { svg: out.join(''), w: W, h: H };
   };
@@ -447,11 +450,11 @@
         k.push(krok('Popatrz na: ' + t.ob + '. Czy ma płaskie ściany? Czy się toczy? Ile ma rogów?', rb({ co: 'bryly', rzeczy: [t.ob], podpisy: true })));
         k.push(krok('Kula – toczy się w każdą stronę. Walec – ma dwie okrągłe ściany. Sześcian – same kwadraty. Prostopadłościan – prostokąty.', wzor));
       } else if (t.wariant === 'ktora') {
-        k.push(krok('Tak wygląda ' + t.br + '. Zapamiętaj go.', rb({ co: 'bryly', bryly: [t.br], podpisy: true })));
+        k.push(krok('Tak wygląda ' + t.br + '. Zapamiętaj ten kształt.', rb({ co: 'bryly', bryly: [t.br], podpisy: true })));
         k.push(krok('Porównaj każdą rzecz z tą bryłą: czy ma takie same ściany i tak samo się toczy?', rb({ co: 'bryly', rzeczy: t.rzeczy, podpisy: true })));
       } else if (t.wariant === 'opis') {
         k.push(krok('Czytaj opis po kawałku i sprawdzaj na rysunku: czy ta bryła się toczy? Czy ma płaskie ściany? Jakie?', wzor));
-        k.push(krok('Kwadrat ma 4 równe boki, prostokąt – dwa dłuższe i dwa krótsze.', wzor));
+        k.push(krok('Kwadrat ma 4 równe boki. Prostokąt, który nie jest kwadratem, ma dwa dłuższe i dwa krótsze.', wzor));
       } else {
         k.push(krok('Toczy się to, co ma zaokrągloną ścianę: kula i walec.', rb({ co: 'bryly', bryly: ['kula', 'walec'], podpisy: true })));
         k.push(krok('Bryła, która ma same płaskie ściany i rogi, nie potoczy się – najwyżej przesunie.', wzor));

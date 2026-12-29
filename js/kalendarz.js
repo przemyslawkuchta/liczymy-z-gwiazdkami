@@ -272,13 +272,13 @@
       k.push(krok('Zacznij od dziś: ' + K.DNI[t.start] + '. ' + (t.n > 0 ? 'Idziemy do przodu' : 'Cofamy się') + ' o ' + dni(a) + '.', { typ: 'tm-tydzien', start: t.start, n: 0 }));
       if (a > 7) {
         var t7 = a >= 14 ? 14 : 7, reszta = a - t7;
-        k.push(krok('Co 7 dni jest znowu ten sam dzień tygodnia. ' + (t7 === 14 ? 'Po 14 dniach' : 'Po 7 dniach') + ' jest też ' + K.DNI[t.start] + '.', { typ: 'tm-tydzien', start: t.start, n: 7 * kier }, [a + ' = ' + t7 + ' + ' + reszta]));
-        if (reszta) k.push(krok('Zostało jeszcze ' + dni(reszta) + '. Policz je od ' + K.DNI[t.start] + '.', { typ: 'tm-tydzien', start: t.start, n: reszta * kier, pyt: true }, k[1].zapis));
+        k.push(krok('Co 7 dni jest znowu ten sam dzień tygodnia. ' + (kier > 0 ? 'Za ' + t7 + ' dni będzie też ' : t7 + ' dni temu był ten sam dzień: ') + K.DNI[t.start] + '.' + (t7 === 14 ? ' (14 dni to 2 tygodnie, na rysunku widać jeden).' : ''), { typ: 'tm-tydzien', start: t.start, n: 7 * kier }, [a + ' = ' + t7 + ' + ' + reszta]));
+        if (reszta) k.push(krok((reszta === 1 ? 'Został' : reszta < 5 ? 'Zostały' : 'Zostało') + ' jeszcze ' + dni(reszta) + '. Policz dalej, zaczynamy tak samo: ' + K.DNI[t.start] + '.', { typ: 'tm-tydzien', start: t.start, n: reszta * kier, pyt: true }, k[1].zapis));
       } else {
         k.push(krok('Policz dni po kolei: każdy skok to jeden dzień.', { typ: 'tm-tydzien', start: t.start, n: t.n, pyt: true }));
         if (a === 7) k.push(krok('7 dni to tydzień – wracamy do tego samego dnia!', { typ: 'tm-tydzien', start: t.start, n: t.n, pyt: true }));
       }
-      k.push(krok('Wybierz dzień, na którym skończyłeś liczyć.', null, k[k.length - 1].zapis));
+      k.push(krok('Wybierz dzień, na którym kończy się liczenie.', null, k[k.length - 1].zapis));
       return { metoda: { id: 'tm-kal-dni', nazwa: 'Liczymy dni tygodnia' }, kroki: k, zadanie: K.DNI[t.start] + (t.n > 0 ? ' + ' : ' − ') + dni(a) + ' = ?' };
     },
     'kal-miesiace': function (t) {
@@ -318,7 +318,7 @@
       k.push(krok('Zapamiętaj: I to 1, V to 5, X to 10.', { typ: 'tm-rzymska', n: t.wariant === 'na-arab' ? t.n : 1 }));
       k.push(krok('Znaki dodajemy. Ale gdy mniejszy znak stoi przed większym (IV, IX), odejmujemy go.', { typ: 'tm-rzymska', n: t.wariant === 'na-arab' ? t.n : 4 }));
       if (t.wariant === 'na-rzym') k.push(krok('Rozłóż liczbę na 10, 5 i 1: ' + t.n + ' = ' + K.rozklad(t.n) + '. Który zapis daje tyle?', null, [t.n + ' = ' + K.rozklad(t.n)]));
-      else k.push(krok('Dodaj wartości znaków.', { typ: 'tm-rzymska', n: t.n }, [s + ' = ?']));
+      else k.push(krok(/I[VX]/.test(s) ? 'Mniejszy znak I stoi przed większym – odejmij go.' : 'Dodaj wartości znaków.', { typ: 'tm-rzymska', n: t.n }, [s + ' = ?']));
       return { metoda: { id: 'tm-kal-rzym', nazwa: 'Liczby rzymskie' }, kroki: k, zadanie: t.wariant === 'na-arab' ? s + ' = ?' : t.n + ' = ?' };
     },
     'kal-kartka': function (t) {

@@ -3571,7 +3571,7 @@
   if (window.TestyTematow) window.TestyTematow({ grupa: grupa, test: test, ok: ok, rowne: rowne });
   if (window.TestyLekcji) window.TestyLekcji({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-lekcje.js
   if (window.TestyMistrza) window.TestyMistrza({ grupa: grupa, test: test, ok: ok, rowne: rowne });   // js/tests-mistrz.js
-  ['TestyLekcji2', 'TestyPodstawy', 'TestyAudytu', 'TestyOdznak'].forEach(function (n) { if (window[n]) window[n]({ grupa: grupa, test: test, ok: ok, rowne: rowne }); });   // js/tests-lekcje2.js, tests-podstawa.js, tests-audyt.js, tests-odznaki.js
+  ['TestyLekcji2', 'TestyPodstawy', 'TestyAudytu', 'TestyOdznak', 'TestyPrzegladu'].forEach(function (n) { if (window[n]) window[n]({ grupa: grupa, test: test, ok: ok, rowne: rowne }); });   // js/tests-lekcje2.js, tests-podstawa.js, tests-audyt.js, tests-odznaki.js
 
   // ------------------------------------------------------------------
   function podsumuj() {

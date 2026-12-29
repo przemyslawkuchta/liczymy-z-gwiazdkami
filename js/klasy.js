@@ -203,6 +203,8 @@
   K.kartaPanelu = function (imie, odswiez) {
     var d = Zapis.dziecko(imie), karta = el('div', { class: 'karta karta-klasa' }, [el('h2', { text: '🎒 Klasa i działy' })]);
     if (!d) return karta;
+    // zawsze aktualny profil: po powrocie do aplikacji dane są wczytane od nowa, a „d” zostałoby starą kopią
+    function profil() { return Zapis.dziecko(imie) || d; }
     var w = el('div', { class: 'klasa-wiersz' }, [el('span', { class: 'klasa-pytanie', text: 'Klasa:' })]);
     [1, 2, 3, 0].forEach(function (k) {
       w.appendChild(el('button', { type: 'button', class: 'btn btn-maly btn-klasa' + ((k ? klasa(d) === k : d.klasa === 0) ? ' wybrana' : ''), text: k ? 'Klasa ' + k : 'Wszystkie działy',
@@ -218,8 +220,8 @@
         cb.checked = K.widoczny(id, d);
         cb.dataset.dzial = id;
         cb.addEventListener('change', function () {
-          var m = Object.assign({}, d.dzialy || {});
-          if (cb.checked === K.wKlasie(id, klasa(d))) delete m[id]; else m[id] = cb.checked;
+          var p = profil(), m = Object.assign({}, p.dzialy || {});
+          if (cb.checked === K.wKlasie(id, klasa(p))) delete m[id]; else m[id] = cb.checked;
           Zapis.ustawProfil(imie, { dzialy: m });
           zmiany();
         });
@@ -229,7 +231,7 @@
       karta.appendChild(box);
     });
     var wroc = el('button', { type: 'button', class: 'btn btn-maly', text: '↺ Przywróć działy dla klasy', onclick: function () { Zapis.ustawProfil(imie, { dzialy: {} }); odswiez(); } });
-    function zmiany() { wroc.hidden = !Object.keys(d.dzialy || {}).length; }
+    function zmiany() { wroc.hidden = !Object.keys(profil().dzialy || {}).length; }
     zmiany();
     karta.appendChild(el('div', { class: 'przyciski-rzad' }, [wroc]));
     return karta;

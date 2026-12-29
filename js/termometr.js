@@ -473,19 +473,10 @@
       zapisz(t, k, v);
       ustawSlupek(k, t, v);
     }
-    function koniec() {
-      svg.removeEventListener('pointermove', ruch);
-      svg.removeEventListener('pointerup', koniec);
-      svg.removeEventListener('pointercancel', koniec);
-      svg.classList.remove('tr-ciagnie');
+    T.przeciagaj(svg, e, 'tr-ciagnie', ruch, function () {
       if (window.Sounds && Sounds.klik) Sounds.klik();
       T.poZmianie();
-    }
-    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* starsza przeglądarka */ }
-    svg.classList.add('tr-ciagnie');
-    svg.addEventListener('pointermove', ruch);
-    svg.addEventListener('pointerup', koniec);
-    svg.addEventListener('pointercancel', koniec);
+    });
     ruch(e);
   }
 
@@ -553,7 +544,7 @@
     var k = [krokSkali(t, v)];
     k.push(krok('Teraz patrz na CZUBEK czerwonego słupka – to on pokazuje temperaturę. Nie patrz na kulkę na dole.', rysT(t, { t: v, znaki: [{ v: v, et: 'czubek' }] })));
     if (v < 0) {
-      k.push(krok('Czubek jest POD zerem, na niebieskim polu – to mróz. Pod zerem podpisy rosną w dół: 0, ' + t.s.co + ', ' + 2 * t.s.co + '… Im niżej, tym zimniej. Częsty błąd: liczyć pod zerem od dołu w górę jak przy cieple.',
+      k.push(krok('Czubek jest POD zerem, na niebieskim polu – to mróz. Pod zerem podpisy rosną w dół: 0, ' + pd(t.s, -t.s.co) + ', ' + pd(t.s, -2 * t.s.co) + '… Im niżej, tym zimniej. Częsty błąd: liczyć pod zerem od dołu w górę jak przy cieple.',
         rysT(t, { t: v, znaki: [{ v: 0, et: 'zero', kol: ZIEL }, { v: v, et: '?' }] })));
     } else if (znakowe) {
       k.push(krok('Czubek jest NAD zerem – to ciepło.', rysT(t, { t: v, znaki: [{ v: 0, et: 'zero', kol: ZIEL }, { v: v, et: '?' }] })));
@@ -641,7 +632,7 @@
         zapis = A + ' + ' + E + ' = ?';
         var z2 = [{ v: a, et: 'rano', kol: NIEB }, { v: e, et: 'poł.', kol: ZIEL }];
         k.push(krok('Rano był mróz (pod zerem), a w południe ciepło (nad zerem). Między nimi jest zero – liczymy w dwóch częściach.', rysT(t, { t: null, znaki: z2 })));
-        k.push(krok('Od ' + A + ' stopni mrozu do zera jest ' + A + ' ' + stopni(A) + '. Od zera do ' + E + ' stopni ciepła jest ' + E + ' ' + stopni(E) + '. Dodajemy obie części. Częsty błąd: odjąć te liczby.',
+        k.push(krok('Od ' + A + (A === 1 ? ' stopnia' : ' stopni') + ' mrozu do zera ' + Odmiana.odm(A, 'jest', 'są', 'jest') + ' ' + A + ' ' + stopni(A) + '. Od zera do ' + E + (E === 1 ? ' stopnia' : ' stopni') + ' ciepła ' + Odmiana.odm(E, 'jest', 'są', 'jest') + ' ' + E + ' ' + stopni(E) + '. Dodajemy obie części. Częsty błąd: odjąć te liczby.',
           rysT(t, { t: null, znaki: z2, skoki: skokiOd(s, a, e), grupy: [{ z: a, na: 0, et: String(A), kol: NIEB }, { z: 0, na: e, et: String(E), kol: POM }] }), [zapis]));
       }
       k.push(krok('Wpisz wynik w okienko' + (t.dopisek ? ' – to stopnie ' + t.dopisek + '.' : '.'), null, [zapis]));
@@ -693,7 +684,7 @@
         k = [krok('Obie temperatury mają minus, więc oba czubki są pod zerem. W południe czubek był wyżej, bliżej zera.', rysT(t, { t: null, znaki: z2 })),
           krok('Liczymy kreski od niższego do wyższego: od ' + pd(s, a) + ' do ' + pd(s, e) + (s.krok === 2 ? ', po 2 stopnie' : '') + '. Oba po tej samej stronie zera, więc odejmujemy.',
             rysT(t, { t: null, znaki: z2, skoki: skokiOd(s, a, e), grupy: [{ z: a, na: e, et: '?' }] }), [A + ' − ' + M + ' = ?']),
-          krok('Wpisz, o ile stopni się ociepliło. To „ile razem kresek”, więc bez minusa.', null, [A + ' − ' + M + ' = ?'])];
+          krok('Wpisz, o ile stopni się ociepliło. To różnica, a nie temperatura, więc bez minusa.', null, [A + ' − ' + M + ' = ?'])];
       } else {
         k = [krok('Zaczynamy ' + A + ' ' + stopni(A) + ' pod zerem. Ociepla się, więc idziemy w GÓRĘ o ' + d + ' ' + stopni(d) + '.', rysT(t, { t: a, znaki: zn })),
           krok('Do zera jest ' + A + ' ' + stopni(A) + ', a my idziemy tylko o ' + d + '. Nie dojdziemy do zera – zostajemy pod nim.',
@@ -724,10 +715,10 @@
     rodzaje: {
       'tr-odczyt': { ikona: '🌡️', nazwa: 'Ile stopni?', opis: 'Sprawdź, co ile są kreski, i patrz na czubek słupka.', opisFormularz: 'odczytaj temperaturę z termometru' },
       'tr-ustaw': { ikona: '👆', nazwa: 'Ustaw słupek', opis: 'Znajdź kreskę i przeciągnij do niej czubek słupka.', opisFormularz: 'przeciągnij słupek: pokaż 14 stopni' },
-      'tr-mroz': { ikona: '❄️', nazwa: 'Mróz czy ciepło?', opis: 'Nad zerem – ciepło, pod zerem – mróz. Pod zerem licz od zera w dół.', opisFormularz: '„3 stopnie mrozu” – czubek 3 kreski pod zerem' },
+      'tr-mroz': { ikona: '❄️', nazwa: 'Mróz czy ciepło?', opis: 'Nad zerem – ciepło, pod zerem – mróz. Pod zerem licz od zera w dół.', opisFormularz: '„3 stopnie mrozu” – czubek pod zerem' },
       'tr-porownaj': { ikona: '↕️', nazwa: 'Gdzie cieplej?', opis: 'Cieplej tam, gdzie słupek wyżej. Policz kreski między czubkami.', opisFormularz: 'dwa termometry: gdzie cieplej i o ile stopni?' },
       'tr-zmiana': { ikona: '☀️', nazwa: 'Zmiana temperatury', opis: 'Cieplej – w górę, zimniej – w dół. Przez zero: do zera i od zera.', opisFormularz: 'rano 5 stopni, w południe o 7 stopni cieplej – ile?' },
-      'tr-minus': { ikona: '➖', nazwa: 'Znak minus', opis: '−3 °C to 3 stopnie mrozu: 3 kreski pod zerem.', opisFormularz: 'temperatury ujemne: odczytaj i pokaż −3 °C, która jest najniższa?' },
+      'tr-minus': { ikona: '➖', nazwa: 'Znak minus', opis: '−3 °C to 3 stopnie mrozu – czubek jest pod zerem.', opisFormularz: 'temperatury ujemne: odczytaj i pokaż −3 °C, która jest najniższa?' },
       'tr-zero': { ikona: '🧊', nazwa: 'W dół przez zero', opis: '2, 1, 0, −1, −2… Pod zerem liczby mają minus.', opisFormularz: 'licz w dół: 1, 0, −1, −2; było 4 °C, ochłodziło się o 6 stopni – ile jest?' }
     },
     poziomy: {
@@ -760,7 +751,7 @@
     cwiczyc: {
       'tr-odczyt': 'najpierw sprawdź, co ile są kreski, potem licz od najbliższego podpisu do czubka słupka.',
       'tr-ustaw': 'znajdź podpis najbliżej szukanej liczby i odlicz od niego kreski.',
-      'tr-mroz': 'pod zerem jest mróz – licz od zera w dół; 3 stopnie mrozu to 3 kreski pod zerem.',
+      'tr-mroz': 'pod zerem jest mróz – licz od zera w dół; sprawdź, ile stopni to jedna kreska.',
       'tr-porownaj': 'cieplej tam, gdzie słupek wyżej; przez zero licz do zera i od zera, potem dodaj.',
       'tr-zmiana': 'cieplej – skacz w górę, zimniej – w dół; przez zero rozbij skok na dwie części.',
       'tr-minus': 'minus przed liczbą znaczy „pod zerem”: −3 °C to 3 stopnie mrozu. Im większa liczba po minusie, tym zimniej.',

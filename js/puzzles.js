@@ -827,6 +827,7 @@
   function wskazowkaPorownania(L, P) {
     if (L.liczba || P.liczba || L.typ !== P.typ) return null;
     var wsp = null, l2, p2;
+    if (L.typ === 'mnozenie' && !(L.a && L.b && P.a && P.b) || L.typ === 'dzielenie' && !(L.a && P.a)) return null;   // z zerem ten sposób nie działa
     if (L.typ === 'dzielenie') {
       if (L.b === P.b) return 'Po obu stronach dzielimy przez tę samą liczbę ' + L.b + '. Wystarczy porównać ' + L.a + ' i ' + P.a + '.';
       if (L.a === P.a) return 'Po obu stronach dzielimy tę samą liczbę ' + L.a + '. Im na więcej części dzielisz, tym mniejsza każda część: porównaj ' + L.b + ' i ' + P.b + '.';

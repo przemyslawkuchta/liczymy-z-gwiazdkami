@@ -422,13 +422,11 @@
     }
     function ruch(ev) { t.wys = wart(ev); svg.innerHTML = rysSlupek(t, false).svg; }
     function koniec(ev) {
-      svg.removeEventListener('pointermove', ruch); svg.removeEventListener('pointerup', koniec); svg.removeEventListener('pointercancel', koniec);
       var v = t.wys != null ? t.wys : wart(ev);
       W.ustawSlupek(t, k, v);
     }
-    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* starsza przeglądarka */ }
+    T.przeciagaj(svg, e, '', ruch, koniec);
     ruch(e);
-    svg.addEventListener('pointermove', ruch); svg.addEventListener('pointerup', koniec); svg.addEventListener('pointercancel', koniec);
   }
 
   // ------------------------------------------------------------------ podpowiedzi
@@ -457,7 +455,7 @@
     }
     if (d.typ === 'pikto') {
       var n = v / d.s, k2 = [krok('Znajdź rząd „' + c.et + '” i policz obrazki: jest ich ' + n + '.', sc({ podsw: [i] }), [c.et + ': ' + n + ' ' + odm(n, ['obrazek', 'obrazki', 'obrazków'])])];
-      if (d.s > 1) k2.push(krok('Każdy obrazek to ' + d.s + ', więc licz ' + co(d.s) + ': ' + ciag(d.s, Math.min(n - 1, 4)) + (n > 1 ? '…' : '') + ' Możesz też pomnożyć.', sc({ podsw: [i], numery: i }), [n + ' × ' + d.s + ' = ' + w]));
+      if (d.s > 1) k2.push(krok('Każdy obrazek to ' + d.s + (n > 1 ? ', więc licz ' + co(d.s) + ': ' + ciag(d.s, Math.min(n - 1, 4)) + '… Możesz też pomnożyć.' : ', a tu jest tylko jeden.'), sc({ podsw: [i], numery: i }), [n + ' × ' + d.s + ' = ' + w]));
       return k2;
     }
     if (d.kreski) {
@@ -566,7 +564,7 @@
     },
     cwiczyc: {
       'w-tabela': 'szukaj wiersza z nazwą i przesuwaj palec w prawo; kreski licz piątkami (5, 10, 15…).',
-      'w-piktogram': 'najpierw sprawdź legendę – ile znaczy jeden obrazek – potem licz dwójkami albo piątkami.',
+      'w-piktogram': 'najpierw sprawdź legendę – ile znaczy jeden obrazek – potem licz po tyle: dwójkami, piątkami albo dziesiątkami.',
       'w-slupki': 'najpierw sprawdź skalę na osi; od czubka słupka prowadź palec poziomo do liczby.',
       'w-uzupelnij': 'kreski licz piątkami; słupek kończ dokładnie na kresce z właściwą liczbą.'
     }

@@ -73,7 +73,7 @@
     'r-tresc': function (u) {
       var x = R.losuj(u.poziom, true), r = los(RZECZY), w = Util.random();
       if (u.poziom === 3 && w < 0.35) {
-        var tekst = n(x.n, ['dziecko', 'dzieci', 'dzieci']) + ' płynie łódkami. W jednej łódce mieszczą się ' + n(x.d, ['osoba', 'osoby', 'osób']) + '.';
+        var tekst = n(x.n, ['dziecko', 'dzieci', 'dzieci']) + ' płynie łódkami. W jednej łódce ' + Odmiana.odm(x.d, 'mieści', 'mieszczą', 'mieści') + ' się ' + n(x.d, ['osoba', 'osoby', 'osób']) + '.';
         return zadanie('r-tresc', 'rl:' + x.n + ':' + x.d, tekst + ' Ile łódek potrzeba, żeby popłynęły wszystkie dzieci?', tekst + ' Ile łódek potrzeba, żeby popłynęły wszystkie dzieci?',
           [{ odp: x.q + 1 }], { n: x.n, d: x.d, q: x.q, r: x.r, wariant: 'lodki', ikona: '🚣' });
       }
@@ -154,10 +154,14 @@
     podpowiedz: podpowiedz,
     odpowiedzTekst: function (t) {
       if (t.rodzaj === 'r-brakuje') return t.n + ' : ' + t.d + ' = ' + t.q + ' r. ' + t.r;
-      if (t.wariant === 'lodki') return (t.q + 1) + ' łódek (' + t.n + ' : ' + t.d + ' = ' + t.q + ' r. ' + t.r + ')';
+      if (t.wariant === 'lodki') return (t.q + 1) + ' ' + Odmiana.odm(t.q + 1, 'łódka', 'łódki', 'łódek') + ' (' + t.n + ' : ' + t.d + ' = ' + t.q + ' r. ' + t.r + ')';
       return t.n + ' : ' + t.d + ' = ' + t.q + ' r. ' + t.r;
     },
-    instrukcja: function () { return 'W pierwsze okienko wpisz wynik dzielenia, w drugie – resztę. Reszta jest zawsze mniejsza niż liczba, przez którą dzielisz.'; },
+    instrukcja: function (lista) {
+      var dwa = (lista || []).filter(function (t) { return t.pola.length === 2; }).length, jedno = (lista || []).length - dwa;
+      return (dwa || !jedno ? (jedno ? 'Gdy są dwa okienka: w' : 'W') + ' pierwsze okienko wpisz wynik dzielenia, w drugie – resztę. ' : 'Wpisz liczbę w okienko. ') +
+        'Reszta jest zawsze mniejsza niż liczba, przez którą dzielisz.';
+    },
     cwiczyc: {
       'r-oblicz': 'szukaj w tabliczce największego wyniku, który się mieści; reszta < dzielnik.',
       'r-tresc': 'zapisz dzielenie z resztą; przy łódkach reszta też potrzebuje miejsca.',

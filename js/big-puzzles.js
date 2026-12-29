@@ -159,7 +159,7 @@
         return n;
       });
     });
-    var kroki = W.rozwiazPiramide(rz, znane, t.razy) || t.kroki;
+    var kroki = (W.rozwiazPiramide(rz, znane, t.razy) || t.kroki).slice(0, 1);   // podpowiedź dotyczy jednej cegiełki – tej, której wynik potem pokazuje
     var sub = { rodzaj: 'piramida', razy: t.razy, komorki: kom, kroki: kroki, pola: t.pola };
     var h = W.PODP.piramida({ zadania: [sub] }, 0, sub);
     var cel = kroki[0].cel;
@@ -554,10 +554,10 @@
     var opis = poz === r.kratki.length - 1 ? 'Brakuje wyniku – licz po kolei, od lewej.'
       : liczby.length === 3 ? (ost.typ === 'czynnik' ? 'Brakuje jednej liczby z mnożenia. Pomyśl: ile razy po ' + ost.a + ' to ' + ost.b + '?' : 'Brakuje jednej liczby z działania. Znajdziesz ją działaniem odwrotnym: ' + ost.zapis.replace(' = ?', '') + '.')
       : 'Brakuje liczby w środku działania. Policz to, co znasz, a od wyniku cofaj się działaniami odwrotnymi.';
-    k.push(krok('Popatrz na krzyżówkę' + ile + ' – w ' + gdzie(n, r) + ': ' + zapis + '. ' + opis, null, z1));
+    k.push(krok('Popatrz na krzyżówkę' + ile + ' – w ' + gdzie(n, r) + ': ' + zapis + (/\?$/.test(zapis) ? ' ' : '. ') + opis, null, z1));
     if (droga.pokazane.length) {
       var z2 = z1.concat(droga.pokazane);
-      k.push(krok('Krok po kroku: ' + droga.pokazane.join(', ') + '. Teraz zostało już tylko jedno działanie: ' + ost.zapis + '.', null, z2.concat([ost.zapis])));
+      k.push(krok('Krok po kroku: ' + droga.pokazane.join(', ') + '. Teraz zostało już tylko jedno działanie: ' + ost.zapis, null, z2.concat([ost.zapis])));
       z1 = z2;
     }
     var m = Podpowiedzi.pasujace(ost.typ, ost.a, ost.b)[0];
@@ -581,7 +581,7 @@
       var off = odp.length;
       z.pola.forEach(function (p) { odp.push(p.odp); });
       return {
-        wariant: z.wariant, x: z.x, y: z.y, c: z.c,
+        wariant: z.wariant, dziel: z.dziel, x: z.x, y: z.y, c: z.c,
         wiersze: z.wiersze.map(function (tok) { return tok.map(function (x) { return x && typeof x === 'object' ? { p: x.p + off } : x; }); })
       };
     });
@@ -603,7 +603,7 @@
 
   function podpRodzina(s, nr, t) {
     var j = pierwszePole(t), h = Math.floor(j / 4), d = t.domki[h] || t.domki[0];
-    var sub = { rodzaj: 'rodzina', wariant: d.wariant, x: d.x, y: d.y, c: d.c, wiersze: d.wiersze, pola: t.pola.slice(h * 4, h * 4 + 4) };
+    var sub = { rodzaj: 'rodzina', wariant: d.wariant, dziel: d.dziel, x: d.x, y: d.y, c: d.c, wiersze: d.wiersze, pola: t.pola.slice(h * 4, h * 4 + 4) };
     var wynik = W.PODP.rodzina({ zadania: [sub] }, 0, sub);
     wynik.polaPodp = [h * 4, h * 4 + 1, h * 4 + 2, h * 4 + 3];   // podpowiedź pokazuje cały domek
     return wynik;

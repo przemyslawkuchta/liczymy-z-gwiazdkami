@@ -132,7 +132,7 @@
 
     test('app.js wywołuje Mistrz.zSesji po sprawdzeniu sesji', function () {
       var xhr = new XMLHttpRequest(); xhr.open('GET', 'js/app.js', false); xhr.send();
-      var t = xhr.responseText, i = t.indexOf('var r = Session.sprawdz(App.sesja);');
+      var t = xhr.responseText, i = t.indexOf('var r = Session.sprawdz(s);');
       ok(i >= 0 && t.indexOf('Mistrz.zSesji(App.sesja, r)', i) > i && t.indexOf('Mistrz.zSesji(App.sesja, r)', i) - i < 300, 'wywołanie zaraz po Session.sprawdz');
     });
 

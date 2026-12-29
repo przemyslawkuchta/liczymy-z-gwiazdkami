@@ -317,18 +317,7 @@
       var s2 = Z.stan(t);
       ustawWskazowki(k, s2.h, s2.m, true);
     }
-    function koniec() {
-      svg.removeEventListener('pointermove', ruch);
-      svg.removeEventListener('pointerup', koniec);
-      svg.removeEventListener('pointercancel', koniec);
-      svg.classList.remove('tm-ciagnie');
-      T.poZmianie();
-    }
-    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* stary przeglądarka */ }
-    svg.classList.add('tm-ciagnie');
-    svg.addEventListener('pointermove', ruch);
-    svg.addEventListener('pointerup', koniec);
-    svg.addEventListener('pointercancel', koniec);
+    T.przeciagaj(svg, e, 'tm-ciagnie', ruch, T.poZmianie);
     ruch(e);
   }
 
@@ -375,8 +364,8 @@
     'zegar-ustaw': function (t) {
       var h = t.h, m = t.m, k = [], sl = Z.slownie(h, m);
       k.push(krok('Mamy ustawić ' + (sl ? '„' + sl + '”, czyli ' : '') + Z.fmt(h, m) + '. Najpierw długa wskazówka – minuty, potem krótka – godziny.', scena({ h: h, m: m, wsk: 'brak' }), [Z.fmt(h, m)]));
-      var gdzie = m === 0 ? 'Pełna godzina: długa wskazówka na 12.' : m % 5 === 0 ? m + ' minut to ' + (m / 5) + ' razy po 5 minut, więc długa wskazówka staje na ' + (m / 5) + '.'
-        : m + ' minut: długa wskazówka staje ' + (m % 5) + ' ' + Odmiana.odm(m % 5, 'kreskę', 'kreski', 'kresek') + ' za liczbą ' + (Math.floor(m / 5) || 12) + '.';
+      var gdzie = m === 0 ? 'Pełna godzina: długa wskazówka na 12.' : m % 5 === 0 ? m + ' minut to ' + (m / 5) + (m === 5 ? ' raz' : ' razy') + ' po 5 minut, więc długa wskazówka staje na ' + (m / 5) + '.'
+        : m + ' ' + Odmiana.odm(m, 'minuta', 'minuty', 'minut') + ': długa wskazówka staje ' + (m % 5) + ' ' + Odmiana.odm(m % 5, 'kreskę', 'kreski', 'kresek') + ' za liczbą ' + (Math.floor(m / 5) || 12) + '.';
       k.push(krok(gdzie, scena({ h: h, m: m, wsk: 'm', podsw: 'm', luk: m, etykMin: m % 15 !== 0 }), [Z.fmt(h, m)]));
       var kr = m === 0 ? 'Krótka wskazówka staje dokładnie na ' + h + '.' : m === 30 ? 'Wpół do: krótka wskazówka staje w połowie drogi między ' + h + ' a ' + nast(h) + '.'
         : 'Krótka wskazówka staje trochę za ' + h + ', w stronę ' + nast(h) + (m > 30 ? ' – już bliżej ' + nast(h) + '.' : '.');
@@ -412,7 +401,7 @@
         k.push(krok('Narysujmy oś czasu. Zaznaczamy początek ' + f(S) + ' i koniec ' + f(E) + '.', os([])));
         if (gs) k.push(krok('Skaczemy po osi pełnymi godzinami, dopóki nie przeskoczymy końca: ' + Odmiana.odm(gs, 'jeden skok', gs + ' skoki', gs + ' skoków') + ' po 1 godzinie.', os(skoki.slice(0, gs))));
         if (skoki.length > gs) k.push(krok('Resztę drogi do ' + f(E) + ' skaczemy minutami' + (skoki.length - gs > 1 ? ': najpierw do pełnej godziny, potem dalej' : '') + '.', os(skoki)));
-        k.push(krok('Dodaj wszystkie skoki: godziny osobno i minuty osobno. Wpisz, ile godzin i ile minut trwa ' + t.polecenie.split('Ile trwa ')[1], os(skoki), ['? godz. ? min']));
+        k.push(krok('Dodaj wszystkie skoki: godziny osobno i minuty osobno. Wpisz, ile godzin i ile minut trwa ' + t.polecenie.split('Ile trwa ')[1].replace('?', '.'), os(skoki), ['? godz. ? min']));
         return { metoda: { id: 'tm-zegar-uplyw', nazwa: 'Ile trwa? Skoki na osi czasu' }, kroki: k, zadanie: f(S) + ' → ' + f(E) + ' = ? godz. ? min' };
       }
       k.push(krok('Zaczynamy od ' + f(S) + ' i dodajemy ' + Z.trwanie(t.d) + '. Narysujmy oś czasu.', os([], true)));

@@ -91,10 +91,18 @@
       if (s.temat && window.Tematy && Tematy.jest(s.temat)) opis = Tematy.def(s.temat).nazwa.toLowerCase() + ', ' + opis;
       dok.appendChild(Util.el('div', { class: 'dokoncz-wiersz' }, [
         Util.el('span', { html: '<b>' + imie + '</b> – niedokończone zadania (' + opis + ', czas ' + Util.formatCzas(s.czasMs) + ')' }),
-        Util.el('button', { type: 'button', class: 'btn btn-glowny', text: 'Dokończ zadania', onclick: function () { App.dziecko = imie; wznowSesje(s); } })
+        Util.el('button', { type: 'button', class: 'btn btn-glowny', text: 'Dokończ zadania', onclick: function () { dokoncz(imie); } })
       ]));
     });
     odswiezStatusZapisu();
+  }
+
+  // Zestaw bierzemy z danych dopiero przy kliknięciu: w drugiej karcie mógł pójść dalej albo się skończyć.
+  function dokoncz(imie) {
+    var s = Zapis.sesjaWToku(imie);
+    if (!s) return renderStart();
+    App.dziecko = imie;
+    wznowSesje(s);
   }
 
   // ---- kto liczy (zaznaczenie imienia) i co robi (dział) – dwa osobne kroki
@@ -148,7 +156,7 @@
         { tekst: 'Zacznij nowe', wartosc: 'nowe' },
         { tekst: 'Anuluj', wartosc: null }
       ]);
-      if (odp === 'dokoncz') return wznowSesje(s);
+      if (odp === 'dokoncz') return dokoncz(imie);
       if (!odp) return;
       await Zapis.usunSesjeWToku(imie);
     }
@@ -196,6 +204,11 @@
   }
   Zapis.onZmianaTrybu = odswiezStatusZapisu;
 
+  // Z folderu mogły dojść dzieci i niedokończone zestawy – ekran startowy ma je od razu pokazać.
+  function poPodlaczeniu() {
+    if (document.body.dataset.ekran === 'start') renderStart(); else odswiezStatusZapisu();
+  }
+
   async function wybierzFolder() {
     try {
       var nazwa = await Zapis.wybierzFolder();
@@ -205,7 +218,7 @@
       if (e && e.name === 'AbortError') return;
       komunikatDane('Nie udało się wybrać folderu: ' + (e && e.message || e), true);
     }
-    odswiezStatusZapisu();
+    poPodlaczeniu();
     odswiezRysunki();
     odswiezLiczydlo();
   }
@@ -215,7 +228,7 @@
       var ok = await Zapis.odnowZgode();
       if (!ok) komunikatDane('Bez zgody wyniki zapisują się w przeglądarce.', true);
     } catch (e) { komunikatDane('Nie udało się otworzyć folderu – wskaż go jeszcze raz.', true); }
-    odswiezStatusZapisu();
+    poPodlaczeniu();
     odswiezRysunki();
     odswiezLiczydlo();
   }
@@ -248,7 +261,12 @@
     e.target.value = '';
     if (!f) return;
     try {
-      var r = await Zapis.importuj(f);
+      var r = await Zapis.importuj(f, function (imiona) {
+        return dialog('W pliku ' + (imiona.length > 1 ? 'są usunięte profile: ' : 'jest usunięty profil: ') + imiona.join(', ') + '. Przywrócić razem z wynikami?', [
+          { tekst: 'Tak, przywróć', wartosc: true, glowny: true },
+          { tekst: 'Nie, pomiń', wartosc: false }
+        ]);
+      });
       komunikatDane('Zaimportowano: nowe sesje – ' + r.sesji + ', nowe dzieci – ' + r.dzieci + '.');
     } catch (err) { komunikatDane('Nie udało się zaimportować: ' + err.message, true); }
   });
@@ -591,7 +609,7 @@
 
   // Wydruk zadań bieżącej sesji (te same zadania, które dziecko ma na ekranie, bez wpisanych odpowiedzi).
   naKlik('#btn-drukuj-sesje', function () {
-    if (!App.sesja) return;
+    if (!App.sesja || App.sesja.zakonczona) return;   // po ostatniej odpowiedzi zaraz będą gwiazdki
     stopZegara();
     Zapis.zapiszSesjeWToku(App.sesja);
     App.druk = { arkusze: Druk.zSesji(App.sesja), opcje: { klucz: true, tytul: 'Zadania' }, ust: null, powrot: 'zadania' };
@@ -1082,11 +1100,14 @@
   });
 
   async function sprawdz() {
-    if (Session.wszystkoRozwiazane(App.sesja)) return koniecSesji();
-    var r = Session.sprawdz(App.sesja);
+    var s = App.sesja;
+    if (!s) return;
+    if (Session.wszystkoRozwiazane(s)) return koniecSesji();
+    var r = Session.sprawdz(s);
     if (!r.dobre.length && !r.zle.length) return;
     if (window.Mistrz) Mistrz.zSesji(App.sesja, r);   // mnożenie z sesji liczy się do mapy Mistrza tabliczki
     if (window.Tematy && Tematy.poSprawdzeniu) await Tematy.poSprawdzeniu(App.sesja, r);   // np. żart z WIEDZĄ w ważeniu
+    if (App.sesja !== s) return;   // przerwane w trakcie animacji
     if (r.koniec) return koniecSesji();
     if (r.zle.length) Sounds.zle(); else Sounds.dobrze();
     odswiezSesje();
@@ -1098,6 +1119,7 @@
   $('#btn-sprawdz').addEventListener('click', sprawdz);
 
   $('#btn-przerwij').addEventListener('click', async function () {
+    if (!App.sesja || App.sesja.zakonczona) return;
     zapiszStan();
     stopZegara();
     var odp = await dialog('Przerywamy? Zadania poczekają – możesz je dokończyć później.', [
@@ -1105,7 +1127,7 @@
       { tekst: 'Nie, liczę dalej', wartosc: false }
     ]);
     if (odp) { await Zapis.zapiszSesjeWToku(App.sesja); App.sesja = null; renderStart(); }
-    else startZegara();
+    else if (App.sesja && !App.sesja.zakonczona) startZegara();
   });
 
   // ---------------------------------------------------------------- koniec sesji i gwiazdki
@@ -1221,7 +1243,7 @@
     var uc = $('#pods-cwiczyc'); uc.innerHTML = '';
     p.cwiczyc.forEach(function (t) { uc.appendChild(Util.el('li', { text: t })); });
     if (!p.cwiczyc.length) uc.appendChild(Util.el('li', { text: 'Nic nie sprawiło kłopotu – tak trzymaj! ⭐' }));
-    $('#pods-cwiczyc-info').textContent = !w.przestrzen && p.cwiczyc.some(function (t) { return !/^Zad|^Zag/.test(t); })
+    $('#pods-cwiczyc-info').textContent = (w.rozgrzewka ? p.cwiczyc.length : (w.zadania || []).some(function (z) { return (z.p > 0 || z.h) && Slabe.klucz(z); }))   // wracają tylko działania z listy słabych punktów
       ? (w.rozgrzewka ? 'Kolejne rozgrzewki będą do tego wracać, aż stanie się łatwe. 🙂' : 'Te działania będą się czasem pojawiać w kolejnych zadaniach, aż staną się łatwe. 🙂') : '';
     pokazEkran('podsumowanie');
   }

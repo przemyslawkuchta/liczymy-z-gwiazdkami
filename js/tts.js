@@ -81,8 +81,10 @@
     if (p) { p.classList.remove('mowi'); if (p.dataset.tekst) p.textContent = p.dataset.tekst; }
   }
 
+  var czekaCzytanie = null;   // zaplanowany początek czytania – „zatrzymaj” musi go odwołać (inaczej głos rusza po wyjściu z ekranu)
   M.zatrzymaj = function () {
     if (!M.dostepna) return;
+    clearTimeout(czekaCzytanie);
     przywrocPrzycisk();
     speechSynthesis.cancel();
   };
@@ -120,7 +122,7 @@
       M.przycisk = przycisk;
     }
     // Chrome/Edge: po cancel() trzeba chwilę odczekać, inaczej nowa wypowiedź bywa pomijana
-    setTimeout(function () { mow(tekst, M.aktualny(), przycisk, false); }, 60);
+    czekaCzytanie = setTimeout(function () { mow(tekst, M.aktualny(), przycisk, false); }, 60);
     return true;
   };
 

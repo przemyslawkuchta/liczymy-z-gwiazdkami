@@ -135,6 +135,9 @@
     }
     (r.dobre || []).forEach(function (i) { dodaj(i, true); });
     (r.zle || []).forEach(function (i) { dodaj(i, false); });
+    // mapa zaczęta zwykłymi zadaniami (nawet przerwanymi) – to jeszcze nie gra w Mistrza (odznaki za działy)
+    var d = ile && window.Zapis && Zapis.dane ? Zapis.dziecko(s.imie) : null;
+    if (d && d.mistrz && !d.mistrz.od && !d.mistrz.zZadan) { d.mistrz.zZadan = 1; Zapis.zapisz('profile'); }
     return ile;
   };
 

@@ -53,7 +53,7 @@
     });
     var ost = nr === st.kroki.length - 1;
     $('#podp-wstecz').disabled = nr === 0;
-    $('#podp-dalej').textContent = ost ? (st.tryb === 'galeria' ? 'Koniec ✔' : st.tryb === 'rozwiazanie' ? 'Rozumiem ✔' : 'Policzę sam! ✏️') : 'Dalej →';
+    $('#podp-dalej').textContent = ost ? (st.tryb === 'galeria' ? 'Koniec ✔' : st.tryb === 'rozwiazanie' ? 'Rozumiem ✔' : 'Teraz ja! ✏️') : 'Dalej →';
     $('#podp-dalej').classList.toggle('ostatni', ost);
     $('#podp-wynik').hidden = !(st.tryb === 'galeria' && ost);
     $('#podp-wynik-tekst').hidden = true;

@@ -33,7 +33,7 @@
   function zakres(a, b) { var w = []; for (var i = a; i <= b; i++) w.push(i); return w; }
   // mnożenie: [a, b] – a dwucyfrowe
   DW.mnozenie = function (poz) {
-    var b = poz === 1 ? los([2, 3, 5, 10, 2, 3]) : los([2, 3, 5, 3, 5, 10]), kand;
+    var b = poz === 1 ? los([2, 3, 5, 10, 2, 3]) : los(poz === 2 ? [2, 3, 5, 3, 5] : [2, 3, 5, 3, 5, 10]), kand;   // poziom 2: wynik do 100
     if (b === 10) return [li(10, 99), 10];
     if (poz === 1) kand = zakres(10, 99).filter(function (a) { return a * b <= 100 && (a % 10 === 0 || bezProgu(a, b)); });
     else if (poz === 2) kand = zakres(10, 99).filter(function (a) { return a * b <= 100 && (a % 10) * b >= 10; });
@@ -126,7 +126,7 @@
       function (a, b) { return 'Na jednej półce ' + czas(a, 'stoi', 'stoją') + ' ' + mw(a, F.ksiazka) + '. Ile książek stoi na ' + mw(b, F.polka) + '?'; },
       function (a, b) { return 'W pudełku ' + czas(a, 'jest', 'są') + ' ' + mw(a, F.kredkaM) + '. Ile kredek jest w ' + b + ' takich pudełkach?'; },
       function (a, b) { return 'W jednym rzędzie ' + czas(a, 'stoi', 'stoją') + ' ' + mw(a, F.krzeslo) + '. Ile krzeseł stoi w ' + b + ' ' + odm(b, ['rzędzie', 'rzędach', 'rzędach']) + '?'; },
-      function (a, b) { return 'Bilet do kina kosztuje ' + mw(a, F.zl) + '. Ile zapłacą ' + mw(b, F.osoba) + '?'; }
+      function (a, b) { return 'Bilet do kina kosztuje ' + mw(a, F.zl) + '. Ile ' + czas(b, 'zapłaci', 'zapłacą') + ' ' + mw(b, F.osoba) + '?'; }
     ],
     podzial: [
       function (a, b) { return 'Mama ma ' + mw(a, F.cukierek) + '. Rozdała je po równo ' + b + ' dzieciom. Ile cukierków dostało każde dziecko?'; },
@@ -199,7 +199,7 @@
   function podpDziel(a, b) {
     var k = [], zad = a + ' : ' + b + ' = ?', r = DW.rozklad(a, b);
     if (b === 10) {
-      k.push(krok('Dzielimy ' + a + ' na 10 równych części. ' + a + ' to ' + a / 10 + ' ' + odm(a / 10, ['dziesiątka', 'dziesiątki', 'dziesiątek']) + ' – każda część dostaje po jednej.', dr({ wiersze: [a], et: [String(a)] }), [zad]));
+      k.push(krok('Pomyśl: ile dziesiątek jest w liczbie ' + a + '? Tyle razy 10 mieści się w ' + a + '.', dr({ wiersze: [a], et: [String(a)] }), [zad]));
       k.push(krok('Przy dzieleniu przez 10 wystarczy zakryć zero na końcu.', null, [(a === 70 ? '90 : 10 = 9' : '70 : 10 = 7'), zad]));
       return k;
     }

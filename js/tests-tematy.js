@@ -930,7 +930,7 @@
                 ok(t.wyr.every(function (v) { return v >= 0 && v <= ZAKR[poz]; }), 'ciąg w zakresie ' + t.wyr);
                 rowne(t.pola[0].odp, t.wyr[t.brak]);
                 var roz = t.wyr.slice(1).map(function (v, j) { return v - t.wyr[j]; });
-                if (t.typ === 'staly') ok(roz.every(function (x) { return x === t.d && x !== 0; }), 'równe skoki ' + roz);
+                if (!t.d0) ok(roz.every(function (x) { return x === t.d && x !== 0; }), 'równe skoki ' + roz);
                 else { rowne(poz, 3, 'skoki rosnące tylko na poziomie 3'); ok(roz.every(function (x, j) { return x === (j + 1) * t.d0; }), 'skoki rosną ' + roz); rowne(t.brak, 5, 'luka na końcu'); }
                 ok(poz > 1 || t.brak === 5, 'poziom 1: pytamy o następną');
               }
@@ -985,7 +985,7 @@
         var p7 = LBt.pary({ n: 7 }).svg, p8 = LBt.pary({ n: 8 }).svg;
         ok(p7.indexOf('bez pary') >= 0 && p7.indexOf('3 pary') >= 0, '7 = 3 pary i 1 bez pary');
         ok(p8.indexOf('bez pary') < 0 && p8.indexOf('4 pary') >= 0, '8 = 4 pary');
-        var c = { rodzaj: 'l-ciagi', wyr: [3, 8, 13, 18, 23, 28], brak: 5, typ: 'staly', d: 5, pola: [{ odp: 28 }] };
+        var c = { rodzaj: 'l-ciagi', wyr: [3, 8, 13, 18, 23, 28], brak: 5, d: 5, pola: [{ odp: 28 }] };
         var h = T.def('liczby').podpowiedz(c);
         ok(h.kroki.some(function (x) { return x.tekst.indexOf('+ 5') >= 0; }), 'reguła +5');
         ok(h.kroki.some(function (x) { return x.zapis.indexOf('23 + 5 = ?') >= 0; }), 'ostatni skok');

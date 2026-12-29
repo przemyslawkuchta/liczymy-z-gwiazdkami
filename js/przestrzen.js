@@ -551,15 +551,15 @@
       var ten = X.r === 'ż' ? 'ją' : X.r === 'n' ? 'je' : 'go';
       if (t.rel === 'miedzy') {
         var Y = P.PRZEDMIOTY[t.g[t.y[0]][t.y[1]]];
-        k.push(krok('Znajdź na regale ' + biernik(X) + ' i ' + biernik(Y) + '. Otoczyłem je żółtą ramką.', sc({ zazn: [t.x, t.y] })));
+        k.push(krok('Znajdź na regale ' + biernik(X) + ' i ' + biernik(Y) + '. Otacza je żółta ramka.', sc({ zazn: [t.x, t.y] })));
         k.push(krok('„Między” to w środku: z jednej strony jest ' + X.m + ', a z drugiej ' + Y.m + '. Szukamy miejsca pomiędzy nimi.', sc({ zazn: [t.x, t.y], strz: [[t.x, t.cel], [t.y, t.cel]] })));
       } else if (t.rel === 'dwa') {
         var srodek = plus(t.x, KIER[t.kroki[0]]);
-        k.push(krok('Zaczynamy od ' + X.d + '. Otoczyłem ' + ten + ' żółtą ramką.', sc({ zazn: [t.x], reka: true })));
+        k.push(krok('Zaczynamy od ' + X.d + '. Otacza ' + ten + ' żółta ramka.', sc({ zazn: [t.x], reka: true })));
         k.push(krok('Pierwszy krok: o jedno miejsce ' + RUCH[t.kroki[0]] + '. Pokazuje to czerwona strzałka.', sc({ zazn: [t.x], strz: [[t.x, srodek]], reka: true })));
         k.push(krok('Drugi krok: stąd o jedno miejsce ' + RUCH[t.kroki[1]] + '.', sc({ zazn: [t.x], strz: [[t.x, srodek], [srodek, t.cel]], reka: true })));
       } else if (t.rel === 'odwrotne') {
-        k.push(krok('Znajdź ' + biernik(X) + '. Otoczyłem ' + ten + ' żółtą ramką.', sc({ zazn: [t.x], reka: t.wg === 'lewo' || t.wg === 'prawo' })));
+        k.push(krok('Znajdź ' + biernik(X) + '. Otacza ' + ten + ' żółta ramka.', sc({ zazn: [t.x], reka: t.wg === 'lewo' || t.wg === 'prawo' })));
         var wyj = t.wg === 'lewo' ? 'Zdanie mówi, że ' + X.m + ' jest na lewo od czegoś. Czyli to „coś” stoi po prawej stronie – zaraz obok.'
           : t.wg === 'prawo' ? 'Zdanie mówi, że ' + X.m + ' jest na prawo od czegoś. Czyli to „coś” stoi po lewej stronie – zaraz obok.'
           : t.wg === 'nad' ? 'Zdanie mówi, że ' + X.m + ' jest nad czymś. Czyli to „coś” jest niżej – na półce pod spodem.'
@@ -567,7 +567,7 @@
         k.push(krok(wyj, sc({ zazn: [t.x], strz: [[t.x, t.cel]], reka: t.wg === 'lewo' || t.wg === 'prawo' })));
       } else {
         var poz = t.rel === 'lewo' || t.rel === 'prawo';
-        k.push(krok('Znajdź ' + biernik(X) + '. Otoczyłem ' + ten + ' żółtą ramką.', sc({ zazn: [t.x], reka: poz })));
+        k.push(krok('Znajdź ' + biernik(X) + '. Otacza ' + ten + ' żółta ramka.', sc({ zazn: [t.x], reka: poz })));
         var wyj2 = t.rel === 'lewo' ? 'Lewo to strona Twojej lewej ręki. Patrzymy na obrazek tak, jak go widzisz. Szukamy miejsca zaraz obok, po lewej.'
           : t.rel === 'prawo' ? 'Prawo to strona Twojej prawej ręki. Patrzymy na obrazek tak, jak go widzisz. Szukamy miejsca zaraz obok, po prawej.'
           : t.rel === 'nad' ? '„Nad” to wyżej – na półce powyżej, dokładnie nad przedmiotem.'
@@ -602,8 +602,8 @@
         var rz = h[y].slice(), suma = rz.join(' + ');
         var przezr = []; for (var p = 0; p < y; p++) przezr.push(p);
         var nazwa = D === 1 ? 'Ta budowla ma jeden rząd wież' : y === 0 ? 'Przedni rząd' : y === 1 ? 'Drugi rząd, za nim' : 'Trzeci rząd, na samym końcu';
-        var tx = nazwa + ': ' + (W === 1 ? 'jedna wieża' : W + ' ' + odm(W, 'wieża', 'wieże', 'wież')) + '. Na wierzchu każdej wieży napisałem, ile ma klocków.' +
-          (y > 0 ? ' Przednie klocki zrobiłem przezroczyste – widać schowane klocki: pod każdym wierzchem wieża sięga aż do podłogi.' : '');
+        var tx = nazwa + ': ' + (W === 1 ? 'jedna wieża' : W + ' ' + odm(W, 'wieża', 'wieże', 'wież')) + '. Na wierzchu każdej wieży jest napisane, ile ma klocków.' +
+          (y > 0 ? ' Przednie klocki są przezroczyste – widać schowane klocki: pod każdym wierzchem wieża sięga aż do podłogi.' : '');
         zap.push((D > 1 ? (y + 1) + '. rząd: ' : '') + suma);
         var liczbyRz = []; for (var q2 = 0; q2 <= y; q2++) liczbyRz.push(q2);
         k.push(krok(tx, ob({ kolory: D > 1, przezr: przezr, rzad: y, liczby: true, liczbyRzad: [y] }, D > 1 ? { rzedy: liczbyRz } : null), zap.slice()));

@@ -27,6 +27,7 @@
   L.J = function (n) { return n % 10; };
   function tysiace(n) { return n + ' ' + Odmiana.odm(n, 'tysiąc', 'tysiące', 'tysięcy'); }
   function setki(n) { return n + ' ' + Odmiana.odm(n, 'setka', 'setki', 'setek'); }
+  function setkiB(n) { return n + ' ' + Odmiana.odm(n, 'setkę', 'setki', 'setek'); }   // biernik: dodajemy 1 setkę
   // 10 000 ze spacją (tak piszą w szkole), liczby czterocyfrowe bez spacji – jak w okienku
   L.fmt = function (n) { return n >= 10000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(n); };
   L.cyfry = function (n, ile) { return String(n).padStart(ile, '0').split('').map(Number); };
@@ -296,16 +297,16 @@
     },
     't-rachunki': function (t) {
       if (t.p4) return podpRachunki4(t);
-      var k = [], w = t.z === '+' ? t.a + t.b : t.a - t.b, setkiB = t.b % 100 === 0;
-      var os = function (et) { return { typ: 'tm-os', punkty: [{ v: t.a, et: String(t.a), kolor: NIEB }, { v: w, et: '?', kolor: ZIEL }], skoki: [{ od: Math.min(t.a, w), do: Math.max(t.a, w), et: et }] }; };
-      if (t.a % 100 === 0 && setkiB) {
-        k.push(krok('Licz setkami: ' + setki(t.a / 100) + ' ' + (t.z === '+' ? 'dodać ' : 'odjąć ') + setki(t.b / 100) + '.', { typ: 'tm-klocki', s: t.a / 100, d: 0, j: 0 }, [t.a / 100 + ' ' + t.z + ' ' + t.b / 100 + ' = ? setek']));
+      var k = [], w = t.z === '+' ? t.a + t.b : t.a - t.b, pelneS = t.b % 100 === 0;
+      var os = function (et) { return { typ: 'tm-os', punkty: [{ v: t.a, et: String(t.a), kolor: NIEB }, { v: w, et: '?', kolor: ZIEL }], skoki: [{ od: t.a, do: w, et: et }] }; };
+      if (t.a % 100 === 0 && pelneS) {
+        k.push(krok('Licz setkami: ' + setki(t.a / 100) + ' ' + (t.z === '+' ? 'dodać ' : 'odjąć ') + setkiB(t.b / 100) + '.', { typ: 'tm-klocki', s: t.a / 100, d: 0, j: 0 }, [t.a / 100 + ' ' + t.z + ' ' + t.b / 100 + ' = ? setek']));
         k.push(krok('Wynik w setkach zamień na liczbę – dopisz dwa zera.', null, [t.a / 100 + ' ' + t.z + ' ' + t.b / 100 + ' = ? setek', t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
       } else {
-        var cz = setkiB ? 'setek' : 'dziesiątek', ile = setkiB ? t.b / 100 : t.b / 10;
-        k.push(krok('Zmieniają się tylko ' + (setkiB ? 'setki' : 'dziesiątki') + ': ' + (t.z === '+' ? 'dodajemy ' : 'odejmujemy ') + ile + ' ' + cz + '.', os(t.z + t.b), [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
-        if (!setkiB && L.S(w) !== L.S(t.a)) k.push(krok('Uwaga: przechodzimy przez pełną setkę. Najpierw skocz do ' + (t.z === '+' ? (L.S(t.a) + 1) * 100 : L.S(t.a) * 100) + ', potem resztę.', os(t.z + t.b), [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
-        k.push(krok('Jedności się nie zmieniają' + (setkiB ? ', dziesiątki też nie.' : '.'), { typ: 'tm-sdj', liczby: [t.a, t.b], kol: setkiB ? 0 : 1 }, [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
+        var ile = pelneS ? setkiB(t.b / 100) : t.b / 10 + ' ' + Odmiana.odm(t.b / 10, 'dziesiątkę', 'dziesiątki', 'dziesiątek');
+        k.push(krok((pelneS ? 'Zmieniają się tylko setki: ' : L.S(w) === L.S(t.a) ? 'Zmieniają się tylko dziesiątki: ' : 'Liczymy dziesiątkami: ') + (t.z === '+' ? 'dodajemy ' : 'odejmujemy ') + ile + '.', os(t.z + t.b), [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
+        if (!pelneS && L.S(w) !== L.S(t.a)) k.push(krok('Uwaga: przechodzimy przez pełną setkę. Najpierw skocz do ' + (t.z === '+' ? (L.S(t.a) + 1) * 100 : L.S(t.a) * 100) + ', potem resztę.', os(t.z + t.b), [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
+        k.push(krok('Jedności się nie zmieniają' + (pelneS ? ', dziesiątki też nie.' : '.'), { typ: 'tm-sdj', liczby: [t.a, t.b], kol: pelneS ? 0 : 1 }, [t.a + ' ' + t.z + ' ' + t.b + ' = ?']));
       }
       return { metoda: { id: 'tm-ty-rachunki', nazwa: 'Liczymy setkami i dziesiątkami' }, kroki: k, zadanie: t.a + ' ' + t.z + ' ' + t.b + ' = ?' };
     }
@@ -323,7 +324,7 @@
   }
   function podpRachunki4(t) {
     var k = [], w = t.z === '+' ? t.a + t.b : t.a - t.b, slowo = t.z === '+' ? 'dodać ' : 'odjąć ', zad = t.a + ' ' + t.z + ' ' + t.b + ' = ?';
-    var os = function (et) { return { typ: 'tm-os', punkty: [{ v: t.a, et: String(t.a), kolor: NIEB }, { v: w, et: '?', kolor: ZIEL }], skoki: [{ od: Math.min(t.a, w), do: Math.max(t.a, w), et: et }] }; };
+    var os = function (et) { return { typ: 'tm-os', punkty: [{ v: t.a, et: String(t.a), kolor: NIEB }, { v: w, et: '?', kolor: ZIEL }], skoki: [{ od: t.a, do: w, et: et }] }; };
     if (t.a % 1000 === 0 && t.b % 1000 === 0) {
       k.push(krok('Licz tysiącami: ' + tysiace(t.a / 1000) + ' ' + slowo + tysiace(t.b / 1000) + '.', { typ: 'tm-klocki', t: t.a / 1000, s: 0, d: 0, j: 0 }, [t.a / 1000 + ' ' + t.z + ' ' + t.b / 1000 + ' = ? tysięcy']));
       k.push(krok('Wynik w tysiącach zamień na liczbę – dopisz trzy zera.', null, [t.a / 1000 + ' ' + t.z + ' ' + t.b / 1000 + ' = ? tysięcy', zad]));
@@ -331,7 +332,7 @@
       k.push(krok('Zmieniają się tylko tysiące: ' + (t.z === '+' ? 'dodajemy ' : 'odejmujemy ') + tysiace(t.b / 1000) + '.', { typ: 'tm-sdj', liczby: [t.a, t.b], kol: 0 }, [zad]));
       k.push(krok('Setki, dziesiątki i jedności przepisz bez zmian.', os(t.z + t.b), [zad]));
     } else {
-      k.push(krok('Zmieniają się setki: ' + (t.z === '+' ? 'dodajemy ' : 'odejmujemy ') + setki(t.b / 100) + '.', os(t.z + t.b), [zad]));
+      k.push(krok('Zmieniają się setki: ' + (t.z === '+' ? 'dodajemy ' : 'odejmujemy ') + setkiB(t.b / 100) + '.', os(t.z + t.b), [zad]));
       if (L.T(w) !== L.T(t.a) && w % 1000 !== 0) k.push(krok('Uwaga: przechodzimy przez pełny tysiąc. Najpierw skocz do ' + (t.z === '+' ? (L.T(t.a) + 1) * 1000 : L.T(t.a) * 1000) + ', potem resztę.', os(t.z + t.b), [zad]));
       k.push(krok('Dziesiątki i jedności się nie zmieniają.', { typ: 'tm-sdj', liczby: [t.a, t.b], kol: 1 }, [zad]));
     }

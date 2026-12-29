@@ -211,9 +211,29 @@
       if (z && z.d.klik && !z.t.rozwiazane) { e.preventDefault(); z.d.klik(e, z.t, z.k); }
     });
     lista.addEventListener('pointerdown', function (e) {
+      if (e.isPrimary === false) return;   // drugi palec na ekranie nie zaczyna nowego przeciągania
       var z = zadanieZKarty(e);
       if (z && z.d.wskaznik && !z.t.rozwiazane) z.d.wskaznik(e, z.t, z.k);
     });
+  };
+
+  // Przeciąganie po rysunku: słucha tylko tego palca, który je zaczął (drugi palec niczego nie przestawia ani nie kończy).
+  T.przeciagaj = function (svg, e, klasa, ruch, koniec) {
+    var id = e.pointerId;
+    function rusz(ev) { if (ev.pointerId === id) ruch(ev); }
+    function pusc(ev) {
+      if (ev.pointerId !== id) return;
+      svg.removeEventListener('pointermove', rusz);
+      svg.removeEventListener('pointerup', pusc);
+      svg.removeEventListener('pointercancel', pusc);
+      if (klasa) svg.classList.remove(klasa);
+      koniec(ev);
+    }
+    try { svg.setPointerCapture(id); } catch (x) { /* starsza przeglądarka */ }
+    if (klasa) svg.classList.add(klasa);
+    svg.addEventListener('pointermove', rusz);
+    svg.addEventListener('pointerup', pusc);
+    svg.addEventListener('pointercancel', pusc);
   };
 
   // ------------------------------------------------------------------ podpowiedź
@@ -403,9 +423,9 @@
     });
     var kolory = [KOL.a, KOL.b, KOL.c, KOL.d];
     (s.skoki || []).forEach(function (k, i) {
-      var xa = X(k.od), xb = X(k.do), xm = (xa + xb) / 2, hh = Math.min(70, Math.max(40, (xb - xa) * 0.3)), kol = kolory[i % kolory.length];
+      var xa = X(k.od), xb = X(k.do), xm = (xa + xb) / 2, hh = Math.min(70, Math.max(40, Math.abs(xb - xa) * 0.3)), kol = kolory[i % kolory.length];
       out.push('<path d="M' + R.n1(xa) + ' ' + (y - 6) + ' Q' + R.n1(xm) + ' ' + R.n1(y - 6 - hh * 2) + ' ' + R.n1(xb) + ' ' + (y - 6) + '" fill="none" stroke="' + kol + '" stroke-width="4"/>');
-      out.push(R.grot(xb, y - 6, 1.25, kol));
+      out.push(R.grot(xb, y - 6, xb < xa ? Math.PI - 1.25 : 1.25, kol));
       if (k.et === '?') out.push(R.pytajnik(xm, y - hh - 30, 17));
       else out.push(tekst(xm, y - hh - 16, k.et, { size: 25, waga: 700, fill: kol }));
     });

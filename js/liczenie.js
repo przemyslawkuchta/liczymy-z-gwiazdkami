@@ -178,7 +178,7 @@
       return { metoda: { id: 'tm-li-wiecej', nazwa: 'Łączymy w pary' }, zadanie: t.polecenie, kroki: [
         krok('Policz, ile jest po lewej stronie.', sc('przedmioty', { n: t.a, ik: t.ik, num: t.a }), ['po lewej: ' + t.a]),
         krok('Teraz policz, ile jest po prawej stronie.', sc('przedmioty', { n: t.b, ik: t.ik, num: t.b }), ['po lewej: ' + t.a, 'po prawej: ' + t.b]),
-        krok('Która liczba jest ' + (t.wiecej ? 'większa' : 'mniejsza') + '? Tę mówimy później, gdy liczymy' + (t.wiecej ? '.' : ', a mniejszą – wcześniej.'), sc('ramka', { pol: 10, pierwsze: Math.min(t.a, t.b) }), [t.a + ' i ' + t.b])
+        krok('Która liczba jest ' + (t.wiecej ? 'większa' : 'mniejsza') + '? Tę mówimy ' + (t.wiecej ? 'później' : 'wcześniej') + ', gdy liczymy.', sc('ramka', { pol: 10, pierwsze: Math.min(t.a, t.b) }), [t.a + ' i ' + t.b])
       ] };
     },
     'li-kolej': function (t) {

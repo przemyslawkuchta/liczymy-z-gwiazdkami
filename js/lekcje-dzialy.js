@@ -141,15 +141,15 @@
   });
 
   lekcja({
-    id: 'pn-reszta', dzial: 'pieniadze', kl: 2, nazwa: 'Reszta – doliczamy do zapłaty', krotko: 'Od ceny w górę do tego, co dałeś.',
-    regula: 'Reszta to to, co dostajesz z powrotem. Doliczaj od ceny do tego, co dałeś – albo odejmij: zapłata − cena.',
-    obrazek: function () { return dz([['7', 'a', 'cena'], '+', ['3', 'b', 'reszta'], '=', ['10', 'c', 'dałem']]); },
+    id: 'pn-reszta', dzial: 'pieniadze', kl: 2, nazwa: 'Reszta – doliczamy do zapłaty', krotko: 'Od ceny w górę do kwoty, którą płacisz.',
+    regula: 'Reszta to to, co dostajesz z powrotem. Doliczaj od ceny do kwoty, którą płacisz – albo odejmij: zapłata − cena.',
+    obrazek: function () { return dz([['7', 'a', 'cena'], '+', ['3', 'b', 'reszta'], '=', ['10', 'c', 'zapłata']]); },
     kroki: function () {
       return [
         K('poco', 'Sok kosztuje 7 zł. Dajesz pani 10 zł. Pani oddaje Ci resztę. Ile powinna oddać?', monety([{ m: [1000], et: '→ sok 7 zł' }])),
         K('pokaz', 'Reszta to to, co dostajesz z powrotem. Liczymy od ceny w górę: 7… 8, 9, 10. To trzy kroki. Reszta to 3 zł.', os(5, 11, 7, skoki1(7, 3, false))),
-        K('pokaz', 'Można też odjąć: 10 − 7 = 3. Doliczanie i odejmowanie dają to samo.', dz([['10', 'c', 'dałem'], '−', ['7', 'a', 'cena'], '=', ['3', 'b', 'reszta']])),
-        K('pokaz', 'Większa kwota: zeszyt za 13 zł, płacisz 20 zł. Najpierw do 15 – to 2 zł. Potem do 20 – to 5 zł. Razem 7 zł reszty.', dz([['13', 'a', 'cena'], '+', ['7', 'b', 'reszta'], '=', ['20', 'c', 'dałem']])),
+        K('pokaz', 'Można też odjąć: 10 − 7 = 3. Doliczanie i odejmowanie dają to samo.', dz([['10', 'c', 'zapłata'], '−', ['7', 'a', 'cena'], '=', ['3', 'b', 'reszta']])),
+        K('pokaz', 'Większa kwota: zeszyt za 13 zł, płacisz 20 zł. Najpierw do 15 – to 2 zł. Potem do 20 – to 5 zł. Razem 7 zł reszty.', dz([['13', 'a', 'cena'], '+', ['7', 'b', 'reszta'], '=', ['20', 'c', 'zapłata']])),
         K('zapis', 'Zapisujemy z okienkiem albo odejmowaniem.', null, ['cena + reszta = zapłata', '13 + 7 = 20', '20 − 13 = 7']),
         P('zrob', 'Książka kosztuje 8 zł. Płacisz 10 zł. Ile reszty?', null, ['8 + ? = 10'], 2),
         P('zrob', 'Piłka kosztuje 16 zł. Płacisz 20 zł. Ile reszty? Dolicz od 16.', null, ['16 + ? = 20'], 4),
@@ -178,7 +178,7 @@
         K('zapis', 'Tak zapisujemy złote i grosze osobno.', null, ['4,50 zł = 4 zł 50 gr', 'złote: 2 + 1 = 3', 'grosze: 30 + 40 = 70', 'razem: 3 zł 70 gr']),
         P('zrob', 'Metka: 6,20 zł. Ile tu jest groszy?', null, [], 20, { odczyt: true, poDobrej: 'Tak! Po przecinku jest 20 – to 20 gr.' }),
         P('zrob', 'Metka: 7,80 zł. Ile tu jest pełnych złotych?', null, [], 7, { odczyt: true, poDobrej: 'Tak! Przed przecinkiem jest 7 – to 7 zł.' }),
-        P('zrob', 'Kupujesz za 1 zł 20 gr i za 2 zł 50 gr. Ile groszy razem?', null, ['grosze: 20 + 50 = ?'], 70),
+        P('zrob', 'Kupujesz za 1 zł 20 gr i za 2 zł 50 gr. Ile to razem groszy, jeśli złotych nie liczymy?', null, ['grosze: 20 + 50 = ?'], 70),
         P('zrob', 'Ile groszy ma jeden złoty?', null, [], 100)
       ];
     },
@@ -187,7 +187,7 @@
       var p1 = losZ(los, PROD), p2 = PROD[(PROD.indexOf(p1) + los1(los, 1, PROD.length - 1)) % PROD.length];
       var opis = p1[1].charAt(0).toUpperCase() + p1[1].slice(1) + ' kosztuje ' + a + ' zł ' + b + ' gr, a ' + p2[1] + ' ' + c + ' zł ' + d + ' gr.';
       if (r < 0.35) return { zad: opis + ' Ile złotych razem (bez groszy)? ?', odp: a + c, dzialanie: a + ' + ' + c, klucz: 'z' + a + ':' + c };
-      if (r < 0.7) return { zad: opis + ' Ile groszy razem? ?', odp: b + d, dzialanie: b + ' + ' + d, klucz: 'g' + b + ':' + d };
+      if (r < 0.7) return { zad: opis + ' Ile groszy razem (bez złotych)? ?', odp: b + d, dzialanie: b + ' + ' + d, klucz: 'g' + b + ':' + d };
       var g = 10 * los1(los, 1, 9);
       return { zad: 'Masz ' + g + ' gr. Ile groszy brakuje do 1 zł? ?', odp: 100 - g, dzialanie: '100 − ' + g, klucz: 'b' + g };
     }
@@ -319,13 +319,13 @@
         a = los1(los, 10, 30); b = los1(los, 1, a - 1); c = los1(los, 1, 9);
         return { zad: 'W autobusie ' + odm(a, 'była', 'były', 'było') + ' ' + a + ' ' + odm(a, 'osoba', 'osoby', 'osób') + '. Na przystanku ' + b + ' ' + odm(b, 'wysiadła', 'wysiadły', 'wysiadło') + ', a ' + c + ' ' + odm(c, 'wsiadła', 'wsiadły', 'wsiadło') + '. Ile osób jest teraz? ?', odp: a - b + c, dzialanie: a + ' − ' + b + ' + ' + c, klucz: 'a' + a + ':' + b + ':' + c };
       }
-      var n = los1(los, 2, 5), cena = los1(los, 2, 5), pr = losZ(los, [['zeszyty', 'zeszyt'], ['lizaki', 'lizak'], ['balony', 'balon'], ['kredki', 'kredkę']]);
+      var n = los1(los, 2, 5), cena = los1(los, 2, 5), pr = losZ(los, [['zeszyt', 'zeszyty', 'zeszytów'], ['lizak', 'lizaki', 'lizaków'], ['balon', 'balony', 'balonów'], ['kredkę', 'kredki', 'kredek']]), kupujesz = n + ' ' + odm(n, pr[0], pr[1], pr[2]);
       if (r < 0.75) {
         c = los1(los, 1, 9);
-        return { zad: 'Kupujesz ' + n + ' ' + pr[0] + ' po ' + cena + ' zł i sok za ' + c + ' zł. Ile płacisz? ?', odp: n * cena + c, dzialanie: n + ' × ' + cena + ' + ' + c, klucz: 'k' + n + ':' + cena + ':' + c };
+        return { zad: 'Kupujesz ' + kupujesz + ' po ' + cena + ' zł i sok za ' + c + ' zł. Ile płacisz? ?', odp: n * cena + c, dzialanie: n + ' × ' + cena + ' + ' + c, klucz: 'k' + n + ':' + cena + ':' + c };
       }
       var masz = losZ(los, [30, 50]);
-      return { zad: 'Masz ' + masz + ' zł. Kupujesz ' + n + ' ' + pr[0] + ' po ' + cena + ' zł. Ile zł zostanie? ?', odp: masz - n * cena, dzialanie: masz + ' − ' + n + ' × ' + cena, klucz: 'm' + masz + ':' + n + ':' + cena };
+      return { zad: 'Masz ' + masz + ' zł. Kupujesz ' + kupujesz + ' po ' + cena + ' zł. Ile zł zostanie? ?', odp: masz - n * cena, dzialanie: masz + ' − ' + n + ' × ' + cena, klucz: 'm' + masz + ':' + n + ':' + cena };
     }
   });
 
@@ -441,8 +441,8 @@
         K('pokaz', 'Uwaga na zero w środku! 305 to 3 setki, 0 dziesiątek i 5 jedności. A 350 to 3 setki, 5 dziesiątek i 0 jedności.', sc('tm-sdj', { liczby: [305, 350], kol: 1 })),
         K('pokaz', 'Zero pilnuje pustego miejsca. Bez niego z 305 zrobiłoby się 35 – dużo mniej!', sc('tm-klocki', { s: 3, d: 0, j: 5, podpisy: true })),
         K('zapis', 'Rozkładamy liczby na setki, dziesiątki i jedności.', null, ['352 = 300 + 50 + 2', '305 = 300 + 5', '350 = 300 + 50']),
-        P('zrob', 'Ile dziesiątek ma liczba 470? Policz słupki.', sc('tm-klocki', { s: 4, d: 7, j: 0 }), [], 7, { odczyt: true }),
-        P('zrob', 'Ile jedności ma liczba 608?', null, [], 8, { odczyt: true, poDobrej: 'Tak! 6 setek, 0 dziesiątek i 8 jedności.' }),
+        P('zrob', 'Jaka cyfra dziesiątek jest w liczbie 470? Policz słupki.', sc('tm-klocki', { s: 4, d: 7, j: 0 }), [], 7, { odczyt: true }),
+        P('zrob', 'Jaka cyfra jedności jest w liczbie 608?', null, [], 8, { odczyt: true, poDobrej: 'Tak! 6 setek, 0 dziesiątek i 8 jedności.' }),
         P('zrob', 'Jaka to liczba: 2 setki, 0 dziesiątek, 9 jedności?', sc('tm-klocki', { s: 2, d: 0, j: 9 }), ['200 + 9 = ?'], 209, { wybor: [209, 290, 29] })
       ];
     },
@@ -450,7 +450,7 @@
       var s = los1(los, 1, 9), d = los() < 0.3 ? 0 : los1(los, 0, 9), j = los() < 0.3 ? 0 : los1(los, 0, 9), n = 100 * s + 10 * d + j, r = los();
       if (r < 0.45) return { zad: 'Jaka to liczba: ' + s + ' ' + odm(s, 'setka', 'setki', 'setek') + ', ' + d + ' ' + odm(d, 'dziesiątka', 'dziesiątki', 'dziesiątek') + ', ' + j + ' ' + odm(j, 'jedność', 'jedności', 'jedności') + '? ?', odp: n, dzialanie: (100 * s) + ' + ' + (10 * d) + ' + ' + j, klucz: 'l' + n };
       var poz = losZ(los, [['dziesiątek', 10], ['jedności', 1], ['setek', 100]]);
-      return { zad: 'Ile ' + poz[0] + ' ma liczba ' + n + '? ?', odp: Math.floor(n / poz[1]) % 10, fakt: true, cyfra: { n: n, rzad: poz[1] }, klucz: poz[1] + ':' + n };
+      return { zad: 'Jaka cyfra ' + poz[0] + ' jest w liczbie ' + n + '? ?', odp: Math.floor(n / poz[1]) % 10, fakt: true, cyfra: { n: n, rzad: poz[1] }, klucz: poz[1] + ':' + n };
     }
   });
 

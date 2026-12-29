@@ -570,19 +570,7 @@
       biez = { x: x, y: y };
       g.setAttribute('transform', 'translate(' + x + ',' + y + ')');
     }
-    function koniec() {
-      svg.removeEventListener('pointermove', ruch);
-      svg.removeEventListener('pointerup', koniec);
-      svg.removeEventListener('pointercancel', koniec);
-      svg.classList.remove('geo-ciagnie');
-      t.lin = biez;
-      T.poZmianie();
-    }
-    try { svg.setPointerCapture(e.pointerId); } catch (x) { /* starsza przeglądarka */ }
-    svg.classList.add('geo-ciagnie');
-    svg.addEventListener('pointermove', ruch);
-    svg.addEventListener('pointerup', koniec);
-    svg.addEventListener('pointercancel', koniec);
+    T.przeciagaj(svg, e, 'geo-ciagnie', ruch, function () { t.lin = biez; T.poZmianie(); });
   }
 
   // ------------------------------------------------------------------ podpowiedzi
@@ -612,7 +600,7 @@
         if (f.pkt.length === 3) k2.push(krok('Figura z 3 bokami i 3 wierzchołkami to trójkąt.', sc({ boki: true }), ['wierzchołki: 3', 'boki: 3']));
         else {
           k2.push(krok('4 boki i 4 kąty proste: to kwadrat albo prostokąt. Boki o tej samej długości mają ten sam kolor.', sc({ rowne: true }), ['wierzchołki: 4', 'boki: 4']));
-          k2.push(krok('Kwadrat: wszystkie 4 boki równe (jeden kolor), nawet gdy jest obrócony. Prostokąt: 2 boki dłuższe i 2 krótsze (dwa kolory).', sc({ rowne: true })));
+          k2.push(krok('Gdy wszystkie 4 boki są równe (jeden kolor), wybierz nazwę „kwadrat” – kwadrat to taki szczególny prostokąt. Gdy 2 boki są dłuższe i 2 krótsze (dwa kolory), wybierz „prostokąt”.', sc({ rowne: true })));
         }
       }
       return { metoda: { id: 'tm-geo-figura', nazwa: 'Rozpoznajemy figury' }, kroki: k2, zadanie: 'Jaka to figura?' };
@@ -731,7 +719,7 @@
       return 'Wpisz liczbę w okienko' + (ma('g-figury') ? ' albo zakreśl nazwę figury' : '') + '.' + (ma('g-symetria') ? ' W symetrii zamaluj kratki po drugiej stronie czerwonej linii.' : '');
     },
     cwiczyc: {
-      'g-figury': 'licz rogi i porównuj boki: 3 rogi – trójkąt, 4 równe boki – kwadrat, 2 dłuższe i 2 krótsze – prostokąt.',
+      'g-figury': 'licz rogi i porównuj boki: 3 rogi – trójkąt, 4 równe boki – kwadrat (to szczególny prostokąt), 2 dłuższe i 2 krótsze – prostokąt.',
       'g-boki': 'stawiaj kropkę w każdym rogu i obchodź figurę dookoła – boków jest tyle co wierzchołków.',
       'g-linijka': 'sprawdzaj, przy której liczbie zaczyna się odcinek; długość = koniec − początek.',
       'g-obwod': 'dodawaj wszystkie boki – także te bez napisu (równe boki mają takie same kreski).',

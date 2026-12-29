@@ -369,9 +369,10 @@
       rodzaj: 'wz-porzadek', klucz: 'po:' + el1.map(Z.id).join(','), polecenie: pol,
       polecenieDruk: 'Ponumeruj ' + (co ? co + ' ' : '') + 'od ' + slowa[0] + ' (1) do ' + slowa[1] + ' (' + n + ').',
       mowa: 'Ułóż ' + (co ? co + ' ' : '') + 'od ' + slowa[0] + ' do ' + slowa[1] + '. Dotykaj po kolei – najpierw ' + slowa[0].replace(/ego$/, 'y').replace(/ej$/, 'ą') + '.',
-      pola: el1.map(function (x) { return { odp: sort.indexOf(wart(x)) + 1 }; }), el: el1, typ: typ, mal: mal, slowa: slowa
+      pola: el1.map(function (x) { return { odp: sort.indexOf(wart(x)) + 1 }; }), el: el1, mal: mal, slowa: slowa
     };
   }
+  function rodzajEl(t) { return t.el[0].liczba != null ? 'liczba' : t.el[0].pasek != null ? 'pasek' : 'wielkosc'; }   // (pole „typ” zajmuje nazwa działu)
   Z.wartosc = function (x) { return x.liczba != null ? x.liczba : x.pasek != null ? x.pasek : (x.r || 1); };
 
   var GEN = {
@@ -442,7 +443,7 @@
       var n = t.el.length, kol = el('div', { class: 'wz-kolejka' });
       for (var r = 1; r <= n; r++) kol.appendChild(el('span', { class: 'wz-miejsce', html: '<b>' + r + '.</b><span class="wz-miejsce-el"></span>' }));
       k.appendChild(kol);
-      var zb = el('div', { class: 'wz-zbior' + (t.typ === 'pasek' ? ' wz-zbior-paski' : '') });
+      var zb = el('div', { class: 'wz-zbior' + (rodzajEl(t) === 'pasek' ? ' wz-zbior-paski' : '') });
       t.el.forEach(function (x, j) {
         var e = klikalny(span('wz-el wz-por', elSvg(x) + '<span class="wz-ranga"></span>'), Z.nazwa(x));
         e.dataset.i = j;
@@ -647,7 +648,7 @@
       if (t.liczby) {
         var s = t.krok, sk = [], znane = t.seq.map(function (x, i) { return t.luki.indexOf(i) < 0 ? i : -1; }).filter(function (i) { return i >= 0; });
         var para = null;
-        for (var i = 0; i + 1 < t.seq.length; i++) if (znane.indexOf(i) >= 0 && znane.indexOf(i + 1) >= 0) { if (!para) para = i; sk.push({ a: i, b: i + 1, et: (s > 0 ? '+' : '−') + Math.abs(s) }); }
+        for (var i = 0; i + 1 < t.seq.length; i++) if (znane.indexOf(i) >= 0 && znane.indexOf(i + 1) >= 0) { if (para === null) para = i; sk.push({ a: i, b: i + 1, et: (s > 0 ? '+' : '−') + Math.abs(s) }); }
         var a0 = t.seq[para].liczba, a1 = t.seq[para + 1].liczba;
         k.push(krok('Sprawdź, o ile zmienia się liczba: z ' + a0 + ' na ' + a1 + ' to ' + (s > 0 ? 'o ' + s + ' więcej' : 'o ' + (-s) + ' mniej') + '.', sc({ el: zLukami(t), skoki: [sk[0]] }), [a0 + (s > 0 ? ' + ' : ' − ') + Math.abs(s) + ' = ' + a1]));
         k.push(krok('Sprawdź dalej – każdy skok jest taki sam: ' + (s > 0 ? '+' : '−') + Math.abs(s) + '. To jest rytm liczb.', sc({ el: zLukami(t), skoki: sk })));
@@ -697,17 +698,18 @@
     porzadek: function (t) {
       var k = [], n = t.el.length, s0 = t.slowa[0], mal = t.mal;
       var wart = t.el.map(Z.wartosc), ext = wart.indexOf(mal ? Math.max.apply(null, wart) : Math.min.apply(null, wart));
-      var scena = function (o) { o.el = t.el; if (t.typ === 'pasek') o.paski = true; return sc(o); };
-      if (t.typ === 'liczba') {
+      var co = rodzajEl(t), scena = function (o) { o.el = t.el; if (co === 'pasek') o.paski = true; return sc(o); };
+      if (co === 'liczba') {
         k.push(krok('Porównaj najpierw dziesiątki – to pierwsza cyfra. Mniej dziesiątek to mniejsza liczba. Gdy dziesiątek jest tyle samo, porównaj jedności.', scena({}),
-          t.el.map(function (x) { return x.liczba + ' = ' + Math.floor(x.liczba / 10) + ' dziesiątek i ' + (x.liczba % 10) + ' jedności'; })));
-        k.push(krok('Uważaj na liczby z tymi samymi cyframi, np. ' + t.el[0].liczba + ' i ' + (String(t.el[0].liczba).split('').reverse().join('')) + ' – to dwie różne liczby! Liczy się, która cyfra stoi na początku.', scena({})));
-      } else if (t.typ === 'pasek') {
+          t.el.map(function (x) { var d = Math.floor(x.liczba / 10), j = x.liczba % 10; return x.liczba + ' = ' + d + ' ' + Odmiana.odm(d, 'dziesiątka', 'dziesiątki', 'dziesiątek') + ' i ' + j + ' ' + Odmiana.odm(j, 'jedność', 'jedności', 'jedności'); })));
+        var lu = t.el.map(function (x) { return x.liczba; }), odwr = function (n) { return n % 10 * 10 + Math.floor(n / 10); }, zam = lu.filter(function (n) { return odwr(n) !== n && lu.indexOf(odwr(n)) >= 0; })[0];
+        if (zam) k.push(krok('Uważaj na liczby z tymi samymi cyframi: ' + zam + ' i ' + odwr(zam) + ' – to dwie różne liczby! Liczy się, która cyfra stoi na początku.', scena({})));
+      } else if (co === 'pasek') {
         k.push(krok('Paski zaczynają się przy tej samej kresce. Patrz, gdzie się kończą – i policz kratki.', scena({ pod: t.el.map(function (x) { return String(x.pasek); }) })));
       } else {
         k.push(krok('Porównuj po dwa obrazki: który jest mniejszy? Mniejszy zostaje, większy odkładasz.', scena({})));
       }
-      k.push(krok('Najpierw znajdź ' + s0.replace(/ego$/, 'y').replace(/ej$/, 'ą') + ' i dotknij – dostanie numer 1.', scena({ zazn: [ext], szare: t.typ !== 'liczba' })));
+      k.push(krok('Najpierw znajdź ' + s0.replace(/ego$/, 'y').replace(/ej$/, 'ą') + ' i dotknij – dostanie numer 1.', scena({ zazn: [ext], szare: co !== 'liczba' })));
       k.push(krok('Potem spośród tych, które zostały, znowu szukaj ' + s0 + ' – dostanie numer 2. I tak dalej, aż do ' + n + '.', scena({ zazn: [ext], szare: false }),
         ['1 → 2 → … → ' + n]));
       return { metoda: { id: 'tm-wz-porzadek', nazwa: 'Porządkujemy po kolei' }, kroki: k, zadanie: 'Od ' + s0 + ' do ' + t.slowa[1] };
@@ -745,7 +747,8 @@
       if (rk === 'rytm') return t.pola.map(function (p) { return t.liczby ? String(p.odp) : Z.nazwa(t.paleta[p.odp]); }).join(', ');
       if (rk === 'niepasuje') return Z.nazwa(t.el[t.pola[0].odp]);
       if (rk === 'sortuj') return t.pudla.map(function (p, b) { return 'ABC'[b] + ' (' + p.et + '): ' + t.el.map(function (x, j) { return t.pola[j].odp === b ? j + 1 : 0; }).filter(Boolean).join(', '); }).join('; ') + ' (numery obrazków od lewej)';
-      return t.el.map(function (x, j) { return { n: Z.nazwa(x), r: t.pola[j].odp }; }).sort(function (a, b) { return a.r - b.r; }).map(function (x) { return x.n; }).join(' → ');
+      var lb = rodzajEl(t) === 'liczba';   // obrazki i paski mogą mieć tę samą nazwę, więc podajemy ich numery
+      return t.el.map(function (x, j) { return { n: lb ? x.liczba : j + 1, r: t.pola[j].odp }; }).sort(function (a, b) { return a.r - b.r; }).map(function (x) { return x.n; }).join(' → ') + (lb ? '' : ' (numery ' + (rodzajEl(t) === 'pasek' ? 'pasków od góry)' : 'obrazków od lewej)'));
     },
     instrukcja: function () {
       return 'Dotykaj obrazków palcem. Rytm: wybierz obrazek z ramki „Do wyboru”. Sortowanie: dotknij obrazka, potem pudełka. Układanie: dotykaj po kolei (drugie dotknięcie cofa numer).';

@@ -91,6 +91,7 @@
   function pierwszyMistrz(imie) {
     var f = window.Mistrz ? Mistrz.fakty(imie) : {}, m = (profil(imie) || {}).mistrz || {};
     if (m.od) return m.od;
+    if (m.zZadan) return 0;
     if (historia(imie).some(function (h) { return (h.dzialania || []).indexOf('mnozenie') >= 0 || (h.zadania || []).some(function (z) { return z.typ === 'mnozenie'; }); })) return 0;
     return Object.keys(f).reduce(function (m, k) { var t = f[k] && f[k].n ? f[k].d || 0 : 0; return t && (!m || t < m) ? t : m; }, 0);
   }

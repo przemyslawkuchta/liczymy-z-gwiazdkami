@@ -253,7 +253,7 @@
     } else if (t.wariant === 'naDwie' || t.wariant === 'razem') {
       if (t.wariant === 'razem') k.push(krok('Najpierw dodaj: ' + t.a + ' + ' + t.b + '.', null, [t.a + ' ' + J.m + ' + ' + t.b + ' ' + J.m + ' = ? ' + J.m]));
       k.push(krok('Pełne tysiące to całe ' + J.dopD + ', reszta zostaje w ' + J.dopm + '.', pas([{ v: 1000, etV: '1000 ' + J.m }, { v: 500, etV: '…', etR: '' }])));
-      k.push(krok('W liczbie czterocyfrowej pierwsza cyfra to tysiące – tyle jest ' + J.dopD + '. Trzy ostatnie cyfry to ' + J.dopm + '.', null, [t.wariant === 'razem' ? '? ' + J.m + ' = ? ' + J.D + ' ? ' + J.m : t.n + ' ' + J.m + ' = ? ' + J.D + ' ? ' + J.m]));
+      k.push(krok('W liczbie czterocyfrowej pierwsza cyfra to tysiące – tyle jest ' + J.dopD + '. Trzy ostatnie cyfry to ' + J.fm[1] + '.', null, [t.wariant === 'razem' ? '? ' + J.m + ' = ? ' + J.D + ' ? ' + J.m : t.n + ' ' + J.m + ' = ? ' + J.D + ' ? ' + J.m]));
     } else {
       k.push(krok('1 l = 1000 ml. Policz, ile razy ' + t.sz + ' ml mieści się w 1000 ml.', pr({ co: 'pasek', calosc: 1000, podz: 1000 / t.sz, et: et, paski: [{ v: t.sz, etV: t.sz + ' ml' }] }), ['1000 : ' + t.sz + ' = ?']));
       if (t.litry > 1) k.push(krok('To było na 1 litr. Masz ' + t.litry + ' l – pomnóż.', null, ['(1000 : ' + t.sz + ') × ' + t.litry + ' = ?']));
@@ -468,7 +468,7 @@
       if (t.rodzaj === 'zegar-zamiana') return t.pola.map(function (p, j) { return p.odp + ' ' + t.jedn[j]; }).join(' ');
       return t.wariant === 'najblizszy' ? t.pola[0].odp + ':' + T.pad(t.pola[1].odp) : t.pola[0].odp + ' min';
     },
-    instr: [function () { return '1 h = 60 min, 1 min = 60 s, doba = 24 h. Przy rozkładzie jazdy godzinę wpisz w pierwsze okienko, minuty w drugie.'; },
+    instr: [function (nowe) { return '1 h = 60 min, 1 min = 60 s, doba = 24 h.' + (nowe.some(function (t) { return t.wariant === 'najblizszy'; }) ? ' Godzinę odjazdu wpisz w pierwsze okienko, minuty w drugie.' : ''); },
       function () { return '1 h = 60 min, 1 min = 60 s, doba = 24 h.'; }],
     cwiczyc: {
       'zegar-zamiana': 'pamiętaj: 1 h = 60 min, 1 min = 60 s, doba = 24 h; godziny na minuty – licz po 60.',
@@ -512,10 +512,10 @@
     return { metoda: { id: 'pd-cena', nazwa: 'Cena na metce' }, kroki: k, zadanie: t.polecenie };
   }
 
-  // [nazwa, cena od, cena do (grosze), liczba mnoga (2–4), forma „droższy/droższa/droższe”]
-  var TOWARY = [['bułka', 80, 150, 'bułki', 'droższa'], ['lizak', 150, 300, 'lizaki', 'droższy'], ['sok', 250, 500, 'soki', 'droższy'], ['zeszyt', 200, 600, 'zeszyty', 'droższy'],
-    ['długopis', 150, 400, 'długopisy', 'droższy'], ['chleb', 400, 700, 'chleby', 'droższy'], ['mleko', 300, 500, 'kartony mleka', 'droższe'], ['czekolada', 400, 800, 'czekolady', 'droższa'],
-    ['gumka', 100, 250, 'gumki', 'droższa'], ['jogurt', 150, 350, 'jogurty', 'droższy']];
+  // [nazwa, cena od, cena do (grosze), liczba mnoga (2–4), forma „droższy/droższa/droższe”, kupujesz: … (biernik, gdy inny)]
+  var TOWARY = [['bułka', 80, 150, 'bułki', 'droższa', 'bułkę'], ['lizak', 150, 300, 'lizaki', 'droższy'], ['sok', 250, 500, 'soki', 'droższy'], ['zeszyt', 200, 600, 'zeszyty', 'droższy'],
+    ['długopis', 150, 400, 'długopisy', 'droższy'], ['chleb', 400, 700, 'chleby', 'droższy'], ['mleko', 300, 500, 'kartony mleka', 'droższe'], ['czekolada', 400, 800, 'czekolady', 'droższa', 'czekoladę'],
+    ['gumka', 100, 250, 'gumki', 'droższa', 'gumkę'], ['jogurt', 150, 350, 'jogurty', 'droższy']];
   function cenaTowaru(tw, poz) {
     var g, p = 0;
     do { g = 100 * li(Math.floor(tw[1] / 100), Math.floor(tw[2] / 100)) + grosze(poz); p++; } while ((g < tw[1] || g > tw[2] || g % 100 === 0 && poz >= 3) && p < 50);
@@ -523,6 +523,7 @@
     return g;
   }
   function genZlGr(u) {
+    var bier = function (x) { return x[5] || x[0]; };
     var poz = poz4(u), war = poz <= 2 ? ['razem'] : ['razem', 'razem', 'razy', 'roznica'], w = los(war), tw = mieszaj(TOWARY), a, b, n;
     for (var p = 0; p < 60; p++) {
       a = cenaTowaru(tw[0], poz); b = cenaTowaru(tw[1], poz);
@@ -531,8 +532,8 @@
       if (w === 'roznica' && a !== b && (poz === 4 || Math.max(a, b) % 100 >= Math.min(a, b) % 100)) break;
       if (w === 'razy') { n = li(2, poz === 4 ? 4 : 3); if (poz === 4 || (a % 100) * n < 100) break; }
     }
-    if (w === 'razem') return zadanie('pien-zlgr', 'pz:r:' + tw[0][0] + a + tw[1][0] + b, 'Kupujesz: ' + tw[0][0] + ' i ' + tw[1][0] + '. Ile zapłacisz razem?',
-      'Kupujesz ' + tw[0][0] + ' za ' + kwMowa(a) + ' i ' + tw[1][0] + ' za ' + kwMowa(b) + '. Ile zapłacisz razem?', [{ odp: Math.floor((a + b) / 100) }, { odp: (a + b) % 100 }], { wariant: w, rzeczy: [[tw[0][0], a], [tw[1][0], b]] });
+    if (w === 'razem') return zadanie('pien-zlgr', 'pz:r:' + tw[0][0] + a + tw[1][0] + b, 'Kupujesz: ' + bier(tw[0]) + ' i ' + bier(tw[1]) + '. Ile zapłacisz razem?',
+      'Kupujesz ' + bier(tw[0]) + ' za ' + kwMowa(a) + ' i ' + bier(tw[1]) + ' za ' + kwMowa(b) + '. Ile zapłacisz razem?', [{ odp: Math.floor((a + b) / 100) }, { odp: (a + b) % 100 }], { wariant: w, rzeczy: [[tw[0][0], a], [tw[1][0], b]] });
     if (w === 'razy') return zadanie('pien-zlgr', 'pz:x:' + tw[0][0] + a + 'x' + n, 'Kupujesz ' + n + ' ' + tw[0][3] + ' w tej cenie. Ile zapłacisz?',
       'Kupujesz ' + n + ' ' + tw[0][3] + ', ' + (tw[0][4] === 'droższa' ? 'każda' : 'każdy') + ' za ' + kwMowa(a) + '. Ile zapłacisz?', [{ odp: Math.floor(a * n / 100) }, { odp: a * n % 100 }], { wariant: w, rzeczy: [[tw[0][0], a]], n: n });
     var dr = a > b ? 0 : 1, rz = [[tw[0][0], a], [tw[1][0], b]], drozszy = tw[dr][4];

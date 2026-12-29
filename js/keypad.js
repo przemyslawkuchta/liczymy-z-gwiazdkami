@@ -18,7 +18,7 @@
   var MARGINES = 12, ODSTEP = 14, ZASIEG = 230;
 
   function wpisz(znak) {
-    if (!aktywne || aktywne.disabled) return;
+    if (!aktywne || aktywne.disabled || aktywne.readOnly) return;   // readOnly – odpowiedź już oceniona (Mistrz)
     if (znak === '⌫') aktywne.value = aktywne.value.slice(0, -1);
     else if (aktywne.value.length < (+aktywne.maxLength > 0 ? +aktywne.maxLength : 3)) aktywne.value += znak;
     aktywne.dispatchEvent(new Event('input', { bubbles: true }));

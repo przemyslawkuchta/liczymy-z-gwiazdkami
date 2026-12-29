@@ -428,14 +428,14 @@
       if (t.wariant === 'rozmien') {
         var c = t.c / 100, B = t.B / 100, ciag = [c, 2 * c, 3 * c].filter(function (v) { return v < B; });
         k.push(krok('Ile razy ' + P.napis(t.c) + ' mieści się w ' + P.napis(t.B) + '?', mon([{ m: [t.B], et: '= ? ×' }, { m: [t.c] }])));
-        k.push(krok('Licz po ' + c + ': ' + ciag.join(', ') + '… aż dojdziesz do ' + B + '. Ile razy policzyłeś?', mon([{ m: [t.c, t.c, t.c], et: '…' }]), [B + ' : ' + c + ' = ?']));
+        k.push(krok('Licz po ' + c + ': ' + ciag.join(', ') + '… aż dojdziesz do ' + B + '. Ile było skoków?', mon([{ m: [t.c, t.c], et: '…' }]), [B + ' : ' + c + ' = ?']));
         k.push(krok('Wpisz, ile ' + t.jedn + ' dostaniemy.', mon([{ m: [t.B], et: '= ? ×' }, { m: [t.c] }]), [B + ' : ' + c + ' = ?']));
         return { metoda: { id: 'tm-pien-rozmien', nazwa: 'Rozmienianie pieniędzy' }, kroki: k, zadanie: P.napis(t.B) + ' = ? × ' + P.napis(t.c) };
       }
       var z = P.zl(t.A), g = P.gr(t.A);
       k.push(krok('Zapamiętaj: 1 zł to 100 gr.', mon([{ m: [100], et: '= 100 gr' }, { m: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }]), ['1 zł = 100 gr']));
       if (t.wariant === 'na-gr') {
-        k.push(krok(z + ' zł to ' + z + ' razy po 100 gr.', mon([{ m: P.rozklad(z * 100, [500, 200, 100]), et: '= ? gr' }]), ['1 zł = 100 gr', z + ' × 100 gr = ? gr']));
+        k.push(krok(z + ' zł to ' + z + (z === 1 ? ' raz' : ' razy') + ' po 100 gr.', mon([{ m: P.rozklad(z * 100, [500, 200, 100]), et: '= ? gr' }]), ['1 zł = 100 gr', z + ' × 100 gr = ? gr']));
         if (g) k.push(krok('Do groszy ze złotych dodaj jeszcze ' + g + ' gr.', null, ['1 zł = 100 gr', z + ' × 100 gr = ' + z * 100 + ' gr', z * 100 + ' gr + ' + g + ' gr = ? gr']));
         k.push(krok('Wpisz, ile to razem groszy.', null, k[k.length - 1].zapis));
         return { metoda: { id: 'tm-pien-na-gr', nazwa: 'Zamiana złotych na grosze' }, kroki: k, zadanie: P.kw(t.A) + ' = ? gr' };

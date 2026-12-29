@@ -347,6 +347,8 @@ window.TestyZapisu = async function (h) {
       await Promise.all([a, Zapis.zapiszWszystko()]);
       h.rowne([najwiecej, JSON.parse(pliki['historia.json'])[0].id], [1, 'nowy']);
     });
+
+    if (window.TestyPrzegladuZapis) await window.TestyPrzegladuZapis(proba, h);   // js/tests-przeglad.js
   } finally {
     P.getItem = st.get; P.setItem = st.set; P.removeItem = st.usun;
     Zapis.dane = st.dane; Zapis.blad = st.blad; Zapis.onZmianaTrybu = st.zmiana; Zapis.folder = st.folder;

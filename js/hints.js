@@ -293,7 +293,7 @@
     id: 'dod-klocki', typ: 'dodawanie', nazwa: 'Klocki: dziesiątki i jedności',
     krotko: 'Paski to dziesiątki, kostki to jedności. 10 kostek wymieniamy na pasek.',
     przyklad: [36, 28],
-    pasuje: function (a, b) { return a + b > 10; },
+    pasuje: function (a, b) { return a > 0 && b > 0 && a + b > 10; },
     kroki: function (a, b) {
       var k = [], A = klocki(a, 'a'), B = klocki(b, 'b');
       k.push(krok('Ułóż liczbę ' + a + ' z klocków: ' + opisKlockow(a) + '.', { typ: 'klocki', grupy: [{ et: String(a), el: oznacz(A, 'nowy') }] }));
@@ -303,7 +303,7 @@
       var nd = dz.length, nj = jd.length;
       if (nj >= 10) {
         var zazn = oznacz(jd.slice(0, 10), 'zazn').concat(jd.slice(10));
-        k.push(krok('Kostek jest więcej niż 10. Dziesięć kostek to tyle samo, co jeden pasek! Zaznacz 10 kostek.', { typ: 'klocki', grupy: [{ el: dz.concat(zazn), lasso: true }] }));
+        k.push(krok('Kostek jest ' + (nj === 10 ? 'dokładnie' : 'więcej niż') + ' 10. Dziesięć kostek to tyle samo, co jeden pasek! Zaznacz 10 kostek.', { typ: 'klocki', grupy: [{ el: dz.concat(zazn), lasso: true }] }));
         dz = dz.concat([{ r: 'd', k: 'c', nowy: true }]);
         jd = jd.slice(10);
         k.push(krok('Zamień 10 kostek na 1 pasek dziesiątki (zielony).', { typ: 'klocki', grupy: [{ el: dz.concat(jd) }] }));
@@ -512,7 +512,7 @@
         k.push(krok(zdanieZero(a, b) + ' to 0 razy po ' + b + '. Na każdym talerzu miało być ' + il(b, 'jablko') + ', ale talerzy jest zero – nie ma ani jednego!', { typ: 'talerze', ile: 0, po: b }));
         k.push(krok('Zapamiętaj: gdy nie ma talerzy, nie ma też jabłek. Ile jest jabłek?', { typ: 'talerze', ile: 0, po: b }, [zdanieZero(a, b) + ' = ?']));
       } else {
-        k.push(krok(zdanieZero(a, b) + ' to ' + a + ' razy po 0. Postaw ' + il(a, 'talerz') + ' i na każdy połóż 0 jabłek.', { typ: 'talerze', ile: a, po: 0, noweOd: 0 }));
+        k.push(krok(zdanieZero(a, b) + ' to ' + a + (a === 1 ? ' raz' : ' razy') + ' po 0. Postaw ' + il(a, 'talerz') + ' i na każdy połóż 0 jabłek.', { typ: 'talerze', ile: a, po: 0, noweOd: 0 }));
         k.push(krok('Wszystkie talerze są puste. Ile jabłek jest na wszystkich talerzach razem?', { typ: 'talerze', ile: a, po: 0 }, [zdanieZero(a, b) + ' = ?']));
       }
       return k;
@@ -532,7 +532,7 @@
       } else {
         k.push(krok(a + ' ' + RAZY + ' 1 to ' + a + ' razy po 1: ' + il(a, 'talerz') + ', na każdym 1 jabłko.', { typ: 'talerze', ile: a, po: 1, noweOd: 0, noweJablka: true }));
         var podp = zakres(a).map(function (i) { return i < a - 1 ? String(i + 1) : '?'; });
-        k.push(krok('Policz jabłka: 1, 2, 3… Mnożenie przez 1 nie zmienia liczby. Ile jest jabłek?', { typ: 'talerze', ile: a, po: 1, podpisy: podp }, [a + ' ' + RAZY + ' 1 = ?']));
+        k.push(krok('Policz jabłka' + (a > 3 ? ': 1, 2, 3…' : ' po kolei.') + ' Mnożenie przez 1 nie zmienia liczby. Ile jest jabłek?', { typ: 'talerze', ile: a, po: 1, podpisy: podp }, [a + ' ' + RAZY + ' 1 = ?']));
       }
       return k;
     }
@@ -735,10 +735,10 @@
       var k = [];
       k.push(krok('Ułóż kropki: ' + il(a, 'rzad') + ', w każdym ' + il(b, 'kropka') + '.', { typ: 'kropki', rzedy: rzedy(a, b, 'a', { nowy: true }) }));
       var obrot = a === b ? 'Po obróceniu kwadrat wygląda tak samo – kropek jest tyle samo.'
-        : 'Teraz jest ' + il(b, 'rzad') + ' po ' + a + ', a kropek dalej tyle samo! Dlatego ' + a + ' ' + RAZY + ' ' + b + ' = ' + b + ' ' + RAZY + ' ' + a + '.';
+        : 'Teraz ' + odm(b, 'jest', 'są', 'jest') + ' ' + il(b, 'rzad') + ' po ' + a + ', a kropek dalej tyle samo! Dlatego ' + a + ' ' + RAZY + ' ' + b + ' = ' + b + ' ' + RAZY + ' ' + a + '.';
       k.push(krok('Obróć tablicę. ' + obrot, { typ: 'kropki', rzedy: rzedy(b, a, 'b'), obrot: true }, [a + ' ' + RAZY + ' ' + b + ' = ' + b + ' ' + RAZY + ' ' + a]));
       var podp = function (pyt) { return zakres(a).map(function (i) { return rzad(b, 'a', { podpis: i < a - 1 ? String(b * (i + 1)) : (pyt ? '?' : null) }); }); };
-      k.push(krok('Wróć do ' + il(a, 'rzad') + ' i licz rzędami, po ' + b + '.', { typ: 'kropki', rzedy: podp(false) }));
+      k.push(krok('Wróć do ' + a + ' rzędów i licz rzędami, po ' + b + '.', { typ: 'kropki', rzedy: podp(false) }));
       k.push(krok('Ile jest wszystkich kropek?', { typ: 'kropki', rzedy: podp(true) }, [sumaPowt(b, a) + ' = ?']));
       return k;
     }
@@ -871,7 +871,7 @@
       k.push(krok('Dzielenie to mnożenie od tyłu. Zamiast ' + zapisDz(a, b) + ' zapytaj: ile razy po ' + b + ' daje ' + a + '?',
         { typ: 'rozklad', tokeny: ['?', RAZY, String(b), '=', String(a)] }, z));
       k.push(krok('Sprawdź na osi: skacz po ' + b + ' od zera aż do ' + a + '. Liczba skoków to wynik dzielenia.', scena(0, 0), z));
-      if (R >= 3) k.push(krok('Skacz po ' + b + ' i numeruj skoki.', scena(R - 1, 0), z));
+      if (R >= 2) k.push(krok(R === 2 ? 'Zrób pierwszy skok po ' + b + '.' : 'Skacz po ' + b + ' i numeruj skoki.', scena(R - 1, 0), z));
       k.push(krok((R >= 2 ? 'Jeszcze jeden skok i jesteś na ' : 'Jeden skok i jesteś na ') + a + '! Ile razy po ' + b + ' daje ' + a + '?', scena(R, R - 1, true), z));
       return k;
     }
@@ -885,7 +885,7 @@
     kroki: function (a, b) {
       var R = a / b, k = [];
       var podp = function (n, pyt) { return zakres(n).map(function (i) { return pyt && i === n - 1 ? '?' : String(i + 1); }); };
-      k.push(krok(zapisDz(a, b) + ' można policzyć tak: masz ' + a + ' jabłek i kładziesz po ' + b + ' na każdy talerz. Ile talerzy się zapełni?', { typ: 'talerze', ile: 1, po: b, noweOd: 0, noweJablka: true, podpisy: podp(1) }));
+      k.push(krok(zapisDz(a, b) + ' można policzyć tak: masz ' + il(a, 'jablko') + ' i kładziesz po ' + b + ' na każdy talerz. Ile talerzy się zapełni?', { typ: 'talerze', ile: 1, po: b, noweOd: 0, noweJablka: true, podpisy: podp(1) }));
       if (R >= 3) k.push(krok('Kładź dalej po ' + b + ' i numeruj talerze. Jabłek ubywa…', { typ: 'talerze', ile: R - 1, po: b, noweOd: 1, noweJablka: true, podpisy: podp(R - 1) }));
       k.push(krok('Ostatnie ' + il(b, 'jablko') + ' – na ostatni talerz. Ile talerzy się zapełniło?', { typ: 'talerze', ile: R, po: b, duchOd: R - 1, podpisy: podp(R, true) }, [zapisDz(a, b) + ' = ?']));
       return k;

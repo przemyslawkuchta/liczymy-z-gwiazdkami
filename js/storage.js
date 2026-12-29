@@ -33,7 +33,14 @@
   //  historia[id]      – usunięta sesja (znika z historii i z tablic),
   //  zTablicy[id]      – wynik zdjęty z tablicy wyników (zostaje w historii i na wykresie),
   //  slabe['imie|klucz'] – słaby punkt usunięty przez rodzica (wraca, jeśli dziecko pomyli się znowu).
-  function pusteUsuniete() { return { dzieci: {}, historia: {}, zTablicy: {}, slabe: {} }; }
+  //  przywrocone[imie] – profil przywrócony z kopii: wcześniejsze usunięcie już nie działa (późniejsze – tak).
+  function pusteUsuniete() { return { dzieci: {}, historia: {}, zTablicy: {}, slabe: {}, przywrocone: {} }; }
+  // Usunięte profile (imie → czas) bez tych, które rodzic potem przywrócił.
+  function usunieteProfile(u) {
+    var w = {}, p = (u && u.przywrocone) || {};
+    Object.keys((u && u.dzieci) || {}).forEach(function (k) { if (u.dzieci[k] > (p[k] || 0)) w[k] = u.dzieci[k]; });
+    return w;
+  }
 
   function czas(x) { return typeof x === 'number' ? x : (x ? Date.parse(x) || 0 : 0); }
 
@@ -134,6 +141,7 @@
         ist.mistrz = ist.mistrz || {};
         ist.mistrz.f = ist.mistrz.f || {};
         if (d.mistrz.od && (!ist.mistrz.od || d.mistrz.od < ist.mistrz.od)) ist.mistrz.od = d.mistrz.od;   // pierwsza gra – wcześniejsza data
+        if (d.mistrz.zZadan) ist.mistrz.zZadan = 1;
         Object.keys(d.mistrz.f).forEach(function (k) {
           var x = ist.mistrz.f[k], y = d.mistrz.f[k];
           if (!x || (y.d || 0) > (x.d || 0) || ((y.d || 0) === (x.d || 0) && (y.n || 0) > (x.n || 0))) ist.mistrz.f[k] = Util.kopia(y);
@@ -192,7 +200,7 @@
   // Usuwa z danych wszystko, co ma znacznik usunięcia (patrz pusteUsuniete).
   function zastosujUsuniete(d) {
     var u = d.usuniete || pusteUsuniete();
-    var dz = u.dzieci || {};
+    var dz = usunieteProfile(u);
     d.profile.dzieci = d.profile.dzieci.filter(function (x) { return !(dz[x.imie] && czas(x.utworzono) <= dz[x.imie]); });
     d.historia = d.historia.filter(function (h) {
       if ((u.historia || {})[h.id]) return false;
@@ -406,7 +414,7 @@
     return Storage.tryb();
   };
 
-  function opisUszkodzonych() { return uszkodzone.length ? 'Plik z danymi był uszkodzony. Zachowałem go jako ' + uszkodzone.join(', ') + ' – reszta danych jest wczytana.' : null; }
+  function opisUszkodzonych() { return uszkodzone.length ? 'Plik z danymi był uszkodzony. Został zachowany jako ' + uszkodzone.join(', ') + ' – reszta danych jest wczytana.' : null; }
 
   async function podlacz(h) {
     var drv = new FolderDriver(h);
@@ -518,7 +526,7 @@
       }
     } catch (e) {
       console.warn('Zapis do folderu nieudany', e);
-      Storage.blad = 'Nie udało się zapisać w folderze – dane są w pamięci przeglądarki.';
+      Storage.blad = Object.keys(niezapisane).length ? PELNA : 'Nie udało się zapisać w folderze – dane są w pamięci przeglądarki.';
       Storage.folder = null;   // przechodzimy na zapas; uchwyt zostaje do odnowienia
       if (Storage.onZmianaTrybu) Storage.onZmianaTrybu();
     }
@@ -575,6 +583,7 @@
   // ---------- Sesje ----------
 
   Storage.zapiszSesjeWToku = function (s) {
+    if (s.zakonczona) return Promise.resolve();   // wynik jest już w historii – zestaw nie wraca do „Dokończ zadania”
     s.zapisano = Date.now();
     Storage.dane.sesje[s.imie] = s;
     return Storage.zapisz('sesje');
@@ -598,6 +607,8 @@
   Storage.sesjaWToku = function (imie) { return Storage.dane.sesje[imie] || null; };
 
   Storage.dodajDoHistorii = function (wpis) {
+    // ten sam zestaw zapisany drugi raz (np. dokończony po nieudanym zapisie) zastępuje poprzedni wpis
+    Storage.dane.historia = Storage.dane.historia.filter(function (h) { return h.id !== wpis.id; });
     Storage.dane.historia.push(wpis);
     trwalaPamiec();
     return Storage.zapisz('historia');
@@ -686,23 +697,30 @@
   };
 
   // Import dokłada dane (nic nie kasuje). Zwraca opis tego, co dodano.
-  Storage.importuj = async function (plik) {
-    var tekst = await plik.text();
+  // przywrocic(imiona) → Promise<bool>: pytanie do rodzica, gdy w pliku są dzieci, których profile tu usunięto.
+  Storage.importuj = async function (plik, przywrocic) {
+    var tekst = await plik.text(), obce;
     var przed = Storage.dane.historia.length, dzieciPrzed = Storage.dane.profile.dzieci.length;
     if (/\.csv$/i.test(plik.name)) {
       var wpisy = csvNaHistorie(tekst);
-      var obce = pusteDane();
+      obce = pusteDane();
       obce.historia = wpisy;
       wpisy.forEach(function (h) {
         if (!obce.profile.dzieci.some(function (d) { return d.imie === h.imie; }))
           obce.profile.dzieci.push({ imie: h.imie, utworzono: h.data, ustawienia: null, zmieniono: 0 });
       });
-      Storage.dane = scal(Storage.dane, obce);
     } else {
       var p = JSON.parse(tekst);
       if (!p || p.aplikacja !== 'nauka-matematyki' || !p.dane) throw new Error('To nie jest plik z danymi tej aplikacji.');
-      Storage.dane = scal(Storage.dane, scal(pusteDane(), p.dane));
+      obce = scal(pusteDane(), p.dane);
     }
+    var dz = usunieteProfile(Storage.dane.usuniete);
+    var znikna = obce.profile.dzieci.filter(function (d) { return dz[d.imie] && czas(d.utworzono) <= dz[d.imie]; }).map(function (d) { return d.imie; });
+    if (znikna.length && przywrocic && await przywrocic(znikna)) {
+      Storage.dane.usuniete.przywrocone = Storage.dane.usuniete.przywrocone || {};
+      znikna.forEach(function (imie) { Storage.dane.usuniete.przywrocone[imie] = Date.now(); });
+    }
+    Storage.dane = scal(Storage.dane, obce);
     await Storage.zapiszWszystko();
     return {
       sesji: Storage.dane.historia.length - przed,

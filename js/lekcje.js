@@ -52,7 +52,7 @@
   };
   L.ETAPY = {
     poco: '1. Po co to jest?', pokaz: '2. Zobacz', zapis: '3. Zapis',
-    zrob: '4. Zrób ze mną', sam: '5. Spróbuj sam', zapamietaj: '6. Zapamiętaj'
+    zrob: '4. Zrób ze mną', sam: '5. Teraz Ty', zapamietaj: '6. Zapamiętaj'
   };
   L.LICZBA_PROB = 4;
 
@@ -330,7 +330,7 @@
     kroki: function () {
       var tasma = function (nowy) { return { typ: 'tasma', calosc: { v: 12, et: '12' }, czesci: [{ v: 5, et: '5', kolor: 'x' }, { v: 7, et: '7', kolor: 'c', nowy: nowy }] }; };
       return [
-        K('poco', 'Policzyłeś, że 12 − 5 = 7. Skąd wiadomo, że dobrze? Można to sprawdzić!', null, ['12 − 5 = 7']),
+        K('poco', 'Wyszło Ci, że 12 − 5 = 7. Skąd wiadomo, że dobrze? Można to sprawdzić!', null, ['12 − 5 = 7']),
         K('pokaz', 'Pasek to cała liczba 12. Zabraliśmy kawałek 5, a zostało 7.', tasma(true), ['12 − 5 = 7']),
         K('pokaz', 'Jeśli połączymy obie części, musi wyjść cała liczba: 7 + 5 = 12. Zgadza się – wynik jest dobry!', tasma(false), ['12 − 5 = 7', '7 + 5 = 12 ✔']),
         K('zapis', 'Zapamiętaj: wynik dodany do liczby, którą zabraliśmy, daje liczbę, od której zaczynaliśmy.',
@@ -614,9 +614,9 @@
         K('poco', 'Oś liczbowa to jak linijka dla liczb: małe liczby są po lewej, duże po prawej. Każda liczba ma na niej swoje miejsce.', sc('lk-os', { od: 0, do: 20, co: 5 })),
         K('pokaz', 'Najpierw sprawdź podpisy: 0, 5, 10, 15, 20. Między dwoma podpisami jest 5 kroków – więc każda mała kreska to 1.',
           sc('lk-os', { od: 0, do: 20, co: 5, luki: [{ z: 10, na: 11, et: '1' }, { z: 11, na: 12, et: '1' }, { z: 12, na: 13, et: '1' }, { z: 13, na: 14, et: '1' }, { z: 14, na: 15, et: '1' }] })),
-        K('pokaz', 'Gdzie jest 13? Zaczynamy od najbliższej podpisanej liczby 10 i robimy 3 kroki w prawo.',
+        K('pokaz', 'Gdzie jest 13? Zaczynamy od podpisanej liczby tuż przed nią, czyli od 10, i robimy 3 kroki w prawo.',
           sc('lk-os', { od: 0, do: 20, co: 5, luki: [{ z: 10, na: 11 }, { z: 11, na: 12 }, { z: 12, na: 13 }], punkty: [{ v: 13, k: 'b' }] })),
-        K('zapis', 'Czytanie osi w trzech krokach.', null, ['1. Co ile są podpisy i kreski.', '2. Najbliższa podpisana liczba.', '3. Liczę kroki w prawo albo w lewo.']),
+        K('zapis', 'Czytanie osi w trzech krokach.', null, ['1. Co ile są podpisy i kreski.', '2. Podpisana liczba obok kropki.', '3. Liczę kroki w prawo albo w lewo.']),
         P('zrob', 'Jaką liczbę pokazuje kropka?', sc('lk-os', { od: 0, do: 20, co: 5, punkty: [{ v: 17, k: 'b', pyt: true }] }), [], 17, { odczyt: true }),
         K('pokaz', 'Uwaga, pułapka! Tu podpisy są co 10, a między nimi są tylko 2 kroki. Każda kreska to nie 1, tylko 5!',
           sc('lk-os', { od: 0, do: 50, krok: 5, co: 10, luki: [{ z: 20, na: 25, et: '5', k: 'x' }, { z: 25, na: 30, et: '5', k: 'x' }] })),
@@ -792,7 +792,7 @@
         a = los1(los, 2, 8);
         return { zad: 'Obwód kwadratu = ? cm', odp: 4 * a, dzialanie: '4 × ' + a, klucz: 'k' + a, rys: sc('lk-obwod', { ksztalt: 'kwadrat', a: a, U: Math.min(40, Math.floor(240 / a)), kreski: true, tylko: [0] }) };
       }
-      a = los1(los, 4, 9); b = los1(los, 3, 8); c = los1(los, 3, 7);
+      a = los1(los, 4, 9); b = los1(los, 3, 8); c = los1(los, Math.max(3, Math.abs(a - b) + 1), Math.min(7, a + b - 1));   // taki trójkąt da się narysować
       return { zad: 'Obwód trójkąta = ? cm', odp: a + b + c, dzialanie: a + ' + ' + b + ' + ' + c, klucz: 't' + a + ':' + b + ':' + c, rys: sc('lk-obwod', { ksztalt: 'trojkat', a: a, b: b, c: c }) };
     }
   });
@@ -910,7 +910,7 @@
           ul([{ ks: 'kolo', n: 2, zazn: 1, litera: 'A', ok: true }, { ks: 'kolo', czesci: [7, 3], zazn: [1], litera: 'B', x: true }])),
         K('pokaz', 'Z paskiem tak samo. Liczy się nie to, ile jest kawałków, ale czy są RÓWNE.',
           ul([{ ks: 'pasek', n: 2, zazn: 1, litera: 'A', ok: true }, { ks: 'pasek', czesci: [2, 1], zazn: 1, litera: 'B', x: true }])),
-        K('pokaz', 'Dwie połowy razem to cała pizza.', ul([{ ks: 'kolo', n: 2, zazn: [0], et: '1/2' }, { ks: 'kolo', n: 2, zazn: [1], et: '1/2', k: 'c' }, { ks: 'kolo', n: 1, zazn: 1, et: '1', k: 'd' }], { op: '+' }), ['½ + ½ = 1 cała']),
+        K('pokaz', 'Dwie połowy razem to cała pizza.', ul([{ ks: 'kolo', n: 2, zazn: [0], et: '1/2' }, { ks: 'kolo', n: 2, zazn: [1], et: '1/2', k: 'c' }, { ks: 'kolo', n: 1, zazn: 1, et: '1', k: 'd' }], { op: ['+', '='] }), ['½ + ½ = 1 cała']),
         P('zrob', 'Na którym obrazku zamalowano połowę?', ul([{ ks: 'kolo', czesci: [2, 1], zazn: [0], litera: 'A' }, { ks: 'kolo', n: 2, zazn: 1, litera: 'B' }, { ks: 'kolo', n: 3, zazn: 1, litera: 'C' }]), [], 'B',
           wyb(['A', 'B', 'C'], { staly: true, poDobrej: 'Brawo! Na B są 2 równe części i jedna jest zamalowana.' })),
         P('zrob', 'Czy tę pizzę podzielono na połowy?', ul([{ ks: 'kolo', czesci: [3, 2], zazn: [0] }]), [], 'nie',
@@ -920,7 +920,7 @@
     },
     proba: function (los) {
       var c = los1(los, 2, 8), r = c % 2 ? 2 : losZ(los, [1, 2]), n = r * c;
-      return { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to połowa? ?', odp: n / 2, dzialanie: n + ' : 2', klucz: r + 'x' + c,
+      return { zad: 'Czekolada ma ' + kostek(n) + '. Ile kostek to połowa? ?', odp: n / 2, dzialanie: n + ' : 2', klucz: r + 'x' + c,
         rys: ul([{ ks: 'czekolada', r: r, c: c }]) };
     }
   });
@@ -938,7 +938,7 @@
         K('pokaz', 'Uwaga! Im więcej równych części, tym MNIEJSZY kawałek. Ćwiartka jest mniejsza od połowy, chociaż 4 to więcej niż 2.',
           ul([{ ks: 'kolo', n: 2, zazn: 1, et: '1/2' }, { ks: 'kolo', n: 3, zazn: 1, et: '1/3', k: 'c' }, { ks: 'kolo', n: 4, zazn: 1, et: '1/4', k: 'd' }])),
         K('pokaz', 'Pułapka! Te 4 kawałki są różnej wielkości. Zamalowany kawałek to NIE jest ćwiartka – ćwiartki muszą być równe.',
-          ul([{ ks: 'kolo', czesci: [4, 2, 1, 1], zazn: [1], x: true, litera: 'źle' }, { ks: 'kolo', n: 4, zazn: 1, ok: true, litera: 'dobrze', k: 'd' }])),
+          ul([{ ks: 'kolo', czesci: [4, 2, 1, 1], zazn: [0], x: true, litera: 'źle' }, { ks: 'kolo', n: 4, zazn: 1, ok: true, litera: 'dobrze', k: 'd' }])),
         K('pokaz', 'Trzecia część czekolady: 12 kostek dzielimy na 3 równe części, po 4 kostki.', ul([{ ks: 'czekolada', r: 2, c: 6, grupy: 3, zazn: [0, 1, 6, 7], k: 'c', et: '1/3' }])),
         P('zrob', 'Jaką część pizzy zamalowano?', ul([{ ks: 'kolo', n: 4, zazn: 1, k: 'd' }]), [], '¼', wyb(['½', '⅓', '¼'], { staly: true, poDobrej: 'Brawo! 4 równe części, zamalowana jedna – to ćwiartka, ¼.' })),
         P('zrob', 'Jaką część paska zamalowano?', ul([{ ks: 'pasek', n: 3, zazn: 1, k: 'c' }]), [], '⅓', wyb(['½', '⅓', '¼'], { staly: true, poDobrej: 'Brawo! 3 równe części, zamalowana jedna – to ⅓.' })),
@@ -949,7 +949,7 @@
     proba: function (los) {
       var d = losZ(los, [2, 3, 4]), c = d === 4 ? losZ(los, [2, 3, 4, 5]) : los1(los, 2, 6), n = d * c;
       var sym = { 2: '½', 3: '⅓', 4: '¼' }[d];
-      return { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to ' + sym + ' czekolady? ?', odp: c, dzialanie: n + ' : ' + d, klucz: d + ':' + n,
+      return { zad: 'Czekolada ma ' + kostek(n) + '. Ile kostek to ' + sym + ' czekolady? ?', odp: c, dzialanie: n + ' : ' + d, klucz: d + ':' + n,
         rys: ul([{ ks: 'czekolada', r: d, c: c }]) };
     }
   });
@@ -1003,7 +1003,7 @@
     proba: function (los) {
       var d = losZ(los, [5, 8]), w = los1(los, 2, d === 5 ? 6 : 5), n = d * w, sym = d === 5 ? '⅕' : '⅛';
       return los() < 0.5 ? { zad: sym + ' z ' + n + ' = ?', odp: w, dzialanie: n + ' : ' + d }
-        : { zad: 'Czekolada ma ' + n + ' kostek. Ile kostek to ' + sym + ' czekolady? ?', odp: w, dzialanie: n + ' : ' + d, klucz: d + ':' + n, rys: ul([{ ks: 'czekolada', r: w, c: d }]) };
+        : { zad: 'Czekolada ma ' + kostek(n) + '. Ile kostek to ' + sym + ' czekolady? ?', odp: w, dzialanie: n + ' : ' + d, klucz: d + ':' + n, rys: ul([{ ks: 'czekolada', r: w, c: d }]) };
     }
   });
 
@@ -1025,7 +1025,7 @@
     },
     proba: function (los) {
       var d = losZ(los, [3, 4, 5, 6, 8]), k = los1(los, 1, d - 1);
-      return { zad: 'Pizzę pokrojono na ' + d + ' równych kawałków. Zamalowane kawałki zjedzono. Ile kawałków zostało? ?', odp: d - k, dzialanie: d + ' − ' + k,
+      return { zad: 'Pizzę pokrojono na ' + d + (d < 5 ? ' równe kawałki' : ' równych kawałków') + '. Zamalowane kawałki zjedzono. Ile kawałków zostało? ?', odp: d - k, dzialanie: d + ' − ' + k,
         rys: ul([{ ks: 'kolo', n: d, zazn: k, k: losZ(los, ['a', 'b', 'c', 'd']) }]) };
     }
   });
@@ -1052,7 +1052,7 @@
     obrazek: function () { return tabOwoce([6, 4, 3, 5], { zazn: { r: 1, c: 1 }, strzalka: true }); },
     kroki: function () {
       return [
-        K('poco', 'Klasa sprawdzała, jakie owoce lubią dzieci. Wyniki zapisano w tabeli – tak jest porządnie i szybko można coś znaleźć.', tabOwoce([6, 4, 3, 5])),
+        K('poco', 'Każde dziecko w klasie wybrało swój ulubiony owoc. Wyniki zapisano w tabeli – tak jest porządnie i szybko można coś znaleźć.', tabOwoce([6, 4, 3, 5])),
         K('pokaz', 'Tabela ma wiersze (poziomo) i kolumny (pionowo). W pierwszej kolumnie są owoce, w drugiej – ile dzieci je lubi.', tabOwoce([6, 4, 3, 5], { zaznK: 1 })),
         K('pokaz', 'Ile dzieci lubi banany? Szukamy wiersza „banan” i idziemy palcem w prawo, do kolumny z liczbą: 4 dzieci.', tabOwoce([6, 4, 3, 5], { zaznW: 1, zazn: { r: 1, c: 1 }, strzalka: true })),
         K('pokaz', 'Czasem zamiast liczb są kreski zliczania. Każda piąta kreska idzie na ukos i zamyka piątkę – liczymy piątkami: 5, 10 i jeszcze 2, to 12.',
@@ -1083,20 +1083,20 @@
         K('pokaz', 'Na pierwszy rzut oka widać, który słupek jest najwyższy: jabłko. Najwięcej dzieci lubi jabłka.', wykOwoce([6, 4, 3, 5], { zazn: [0] })),
         K('pokaz', 'Jak odczytać liczbę? Od czubka słupka idziemy poziomą linią w lewo, do osi z liczbami. Banan: 4.', wykOwoce([6, 4, 3, 5], { linia: [1], zazn: [1] })),
         K('pokaz', 'Uwaga, pułapka! Liczby na osi nie zawsze rosną co 1. Tu rosną co 2: 0, 2, 4, 6… Zawsze najpierw sprawdź oś!',
-          wykZwierz([8, 6, 2, 4], { skala: 2, osKolor: true, tytul: 'Jakie mamy zwierzęta?' })),
-        K('pokaz', 'Słupek kota sięga do kreski 6 – więc kota ma 6 dzieci, a nie 3. Nie liczymy kresek, tylko czytamy liczbę przy kresce.', wykZwierz([8, 6, 2, 4], { skala: 2, linia: [1], zazn: [1] })),
+          wykZwierz([8, 6, 2, 4], { skala: 2, osKolor: true, tytul: 'Ulubione zwierzęta' })),
+        K('pokaz', 'Słupek kota sięga do kreski 6 – więc kota wybrało 6 dzieci, a nie 3. Nie liczymy kresek, tylko czytamy liczbę przy kresce.', wykZwierz([8, 6, 2, 4], { skala: 2, linia: [1], zazn: [1] })),
         K('pokaz', 'Słupek kończy się w połowie między kreskami 4 i 6? To liczba w środku: 5.', wykZwierz([8, 6, 2, 5], { skala: 2, linia: [3], zazn: [3] }), ['między 4 a 6 jest 5']),
         K('pokaz', 'Przy dużych liczbach oś rośnie co 5 albo co 10. Słupek między 30 a 40, dokładnie w połowie – to 35.',
           sc('lk-wykres', { dane: [{ et: 'Ola', v: 20 }, { et: 'Kuba', v: 35 }, { et: 'Ania', v: 10 }], skala: 10, linia: [1], zazn: [1], tytul: 'Przeczytane strony' })),
         K('zapis', 'Czytanie diagramu w trzech krokach.', null, ['1. Co ile są liczby na osi?', '2. Od czubka słupka – linią w lewo.', '3. Czytam liczbę (między kreskami – liczba w środku).']),
         P('zrob', 'Ile dzieci lubi gruszki?', wykOwoce([6, 4, 3, 5], { pyt: 2 }), [], 3, { odczyt: true }),
-        P('zrob', 'Ile dzieci ma psa? Uważaj na oś!', wykZwierz([8, 6, 2, 4], { skala: 2, pyt: 0 }), [], 8, { odczyt: true, wybor: [8, 4, 5], poDobrej: 'Brawo! Liczby na osi rosną co 2, a słupek sięga do 8.' }),
-        P('zrob', 'Ile dzieci ma chomika?', wykZwierz([8, 6, 2, 5], { skala: 2, pyt: 3 }), [], 5, { odczyt: true, wybor: [5, 4, 6] })
+        P('zrob', 'Ile dzieci wybrało psa? Uważaj na oś!', wykZwierz([8, 6, 2, 4], { skala: 2, pyt: 0 }), [], 8, { odczyt: true, wybor: [8, 4, 5], poDobrej: 'Brawo! Liczby na osi rosną co 2, a słupek sięga do 8.' }),
+        P('zrob', 'Ile dzieci wybrało chomika?', wykZwierz([8, 6, 2, 5], { skala: 2, pyt: 3 }), [], 5, { odczyt: true, wybor: [5, 4, 6] })
       ];
     },
     proba: function (los) {
       var skala = losZ(los, [1, 2, 2, 5]), v = [0, 0, 0, 0].map(function () { return skala === 5 ? 5 * los1(los, 1, 8) : los1(los, 1, skala === 2 ? 10 : 8); });
-      var p = pytanieDanych(los, ZWIERZ, v, 'ma');
+      var p = pytanieDanych(los, ZWIERZ, v, 'wybrało');
       p.rys = wykZwierz(v, { skala: skala, max: skala === 5 ? 40 : skala === 2 ? 10 : undefined });
       p.klucz = p.zad + v.join() + skala;
       return p;
@@ -1109,21 +1109,21 @@
     obrazek: function () { return wykOwoce([6, 4, 3, 5], { roznica: [0, 2], wartosci: true }); },
     kroki: function () {
       return [
-        K('poco', 'Z wykresu można odpowiedzieć na wiele pytań. Najważniejsze dwa to: ile razem i o ile więcej.', wykOwoce([6, 4, 3, 5], { wartosci: true })),
+        K('poco', 'Każde dziecko wybrało jeden ulubiony owoc. Z wykresu można odpowiedzieć na wiele pytań. Najważniejsze dwa to: ile razem i o ile więcej.', wykOwoce([6, 4, 3, 5], { wartosci: true })),
         K('pokaz', 'Ile dzieci lubi jabłka albo banany – razem? Łączymy dwie grupy, więc dodajemy.', wykOwoce([6, 4, 3, 5], { wartosci: true, zazn: [0, 1] }), ['6 + 4 = 10']),
         K('pokaz', 'O ile więcej dzieci lubi jabłka niż gruszki? Porównujemy dwa słupki. Ta część wyższego słupka, która wystaje ponad niższy, to różnica.',
           wykOwoce([6, 4, 3, 5], { wartosci: true, roznica: [0, 2] })),
         K('zapis', 'Różnicę liczymy odejmowaniem: od większej liczby odejmujemy mniejszą.', wykOwoce([6, 4, 3, 5], { wartosci: true, roznica: [0, 2] }), ['6 − 3 = 3', 'o 3 dzieci więcej']),
         K('pokaz', 'Ilu dzieci w ogóle pytano? To pytanie o wszystkich – dodajemy wszystkie słupki.', wykOwoce([6, 4, 3, 5], { wartosci: true }), ['6 + 4 + 3 + 5 = 18']),
         K('pokaz', 'Uważaj na słowa w pytaniu! One mówią, co robić.', null, ['razem, wszystkich, łącznie → dodaję', 'o ile więcej, o ile mniej → odejmuję']),
-        P('zrob', 'O ile więcej dzieci ma psa niż chomika? Najpierw odczytaj obie liczby.', wykZwierz([7, 5, 2, 3]), ['7 − 3 = ?'], 4, { odczyt: true }),
-        P('zrob', 'Ile dzieci ma kota albo rybki – razem?', wykZwierz([7, 5, 2, 3]), ['5 + 2 = ?'], 7, { odczyt: true }),
-        P('zrob', 'O ile mniej dzieci ma rybki niż kota? Oś rośnie co 2!', wykZwierz([8, 6, 2, 4], { skala: 2 }), ['6 − 2 = ?'], 4, { odczyt: true })
+        P('zrob', 'Każde dziecko wybrało jedno ulubione zwierzę. O ile więcej dzieci wybrało psa niż chomika? Najpierw odczytaj obie liczby.', wykZwierz([7, 5, 2, 3]), ['7 − 3 = ?'], 4, { odczyt: true }),
+        P('zrob', 'Ile dzieci wybrało kota albo rybki – razem?', wykZwierz([7, 5, 2, 3]), ['5 + 2 = ?'], 7, { odczyt: true }),
+        P('zrob', 'O ile mniej dzieci wybrało rybki niż kota? Oś rośnie co 2!', wykZwierz([8, 6, 2, 4], { skala: 2 }), ['6 − 2 = ?'], 4, { odczyt: true })
       ];
     },
     proba: function (los) {
       var skala = losZ(los, [1, 2]), v = [0, 0, 0, 0].map(function () { return los1(los, 1, skala === 2 ? 10 : 8); });
-      var p = pytanieDanych(los, ZWIERZ, v, 'ma', true);
+      var p = pytanieDanych(los, ZWIERZ, v, 'wybrało', true);
       p.rys = wykZwierz(v, { skala: skala, max: skala === 2 ? 10 : undefined });
       p.klucz = p.zad + v.join() + skala;
       return p;
@@ -1198,13 +1198,13 @@
     regula: 'Rytm to kawałek, który się powtarza. Znajdź ten kawałek, zaznacz go palcem i powtarzaj CAŁY kawałek od początku – nie tylko ostatni obrazek.',
     obrazek: function () { return wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: ramkiWz(9, 3) }); },
     kroki: function () {
-      var abb = ciagWz('ABB', [ZOKO, NIKW], 7);
+      var abb = ciagWz('ABB', [ZOKO, NIKW], 8);
       return [
         K('poco', 'Popatrz na te koraliki: czerwony, niebieski, czerwony, niebieski… Ciągle powtarza się to samo. Takie powtarzanie to rytm. Rytm jest w piosenkach, w szlaczkach w zeszycie i na koralach.', wzR(ciagWz('AB', [CZK, NIK], 8))),
         K('pokaz', 'Patrzymy od początku: czerwony, niebieski. I znowu: czerwony, niebieski. Ten kawałek się powtarza. Zaznaczamy każdy kawałek ramką.', wzR(ciagWz('AB', [CZK, NIK], 8), { ramki: ramkiWz(8, 2) })),
         K('pokaz', 'Kawałek może być dłuższy: kółko, kwadrat, kwadrat. Zaznacz palcem pierwszy kawałek i sprawdź, czy dalej jest tak samo.', wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: [[0, 2, 0]] })),
         K('pokaz', 'Tak – wszystkie kawałki są takie same. Każda ramka to kółko i dwa kwadraty.', wzR(ciagWz('ABB', [ZOKO, NIKW], 9), { ramki: ramkiWz(9, 3) })),
-        K('pokaz', 'Co będzie dalej? Ostatni kawałek się urwał: jest kółko i jeden kwadrat. Brakuje w nim jeszcze jednego kwadratu.', wzR(abb.concat([luk()]), { ramki: ramkiWz(8, 3) })),
+        K('pokaz', 'Co będzie dalej? Ostatni kawałek się urwał: jest kółko i jeden kwadrat. Brakuje w nim jeszcze jednego kwadratu.', wzR(abb.concat([luk()]), { ramki: ramkiWz(9, 3) })),
         K('zapis', 'Rytm można zapisać literami. Takie same obrazki – ta sama litera.', wzR(ciagWz('ABB', [ZOKO, NIKW], 6), { pod: ['A', 'B', 'B', 'A', 'B', 'B'] }), ['kółko, kwadrat, kwadrat → A B B', 'A B B | A B B | A B B …']),
         K('pokaz', 'Uwaga, częsty błąd! Ktoś patrzy tylko na ostatni obrazek i powtarza go: kwadrat, kwadrat, kwadrat… To źle! Powtarzamy CAŁY kawałek: kółko, kwadrat, kwadrat.',
           wzR(ciagWz('ABB', [ZOKO, NIKW], 6).concat([NIKW, NIKW]), { pod: ['', '', '', '', '', '', '✗', '✗'], podKol: '#d64545', ramki: ramkiWz(6, 3) })),
@@ -1329,6 +1329,7 @@
   function terKilka(skala, lista) { return sc('tm-termo', { skala: 1.2, lista: lista.map(function (o) { var s = ter(skala, o); delete s.typ; return s; }) }); }
   // skoki co jedną kreskę od z do na (łuki przy rurce)
   function terSkoki(skala, z, na) { var t = [], kr = na > z ? skala.krok : -skala.krok; for (var v = z; v !== na; v += kr) t.push({ z: v, na: v + kr }); return t; }
+  function kostek(n) { return n + ' ' + Odmiana.odm(n, 'kostkę', 'kostki', 'kostek'); }
   function terStopnie(n) { return n + ' ' + Odmiana.odm(n, 'stopień', 'stopnie', 'stopni'); }
   function terByly(n) { return Odmiana.odm(n, 'był', 'były', 'było'); }
 
@@ -1344,7 +1345,7 @@
           ter(TER1, { skoki: terSkoki(TER1, 10, 15), grupy: [{ z: 10, na: 15, et: '5°' }] })),
         K('pokaz', 'Temperaturę odczytujemy zawsze przy CZUBKU słupka – tam, gdzie czerwony słupek się kończy. Nie patrzymy na kulkę na dole.',
           ter(TER1, { t: 13, znaki: [{ v: 13, et: 'czubek' }] })),
-        K('pokaz', 'Najbliższy podpis to 10. Od niego liczymy kreski w górę: 11, 12, 13. Termometr pokazuje 13 stopni.',
+        K('pokaz', 'Podpis tuż pod czubkiem to 10. Od niego liczymy kreski w górę: 11, 12, 13. Termometr pokazuje 13 stopni.',
           ter(TER1, { t: 13, skoki: terSkoki(TER1, 10, 13), znaki: [{ v: 13, et: '13' }] }), ['10 + 3 = 13', '13 stopni, krótko: 13°']),
         K('zapis', 'Czytanie termometru w trzech krokach.', null, ['1. Co ile są kreski?', '2. Gdzie jest czubek słupka?', '3. Liczę kreski od najbliższego podpisu.']),
         P('zrob', 'Ile stopni pokazuje ten termometr?', ter(TER1, { t: 8 }), [], 8, { odczyt: true, wybor: [8, 7, 12] }),
@@ -1396,7 +1397,7 @@
         K('pokaz', 'Ten czubek jest 3 kreski pod zerem. Od zera liczymy w dół: 1, 2, 3. To 3 stopnie mrozu.',
           ter(TERM, { t: -3, skoki: terSkoki(TERM, 0, -3), znaki: [{ v: -3, et: '3' }] }), ['3 stopnie mrozu']),
         K('pokaz', 'Uwaga, pułapka! Ten drugi termometr pokazuje 3 stopnie CIEPŁA – czubek jest 3 kreski NAD zerem. Ta sama liczba, ale zupełnie inna pogoda!',
-          terKilka(TERM, [{ t: 3, pod: 'ciepło' }, { t: -3, pod: 'mróz' }])),
+          terKilka(TERM, [{ t: -3, pod: 'mróz' }, { t: 3, pod: 'ciepło' }])),
         K('zapis', 'Jak to powiedzieć i zapisać?', null, ['3 stopnie mrozu – czubek 3 kreski pod zerem', '3 stopnie ciepła – czubek 3 kreski nad zerem', '0 stopni – czubek dokładnie na zerze']),
         K('pokaz', 'Częsty błąd: pod zerem liczyć w górę, jak przy cieple. Tu czubek jest 2 kreski NAD podpisem 10. Ale pod zerem w górę jest cieplej, więc stopni mrozu ubywa: 9, 8. To 8 stopni mrozu, a nie 12.',
           ter(TERM, { t: -8, skoki: terSkoki(TERM, -10, -8), znaki: [{ v: -8, et: '8' }] })),
@@ -1532,7 +1533,7 @@
     var proby = L.proby(l, los), wstep = { liczby: 'Teraz Ty! ', geometria: 'Teraz Ty! Przyjrzyj się dokładnie. ', dane: 'Teraz Ty! Najpierw odczytaj dane. ', ulamki: 'Teraz Ty! ', wzory: 'Teraz Ty! Przyjrzyj się dokładnie. ', termometr: 'Teraz Ty! Przyjrzyj się termometrowi. ',
       zegar: 'Teraz Ty! Popatrz uważnie na wskazówki. ', pieniadze: 'Teraz Ty! Policz pieniądze. ', kalendarz: 'Teraz Ty! ', miary: 'Teraz Ty! Uważaj na jednostki. ', duze: 'Teraz Ty! ', dwakroki: 'Teraz Ty! Najpierw krok 1, potem krok 2. ' }[l.dzial];
     proby.forEach(function (z, i) {
-      var k = K('sam', (i === 0 ? (wstep || 'Teraz Ty! Policz sam – w pamięci, na palcach albo na liczydle. ') : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', z.rys || null, []);
+      var k = K('sam', (i === 0 ? (wstep || 'Teraz Ty! Policz w pamięci, na palcach albo na liczydle. ') : '') + 'Zadanie ' + (i + 1) + ' z ' + proby.length + '.', z.rys || null, []);
       k.proba = z;
       ks.push(k);
     });
@@ -1787,7 +1788,7 @@
   function scenaUlamek(s) {
     var R = pomR(), out = [], x = 16, H = 0, top = s.elementy.some(function (e) { return e.litera; }) ? 46 : 16;
     s.elementy.forEach(function (e, ei) {
-      if (ei > 0 && s.op) { out.push(R.tekst(x + 24, top + 118, s.op, { size: 56, waga: 700, fill: '#2a62b5' })); x += 50; }
+      if (ei > 0 && s.op) { out.push(R.tekst(x + 24, top + 118, Array.isArray(s.op) ? s.op[ei - 1] : s.op, { size: 56, waga: 700, fill: '#2a62b5' })); x += 50; }
       var kol = e.k || 'b', wagi = e.czesci || powt(1, e.n || 1), w;
       var zazn = Array.isArray(e.zazn) ? e.zazn : powt(0, e.zazn || 0).map(function (_, i) { return i; });
       if (e.ks === 'kolo') { w = 210; out.push(pizza(x + 105, top + 100, 88, wagi, zazn, kol, e)); }
@@ -2148,7 +2149,8 @@
     dalej.classList.toggle('ostatni', ost);
     odswiezDalej();
     if (ost) zakonczLekcje();
-    else zmienZapis(function (s) { s.wznow = { id: st.l.id, nr: nr }; if (pokazanoWynik(st)) s.wznow.pok = 1; });
+    // ukończona lekcja nie wraca do „Dokończ”, gdy dziecko cofnie się, żeby coś obejrzeć
+    else if (!st.ukonczona) zmienZapis(function (s) { s.wznow = { id: st.l.id, nr: nr }; if (pokazanoWynik(st)) s.wznow.pok = 1; if (st.odRazu) s.wznow.dobre = st.odRazu; });
     var r = st.okno.getBoundingClientRect();
     if (r.top < 0 && st.okno.scrollIntoView) st.okno.scrollIntoView({ block: 'start' });
     var inp = q('.lk-proba input');
@@ -2296,8 +2298,8 @@
     // OBEJRZANA – doszło do końca, ale przy którymś zadaniu trzeba było pokazać wynik
     var zrobiona = !pokazanoWynik(st);
     var info = zrobiona
-      ? 'Lekcja ukończona! ⭐ Spróbuj sam – za pierwszym razem dobrze: ' + st.odRazu + ' z ' + proby + '. Reguła trafiła do zeszytu reguł 📒.'
-      : 'Lekcja obejrzana 👀 Przy zadaniu „Spróbuj sam” pokazałem dobrą odpowiedź. Przejdź lekcję jeszcze raz i rozwiąż wszystko sam, a kółko zrobi się zielone. Reguła jest w zeszycie reguł 📒.';
+      ? 'Lekcja ukończona! ⭐ Zadania z części „Teraz Ty” – za pierwszym razem dobrze: ' + st.odRazu + ' z ' + proby + '. Reguła trafiła do zeszytu reguł 📒.'
+      : 'Lekcja obejrzana 👀 W części „Teraz Ty” trzeba było pokazać dobrą odpowiedź. Przejdź lekcję jeszcze raz i rozwiąż wszystko bez pomocy, a kółko zrobi się zielone. Reguła jest w zeszycie reguł 📒.';
     st.info[st.nr] = { klasa: 'koniec', tekst: info };
     var odp = q('.lk-odpowiedz');
     odp.textContent = info; odp.className = 'lk-odpowiedz koniec'; odp.hidden = false;
@@ -2385,6 +2387,8 @@
     var start = Math.max(0, Math.min(kroki.length - 2, o.nr || 0)), wz = stanZapisu().wznow;
     L.stan.start = start;
     L.stan.pok = !!(start > 0 && wz && wz.id === id && wz.pok);
+    // próby rozwiązane za pierwszym razem przed przerwą (nie więcej niż prób przed miejscem wznowienia)
+    if (start > 0 && wz && wz.id === id) L.stan.odRazu = Math.min(+wz.dobre || 0, kroki.slice(0, start).filter(function (x) { return x.proba; }).length);
     rysuj(start);
     return L.stan;
   };

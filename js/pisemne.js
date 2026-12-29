@@ -421,13 +421,13 @@
     } else {
       var gora = k.g - k.bin;
       if (k.przezZero) {
-        kroki.push(krok('Tu było 0. Żeby pożyczyć kolumnie po prawej, zero samo pożyczyło od cyfry z lewej i zrobiło się z niego 10. Jedną dziesiątkę oddało w prawo – zostało 9.', scena(t, c, { przen: true }), ['0 → 10 → 9']));
+        kroki.push(krok('Tu było 0. Żeby pożyczyć kolumnie po prawej, zero samo pożyczyło od cyfry z lewej i zrobiło się z niego 10. Jedno oddało w prawo – zostało 9.', scena(t, c, { przen: true }), ['0 → 10 → 9']));
       } else if (k.bin) {
         kroki.push(krok('Cyfra ' + k.g + ' oddała 1 kolumnie po prawej, więc zostało ' + gora + '.', scena(t, c), [k.g + ' − 1 = ' + gora]));
       }
       if (k.pozycz && !k.przezZero) {
         var lewa = an[c + 1];
-        kroki.push(krok(gora + ' to za mało, żeby odjąć ' + k.d + '. Pożyczam 1 dziesiątkę od cyfry z lewej: ' + gora + ' zmienia się w ' + k.top + '.' +
+        kroki.push(krok(gora + ' to za mało, żeby odjąć ' + k.d + '. ' + ['Pożyczam 1 dziesiątkę, czyli 10 jedności', 'Pożyczam 1 setkę, czyli 10 dziesiątek', 'Pożyczam 1 tysiąc, czyli 10 setek'][c] + ', od cyfry z lewej: ' + gora + ' zmienia się w ' + k.top + '.' +
           (lewa && lewa.g === 0 ? ' Z lewej jest 0 – ono pożyczy dalej, od następnej cyfry.' : ''), scena(t, c, { przen: true }), [gora + ' + 10 = ' + k.top]));
       }
       var dzo = k.top + ' − ' + k.d + ' = ' + k.cyfra;
@@ -438,7 +438,7 @@
     }
     kroki.push(krok(ost ? 'To ostatnia kolumna. Wpisz cyfrę i sprawdź cały wynik.' : 'Wpisz tę cyfrę i licz dalej – następna kolumna w lewo.', scena(t, c, { cyfra: true, przen: true }), kroki[kroki.length - 1].zapis));
     return {
-      metoda: { id: t.typ === 'dodawanie' ? 'pis-dod' : 'pis-odj', nazwa: P.NAZWY[t.rodzaj] + ' – kolumna ' + nazwa, krotko: t.typ === 'dodawanie' ? 'Od prawej, kolumna po kolumnie; więcej niż 9 – jedynka dalej.' : 'Od prawej; za mało – pożyczam dziesiątkę z lewej.' },
+      metoda: { id: t.typ === 'dodawanie' ? 'pis-dod' : 'pis-odj', nazwa: P.NAZWY[t.rodzaj] + ' – kolumna ' + nazwa, krotko: t.typ === 'dodawanie' ? 'Od prawej, kolumna po kolumnie; więcej niż 9 – jedynka dalej.' : 'Od prawej; za mało – pożyczam 1 od cyfry z lewej.' },
       kroki: kroki,
       zadanie: t.a + ' ' + t.znak + ' ' + t.b + ' = ?',
       wynikTekst: String(t.wynik),

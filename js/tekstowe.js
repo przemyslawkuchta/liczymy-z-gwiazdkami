@@ -214,7 +214,13 @@
       if (m.index > ostatni) dodajTekst(sz.t.slice(ostatni, m.index));
       var z = znacznik(m[1], c);
       kawalki.push({ t: z.t, m: z.m, k: z.k });
-      if (z.k && !frazy[z.k]) { frazy[z.k] = z.t; frazy[z.k + 'm'] = z.m; frazy[z.k + 'rz'] = z.rz || null; }
+      if (z.k && !frazy[z.k]) {
+        // podpowiedź mówi „to 22 klocki”, choć w treści bywa „z 22 klocków” albo „ma 1 kredkę”; „mniejsza o 1 kredkę” zostaje
+        var mian = z.rz && !(sz.m === 'mniej' && z.k === 'b');
+        frazy[z.k] = mian ? Odmiana.fraza(z.n, z.rz, 'm', false) : z.t;
+        frazy[z.k + 'm'] = mian ? Odmiana.fraza(z.n, z.rz, 'm', true) : z.m;
+        frazy[z.k + 'rz'] = z.rz || null;
+      }
       ostatni = re.lastIndex;
     }
     if (ostatni < sz.t.length) dodajTekst(sz.t.slice(ostatni));

@@ -380,8 +380,8 @@
         var d = j[0] === 'kg' ? g >= 1000 : g >= 10;
         if (d) { duze.push(j[0] === 'kg' ? g / 1000 : g / 10); dI.push(i); } else { male.push(j[1] === 'dag' ? g / 10 : g); mI.push(i); }
       });
-      if (duze.length) k.push(krok('Dodaj odważniki w ' + FORMY[j[0]][2] + ' (' + j[0] + ').', sc(dI), [duze.join(' + ') + ' = ? ' + j[0]]));
-      if (j[1] && male.length) k.push(krok('Teraz odważniki w ' + FORMY[j[1]][2] + ' (' + j[1] + ').', sc(mI), (k[k.length - 1].zapis || []).concat([male.join(' + ') + ' = ? ' + j[1]])));
+      if (duze.length) k.push(krok('Dodaj odważniki w ' + FORMY[j[0]][0] + 'ach (' + j[0] + ').', sc(dI), [duze.join(' + ') + ' = ? ' + j[0]]));
+      if (j[1] && male.length) k.push(krok('Teraz odważniki w ' + FORMY[j[1]][0] + 'ach (' + j[1] + ').', sc(mI), (k[k.length - 1].zapis || []).concat([male.join(' + ') + ' = ? ' + j[1]])));
       k.push(krok('Wpisz wynik' + (j[1] ? ': ' + j[0] + ' w pierwsze okienko, ' + j[1] + ' w drugie.' : '.'), sc([]), k[k.length - 1].zapis));
       return { metoda: { id: 'tm-miary-waga', nazwa: 'Waga w równowadze – dodajemy odważniki' }, kroki: k, zadanie: T.wielka(t.nazwa) + ' = ? ' + j.join(' ? ') };
     },
@@ -410,11 +410,11 @@
       if (t.wariant === 'razem') {
         var sc = function (z) { return { typ: 'tm-naczynia', lista: t.lista, zazn: z }; }, ile = function (x) { return t.lista.filter(function (v) { return v === x; }).length; };
         var idx = function (x) { return t.lista.map(function (v, i) { return v === x ? i : -1; }).filter(function (i) { return i >= 0; }); };
-        var zap = [];
+        var zap = [], litry = function (cw) { return (Math.floor(cw / 4) || (cw % 4 ? '' : 0)) + ['', '¼', '½', '¾'][cw % 4] + ' l'; };   // ćwiartki litra → „1½ l”
         if (ile('2')) { zap.push(ile('2') + ' × 2 l = ' + 2 * ile('2') + ' l'); k.push(krok('Duże butelki mają po 2 l.', sc(idx('2')), zap.slice())); }
         if (ile('1')) { zap.push(ile('1') + ' × 1 l = ' + ile('1') + ' l'); k.push(krok('Butelki 1 l – policz je.', sc(idx('1')), zap.slice())); }
-        if (ile('p')) { zap.push(ile('p') + ' × ½ l = ' + ile('p') / 2 + ' l'); k.push(krok('Dwie butelki po ½ l to razem 1 l. Połącz je w pary.', sc(idx('p')), zap.slice())); }
-        if (ile('c')) { zap.push(ile('c') + ' × ¼ l = ' + ile('c') / 4 + ' l'); k.push(krok('Cztery szklanki po ¼ l to razem 1 l.', sc(idx('c')), zap.slice())); }
+        if (ile('p')) { zap.push(ile('p') + ' × ½ l = ' + litry(2 * ile('p'))); k.push(krok(ile('p') === 1 ? 'Jedna butelka ma ½ l, czyli pół litra.' : 'Dwie butelki po ½ l to razem 1 l. Połącz je w pary.' + (ile('p') % 2 ? ' Zostanie jedna – pół litra.' : ''), sc(idx('p')), zap.slice())); }
+        if (ile('c')) { zap.push(ile('c') + ' × ¼ l = ' + litry(ile('c'))); k.push(krok(ile('c') < 4 ? 'Dwie szklanki po ¼ l to razem pół litra.' : 'Cztery szklanki po ¼ l to razem 1 l, a dwie – pół litra.', sc(idx('c')), zap.slice())); }
         k.push(krok('Dodaj wszystkie litry.', sc([]), zap.map(function (z) { return z.replace(/ = .*/, ''); }).concat(['razem = ? l'])));
         return { metoda: { id: 'tm-miary-litry', nazwa: 'Dodajemy litry' }, kroki: k, zadanie: 'Razem: ? l' };
       }
@@ -422,7 +422,7 @@
       var lista1 = t.nacz === '2' ? ['d:2', '2'] : ['1'].concat(t.nacz === 'p' ? ['p', 'p'] : ['c', 'c', 'c', 'c']);
       if (t.nacz === '2') {
         k.push(krok('Jedna butelka mieści 2 l. Ile razy 2 l zmieści się w ' + t.N + ' l?', { typ: 'tm-naczynia', lista: lista1 }, [t.N + ' : 2 = ?']));
-        k.push(krok('Licz po 2: 2, 4, 6… aż dojdziesz do ' + t.N + '. Ile razy policzyłeś?', { typ: 'tm-naczynia', lista: ['d:' + t.N, '2', '2'], puste: true }, [t.N + ' : 2 = ?']));
+        k.push(krok('Licz po 2: 2, 4, 6… aż dojdziesz do ' + t.N + '. Ile było skoków?', { typ: 'tm-naczynia', lista: ['d:' + t.N, '2', '2'], puste: true }, [t.N + ' : 2 = ?']));
       } else {
         k.push(krok('Z 1 l napełnisz ' + naL + ' ' + (t.nacz === 'p' ? 'butelki' : 'szklanki') + ' po ' + nz + '.', { typ: 'tm-naczynia', lista: lista1, zazn: [0] }, ['1 l = ' + naL + ' × ' + nz]));
         k.push(krok('W dzbanku jest ' + t.N + ' l, czyli ' + t.N + ' razy więcej.', { typ: 'tm-naczynia', lista: ['d:' + t.N, t.nacz, t.nacz], puste: true }, ['1 l = ' + naL + ' × ' + nz, t.N + ' × ' + naL + ' = ?']));
@@ -431,20 +431,21 @@
       return { metoda: { id: 'tm-miary-nalewanie', nazwa: 'Ile razy się zmieści?' }, kroki: k, zadanie: 'Ile ' + t.co + '?' };
     },
     'miary-zamiana': function (t) {
-      var k = [], D = t.D, m = t.m, mn = t.mn, seg = function (n, reszta) {
-        var s = []; for (var i = 0; i < n; i++) s.push({ et: '1 ' + D, pod: mn + ' ' + m });
+      var k = [], D = t.D, m = t.m, mn = t.mn, seg = function (ile, reszta, maks) {
+        var s = [], n = Math.min(ile, maks || ile); for (var i = 0; i < n; i++) s.push({ et: '1 ' + D, pod: mn + ' ' + m });
+        if (ile > n) s.push({ et: '…', w: 44, kolor: '#fff' });   // nie wszystkie się zmieściły
         if (reszta) s.push({ et: reszta + ' ' + m, w: 80, kolor: '#fff4c2' });
         return { typ: 'tm-pasek', seg: s };
       };
       k.push(krok('Zapamiętaj: 1 ' + D + ' to ' + mn + ' ' + m + '.', seg(1), ['1 ' + D + ' = ' + mn + ' ' + m]));
       if (t.wariant === 'na-male') {
-        k.push(krok(t.a + ' ' + D + ' to ' + t.a + ' razy po ' + mn + ' ' + m + '.', seg(Math.min(t.a, 5)), ['1 ' + D + ' = ' + mn + ' ' + m, t.a + ' × ' + mn + ' = ? ' + m]));
-        if (t.b) k.push(krok('Do tego dodaj jeszcze ' + t.b + ' ' + m + '.', seg(Math.min(t.a, 4), t.b), ['1 ' + D + ' = ' + mn + ' ' + m, t.a + ' × ' + mn + ' = ' + t.a * mn + ' ' + m, t.a * mn + ' + ' + t.b + ' = ? ' + m]));
+        k.push(krok(t.a + ' ' + D + ' to ' + t.a + (t.a === 1 ? ' raz' : ' razy') + ' po ' + mn + ' ' + m + '.', seg(t.a, '', 5), ['1 ' + D + ' = ' + mn + ' ' + m, t.a + ' × ' + mn + ' = ? ' + m]));
+        if (t.b) k.push(krok('Do tego dodaj jeszcze ' + t.b + ' ' + m + '.', seg(t.a, t.b, 4), ['1 ' + D + ' = ' + mn + ' ' + m, t.a + ' × ' + mn + ' = ' + t.a * mn + ' ' + m, t.a * mn + ' + ' + t.b + ' = ? ' + m]));
         return { metoda: { id: 'tm-miary-na-male', nazwa: 'Zamieniamy na mniejsze jednostki' }, kroki: k, zadanie: M.dwie(t.a, D, t.b, m) + ' = ? ' + m };
       }
       var a = Math.floor(t.A / mn), b = t.A % mn;
-      k.push(krok('Sprawdź, ile razy ' + mn + ' mieści się w ' + t.A + ' – tyle jest ' + FORMY[D][2] + '.', seg(Math.min(a, 5)), ['1 ' + D + ' = ' + mn + ' ' + m, t.A + ' ' + m + ' = ? ' + D + (t.wariant === 'na-duze' ? ' …' : '')]));
-      if (t.wariant === 'na-duze') k.push(krok('To, co zostanie (mniej niż ' + mn + '), to ' + FORMY[m][2] + '.', seg(Math.min(a, 4), b ? '?' : ''), ['1 ' + D + ' = ' + mn + ' ' + m, t.A + ' ' + m + ' = ? ' + D + ' ? ' + m]));
+      k.push(krok('Sprawdź, ile razy ' + mn + ' mieści się w ' + t.A + ' – tyle jest ' + FORMY[D][2] + '.', seg(a, '', 5), ['1 ' + D + ' = ' + mn + ' ' + m, t.A + ' ' + m + ' = ? ' + D + (t.wariant === 'na-duze' ? ' …' : '')]));
+      if (t.wariant === 'na-duze') k.push(krok('To, co zostanie (mniej niż ' + mn + '), to ' + FORMY[m][1] + '.', seg(a, b ? '?' : '', 4), ['1 ' + D + ' = ' + mn + ' ' + m, t.A + ' ' + m + ' = ? ' + D + ' ? ' + m]));
       return { metoda: { id: 'tm-miary-na-duze', nazwa: 'Zamieniamy na większe jednostki' }, kroki: k, zadanie: t.A + ' ' + m + ' = ? ' + D + (t.wariant === 'na-duze' ? ' ? ' + m : '') };
     }
   };

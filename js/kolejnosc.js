@@ -78,6 +78,8 @@
   function losujWyrazenie(rodzaj, u) {
     var ileOps = u.poziom === 3 ? 3 : 2, maks = u.poziom === 1 ? 50 : 100;
     var pula = rodzaj === 'k-najpierw' ? WZORY['k-bez'][ileOps].concat(WZORY['k-nawiasy'][ileOps]) : WZORY[rodzaj][ileOps];
+    // „Które najpierw?” musi mieć jedną dobrą odpowiedź: bez wyrażeń z dwoma nawiasami i z dwoma niezależnymi × albo :
+    if (rodzaj === 'k-najpierw') pula = pula.filter(function (w) { return w.split('(').length < 3 && (w.indexOf('(') >= 0 || !/[×:].*[+−].*[×:]/.test(w)); });
     for (var p = 0; p < 500; p++) {
       var wz = los(pula), w = { a: li(2, maks === 50 ? 30 : 60), b: li(2, 10), c: li(2, 10), d: li(2, 20) };
       if (Util.random() < 0.5) w.a = li(2, 10);
